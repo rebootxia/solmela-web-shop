@@ -355,10 +355,28 @@
 
   let lastAdminModalKey = null;
 
+  function setBodyScrollLock(locked) {
+    const html = document.documentElement;
+    const body = document.body;
+    if (locked) {
+      if (!body.classList.contains('modal-open')) {
+        const sbw = window.innerWidth - html.clientWidth;
+        if (sbw > 0) body.style.paddingRight = `${sbw}px`;
+        html.classList.add('modal-open');
+        body.classList.add('modal-open');
+      }
+    } else if (body.classList.contains('modal-open')) {
+      html.classList.remove('modal-open');
+      body.classList.remove('modal-open');
+      body.style.paddingRight = '';
+    }
+  }
+
   function renderModal(state) {
     const m = ui.modal;
     const key = !m ? null : m.type === 'order' ? `order:${m.id}` : m.type === 'label' ? `label:${m.id}` : m.type === 'email' ? `email:${m.id}` : `prod:${m.id || 'new'}`;
-    if (!key) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
+    if (!key) { modalRoot.innerHTML = ''; lastAdminModalKey = null; setBodyScrollLock(false); return; }
+    setBodyScrollLock(true);
     const isSame = key === lastAdminModalKey && !!modalRoot.firstElementChild;
     const noAnim = isSame ? ' no-anim' : '';
     const a = A();
@@ -642,6 +660,13 @@
       ui.modal = null; render(); toast(L('Product saved', '商品已保存'));
     }
   });
+
+  modalRoot.addEventListener('wheel', (e) => {
+    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
+  }, { passive: false });
+  modalRoot.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
+  }, { passive: false });
 
   window.Store.subscribe(render);
   render();

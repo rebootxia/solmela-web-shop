@@ -726,10 +726,34 @@
     syncScrollVisuals();
   }
 
+  function setBodyScrollLock(locked) {
+    const html = document.documentElement;
+    const body = document.body;
+    if (locked) {
+      if (!body.classList.contains('modal-open')) {
+        const sbw = window.innerWidth - html.clientWidth;
+        if (sbw > 0) {
+          body.style.paddingRight = `${sbw}px`;
+          const hdr = document.getElementById('site-header');
+          if (hdr) hdr.style.paddingRight = `${sbw}px`;
+        }
+        html.classList.add('modal-open');
+        body.classList.add('modal-open');
+      }
+    } else if (body.classList.contains('modal-open')) {
+      html.classList.remove('modal-open');
+      body.classList.remove('modal-open');
+      body.style.paddingRight = '';
+      const hdr = document.getElementById('site-header');
+      if (hdr) hdr.style.paddingRight = '';
+    }
+  }
+
   function renderModal(state) {
     const m = ui.modal;
     const key = !m ? null : m.type === 'pdp' ? `pdp:${m.id}` : m.type === 'compliance' ? `comp:${m.doc}` : m.type;
-    if (!key) { modalRoot.innerHTML = ''; lastModalKey = null; return; }
+    if (!key) { modalRoot.innerHTML = ''; lastModalKey = null; setBodyScrollLock(false); return; }
+    setBodyScrollLock(true);
     const isSame = key === lastModalKey && !!modalRoot.firstElementChild;
 
     if (m.type === 'cart') {
@@ -994,6 +1018,12 @@
 
   window.addEventListener('scroll', syncScrollVisuals, { passive: true });
   window.addEventListener('resize', () => { syncHeaderOffsets(); syncScrollVisuals(); }, { passive: true });
+  modalRoot.addEventListener('wheel', (e) => {
+    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
+  }, { passive: false });
+  modalRoot.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
+  }, { passive: false });
 
   window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', (e) => {
