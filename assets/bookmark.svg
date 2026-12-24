@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bg" cx="46%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#1e242c"/>
+      <stop offset="58%" stop-color="#101218"/>
+      <stop offset="100%" stop-color="#090a0d"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8ce0f0" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#e5c37a" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3dca1"/>
+      <stop offset="38%" stop-color="#c99f54"/>
+      <stop offset="72%" stop-color="#8a652e"/>
+      <stop offset="100%" stop-color="#e8c77f"/>
+    </linearGradient>
+    <linearGradient id="brassSoft" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ebd090"/>
+      <stop offset="50%" stop-color="#a8803c"/>
+      <stop offset="100%" stop-color="#694d22"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <!-- Textured slate grain lines -->
+  <g opacity="0.07" stroke="#ffffff" stroke-width="1">
+    <path d="M0 140 Q320 120 800 180"/>
+    <path d="M0 320 Q420 290 800 350"/>
+    <path d="M0 530 Q350 560 800 500"/>
+    <path d="M0 690 Q460 660 800 720"/>
+  </g>
+  <circle cx="400" cy="390" r="270" fill="url(#aura)"/>
+  <!-- Subtle dust stars -->
+  <circle cx="190" cy="210" r="2" fill="#8ce0f0" opacity="0.55"/>
+  <circle cx="620" cy="190" r="1.5" fill="#e5c37a" opacity="0.6"/>
+  <circle cx="595" cy="585" r="2" fill="#8ce0f0" opacity="0.4"/>
+  <circle cx="220" cy="610" r="1.4" fill="#ffffff" opacity="0.35"/>
+  <!-- Soft contact shadow -->
+  <g transform="translate(14,18)" opacity="0.45">
+    <ellipse cx="400" cy="355" rx="146" ry="146" fill="none" stroke="#000" stroke-width="14"/>
+    <line x1="400" y1="500" x2="400" y2="660" stroke="#000" stroke-width="10"/>
+  </g>
+  <!-- Fine brass chain curling gracefully -->
+  <path d="M400 206 C400 120 530 92 590 150 C630 190 612 248 564 260" fill="none" stroke="url(#brass)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>
+  <circle cx="562" cy="260" r="7" fill="url(#brass)"/>
+  <!-- Pendant ring -->
+  <circle cx="400" cy="196" r="12" fill="none" stroke="url(#brass)" stroke-width="4.5"/>
+  <!-- Armillary sphere bookmark body -->
+  <g transform="rotate(-12 400 370)">
+    <circle cx="400" cy="370" r="150" fill="none" stroke="url(#brass)" stroke-width="9"/>
+    <circle cx="400" cy="370" r="134" fill="none" stroke="url(#brassSoft)" stroke-width="2.5" opacity="0.85"/>
+    <ellipse cx="400" cy="370" rx="148" ry="52" fill="none" stroke="url(#brass)" stroke-width="6.5" transform="rotate(28 400 370)"/>
+    <ellipse cx="400" cy="370" rx="148" ry="52" fill="none" stroke="url(#brassSoft)" stroke-width="6" transform="rotate(-32 400 370)"/>
+    <ellipse cx="400" cy="370" rx="64" ry="148" fill="none" stroke="url(#brass)" stroke-width="5.5"/>
+    <!-- Central axis & four-point star -->
+    <line x1="400" y1="220" x2="400" y2="520" stroke="url(#brass)" stroke-width="4"/>
+    <path d="M400 326 L411 359 L444 370 L411 381 L400 414 L389 381 L356 370 L389 359 Z" fill="url(#brass)"/>
+    <circle cx="400" cy="370" r="9" fill="#8ce0f0" opacity="0.9"/>
+    <!-- Decorative meridian ticks -->
+    <circle cx="400" cy="220" r="5" fill="#f3dca1"/>
+    <circle cx="400" cy="520" r="5" fill="#f3dca1"/>
+  </g>
+  <!-- Bottom bookmark stem & tassel point -->
+  <path d="M412 522 L400 668 L388 522 Z" fill="url(#brass)"/>
+  <circle cx="400" cy="672" r="5" fill="#f3dca1"/>
+</svg>

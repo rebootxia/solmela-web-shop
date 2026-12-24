@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#221e28"/>
+      <stop offset="55%" stop-color="#111319"/>
+      <stop offset="100%" stop-color="#090a0d"/>
+    </radialGradient>
+    <radialGradient id="flameGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffd99a" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#e5a95e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#e5a95e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanRim" cx="80%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#8ce0f0" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#8ce0f0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#272932" stop-opacity="0.96"/>
+      <stop offset="18%" stop-color="#3c3f4b" stop-opacity="0.78"/>
+      <stop offset="50%" stop-color="#1b1c23" stop-opacity="0.92"/>
+      <stop offset="82%" stop-color="#323845" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#15161c" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="waxTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9c897"/>
+      <stop offset="55%" stop-color="#8a6c4c"/>
+      <stop offset="100%" stop-color="#352a26"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#fff8e1"/>
+      <stop offset="45%" stop-color="#ffd176"/>
+      <stop offset="100%" stop-color="#d47d3b"/>
+    </linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#ede6d6"/>
+      <stop offset="55%" stop-color="#dfd5c1"/>
+      <stop offset="100%" stop-color="#beb39f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <rect width="800" height="800" fill="url(#cyanRim)"/>
+  <!-- Subtle table surface & reflection -->
+  <path d="M0 610 Q400 590 800 610 L800 800 L0 800 Z" fill="#0d0f14"/>
+  <ellipse cx="400" cy="645" rx="220" ry="34" fill="#000" opacity="0.65"/>
+  <ellipse cx="400" cy="635" rx="180" ry="22" fill="#e5c37a" opacity="0.06"/>
+  <!-- Ambient stars -->
+  <circle cx="155" cy="185" r="1.8" fill="#8ce0f0" opacity="0.65"/>
+  <circle cx="660" cy="215" r="1.5" fill="#ffffff" opacity="0.45"/>
+  <circle cx="215" cy="310" r="1.2" fill="#e5c37a" opacity="0.5"/>
+  <circle cx="610" cy="380" r="1.4" fill="#8ce0f0" opacity="0.4"/>
+  <!-- Warm candle flame aura -->
+  <circle cx="400" cy="240" r="210" fill="url(#flameGlow)"/>
+  <!-- Smoked glass vessel -->
+  <path d="M262 320 L276 620 Q400 658 524 620 L538 320 Z" fill="url(#glass)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+  <!-- Inner amber light refraction -->
+  <path d="M268 324 L276 470 Q400 495 524 470 L532 324 Z" fill="#e5b064" opacity="0.16"/>
+  <!-- Wax rim -->
+  <ellipse cx="400" cy="320" rx="138" ry="34" fill="#181a21" stroke="rgba(255,255,255,0.22)" stroke-width="1.6"/>
+  <ellipse cx="400" cy="324" rx="126" ry="26" fill="url(#waxTop)" opacity="0.88"/>
+  <!-- Glass rim highlight -->
+  <path d="M286 332 L296 610" stroke="rgba(255,255,255,0.24)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M510 336 L502 602" stroke="rgba(140,224,240,0.28)" stroke-width="3" stroke-linecap="round"/>
+  <!-- Minimalist cream paper label -->
+  <path d="M302 412 Q400 432 498 412 L494 568 Q400 588 306 568 Z" fill="url(#label)"/>
+  <path d="M312 424 Q400 442 488 424 L485 556 Q400 574 315 556 Z" fill="none" stroke="#8d8372" stroke-width="1" opacity="0.6"/>
+  <!-- Four-point star emblem only (no text) -->
+  <path d="M400 456 L408 486 L438 494 L408 502 L400 532 L392 502 L362 494 L392 486 Z" fill="#1d2026"/>
+  <circle cx="400" cy="494" r="32" fill="none" stroke="#1d2026" stroke-width="1" stroke-dasharray="3 4" opacity="0.45"/>
+  <!-- Wick & flame -->
+  <line x1="400" y1="322" x2="400" y2="294" stroke="#221d1a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M400 198 C422 242 426 276 400 296 C374 276 378 242 400 198 Z" fill="url(#flame)"/>
+  <path d="M400 242 C410 264 410 282 400 292 C390 282 390 264 400 242 Z" fill="#fffdf2"/>
+</svg>

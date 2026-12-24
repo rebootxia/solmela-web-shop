@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solmela — Web 入口</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .portal-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px 64px;
+      background:
+        radial-gradient(ellipse 62% 52% at 50% 18%, rgba(140, 224, 240, 0.14), transparent 62%),
+        radial-gradient(ellipse 52% 48% at 80% 76%, rgba(182, 139, 245, 0.16), transparent 60%),
+        var(--bg);
+    }
+    .portal-top {
+      width: min(860px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+    .portal-hero {
+      width: min(860px, 100%);
+      text-align: center;
+      margin-bottom: 34px;
+    }
+    .portal-hero h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+    .portal-hero p {
+      margin: 0 auto;
+      max-width: 520px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+    .portal-grid {
+      width: min(860px, 100%);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .portal-card {
+      display: flex;
+      flex-direction: column;
+      padding: 34px 30px;
+      border-radius: 24px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      text-align: left;
+    }
+    .portal-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-cyan);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.56), 0 0 28px rgba(140, 224, 240, 0.14);
+    }
+    .portal-card-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(16, 17, 22, 0.62);
+    }
+    .portal-card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 500;
+      color: #fff;
+    }
+    .portal-card p {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.6;
+      flex: 1;
+    }
+    .portal-note {
+      width: min(860px, 100%);
+      margin-top: 26px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+    @media (max-width: 720px) {
+      .portal-grid { grid-template-columns: 1fr; }
+      .portal-card { padding: 28px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wire-grid" aria-hidden="true"></div>
+  <main class="portal-wrap">
+    <div class="portal-top">
+      <div class="brand-s">
+        <span>S</span>
+        <span class="brand-s-word">Solmela</span>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button id="lang-en" type="button">EN</button>
+        <button id="lang-zh" type="button" class="active">中文</button>
+      </div>
+    </div>
+
+    <header class="portal-hero">
+      <span class="pill pill-cyan" id="portal-eyebrow">SOLMELA · WEB</span>
+      <h1 id="portal-title">选择访问入口</h1>
+      <p id="portal-sub">用户端与管理端将在新标签页独立打开，并共享同一浏览器状态实时同步。</p>
+    </header>
+
+    <section class="portal-grid">
+      <a href="./store.html" target="_blank" rel="noopener" class="portal-card">
+        <div class="portal-card-icon" style="color:var(--cyan);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>
+        </div>
+        <h2 id="c1-title">用户端 · 主站与商城</h2>
+        <p id="c1-desc">从 Solmela 主站进入 SHOP，体验等待营业与正常营业双态、实物周边购买、加州配送校验与 iOS App 下载引导页。</p>
+        <span class="btn btn-primary btn-sm" style="width:fit-content;" id="c1-cta">新标签页打开 ↗</span>
+      </a>
+
+      <a href="./admin.html" target="_blank" rel="noopener" class="portal-card">
+        <div class="portal-card-icon" style="color:var(--gold);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+        <h2 id="c2-title">管理端 · 运营后台</h2>
+        <p id="c2-desc">一键切换「等待营业 / 正常营业」，管理双语商品上下架与库存、订单履约与 4×6 面单、加州单州配送白名单及预约线索。</p>
+        <span class="btn btn-cyan btn-sm" style="width:fit-content;" id="c2-cta">新标签页打开 ↗</span>
+      </a>
+    </section>
+
+    <p class="portal-note" id="portal-note">提示：保持两个标签页同时打开时，在管理端切换营业状态或上架商品会实时同步至用户端商城。</p>
+  </main>
+
+  <script>
+    (function () {
+      const LANG_KEY = 'solmela_lang_v2';
+      const COPY = {
+        zh: {
+          title: '选择访问入口',
+          sub: '用户端与管理端将在新标签页独立打开，并共享同一浏览器状态实时同步。',
+          c1Title: '用户端 · 主站与商城',
+          c1Desc: '从 Solmela 主站进入 SHOP，体验等待营业与正常营业双态、实物周边购买、加州配送校验与 iOS App 下载引导页。',
+          c1Cta: '新标签页打开 ↗',
+          c2Title: '管理端 · 运营后台',
+          c2Desc: '一键切换「等待营业 / 正常营业」，管理双语商品上下架与库存、订单履约与 4×6 面单、加州单州配送白名单及预约线索。',
+          c2Cta: '新标签页打开 ↗',
+          note: '提示：保持两个标签页同时打开时，在管理端切换营业状态或上架商品会实时同步至用户端商城。'
+        },
+        en: {
+          title: 'Choose a destination',
+          sub: 'Both the customer site and operations console open in separate tabs and stay synced in real time via your browser.',
+          c1Title: 'Customer Site & Shop',
+          c1Desc: 'Enter Shop from the Solmela main site to explore Opening Soon / Live modes, physical merch checkout, California shipping rules, and the iOS App download page.',
+          c1Cta: 'Open in New Tab ↗',
+          c2Title: 'Operations Admin Console',
+          c2Desc: 'Toggle Waiting to Open vs. Open (Live), publish bilingual products, adjust stock, fulfill orders with 4×6 labels, and manage California shipping rules.',
+          c2Cta: 'Open in New Tab ↗',
+          note: 'Tip: With both tabs open side by side, toggling shop status or publishing a product in Admin updates the customer shop immediately.'
+        }
+      };
+
+      function apply(lang) {
+        const c = COPY[lang] || COPY.zh;
+        document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+        document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+        document.getElementById('lang-zh').classList.toggle('active', lang === 'zh');
+        document.getElementById('portal-title').textContent = c.title;
+        document.getElementById('portal-sub').textContent = c.sub;
+        document.getElementById('c1-title').textContent = c.c1Title;
+        document.getElementById('c1-desc').textContent = c.c1Desc;
+        document.getElementById('c1-cta').textContent = c.c1Cta;
+        document.getElementById('c2-title').textContent = c.c2Title;
+        document.getElementById('c2-desc').textContent = c.c2Desc;
+        document.getElementById('c2-cta').textContent = c.c2Cta;
+        document.getElementById('portal-note').textContent = c.note;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      }
+
+      let init = 'zh';
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === 'en' || saved === 'zh') init = saved;
+      } catch (e) {}
+      apply(init);
+
+      document.getElementById('lang-en').addEventListener('click', () => apply('en'));
+      document.getElementById('lang-zh').addEventListener('click', () => apply('zh'));
+    })();
+  </script>
+</body>
+</html>
