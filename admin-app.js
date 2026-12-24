@@ -1,4 +1,4 @@
-/* Standalone Admin Operations Console (admin.html) — real-time cross-tab sync with index.html */
+/* Standalone Admin Operations Console (admin.html) — independent EN/中文 control & real-time sync with store.html */
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
@@ -8,8 +8,10 @@
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
 
-  const lang = () => window.Store.getLang('zh');
+  const lang = () => window.Store.getAdminLang();
+  const isZh = () => lang() === 'zh';
   const A = () => window.I18N[lang()].admin;
+  const L = (en, zh) => (isZh() ? zh : en);
 
   const STATUS_CLASS = {
     paid: 'pill-cyan', ready_to_ship: 'pill-gold', label_error: 'pill-coral',
@@ -23,6 +25,35 @@
     el.textContent = msg;
     toastRoot.appendChild(el);
     setTimeout(() => el.remove(), 2600);
+  }
+
+  function catText(cat) {
+    if (!isZh()) return cat;
+    return cat === 'Decks' ? '卡组' : cat === 'Lifestyle' ? '生活方式' : '礼盒套装';
+  }
+
+  function renderTopbar(state) {
+    const a = A();
+    const isLive = state.settings.storefrontMode === 'live';
+    return `
+      <div class="admin-topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="pill ${isLive ? 'pill-green' : 'pill-gold'}">
+            ${esc(a.modeLabel)}${isZh() ? '：' : ': '}${esc(isLive ? a.modeLive : a.modeSoon)}
+          </span>
+          <span style="font-size:12px;color:var(--text-dim);">
+            ${esc(L('Pilot Zone:', '试点州：'))} ${esc((state.settings.allowedStates || ['CA']).join(', '))}
+          </span>
+        </div>
+        <div class="admin-topbar-right">
+          <div class="lang-toggle" role="group" aria-label="Admin Language">
+            <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
+            <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
+          </div>
+          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(a.openSite)}</a>
+        </div>
+      </div>
+    `;
   }
 
   function renderSidebar(state) {
@@ -49,11 +80,8 @@
           </button>
         `).join('')}
         <div class="admin-side-foot">
-          <div class="lang-toggle" style="width:fit-content;">
-            <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
-            <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
-          </div>
-          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs" style="justify-content:flex-start;">${esc(a.openSite)}</a>
+          <div style="font-size:11.5px;color:var(--text-dim);">${esc(L('Independent admin language', '后台语言独立于前台设置'))}</div>
+          <a href="./index.html" class="btn btn-ghost btn-xs" style="justify-content:flex-start;">${esc(L('← Entry Portal', '← 返回双入口首页'))}</a>
         </div>
       </aside>
     `;
@@ -65,6 +93,7 @@
     const gross = state.orders.filter((o) => !['cancelled', 'refunded'].includes(o.status)).reduce((s, o) => s + o.total, 0);
     const toShip = state.orders.filter((o) => ['paid', 'ready_to_ship', 'label_error'].includes(o.status)).length;
     const activeSkus = state.products.filter((p) => p.status === 'active').length;
+    const oosCount = state.products.filter((p) => window.Store.availableOf(p) === 0).length;
     const byState = {};
     state.waitlist.forEach((w) => { byState[w.state] = (byState[w.state] || 0) + 1; });
     const sorted = Object.entries(byState).sort((x, y) => y[1] - x[1]);
@@ -83,10 +112,10 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc((state.settings.allowedStates || ['CA']).join(', '))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${state.orders.length} orders</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${state.products.filter((p) => window.Store.availableOf(p) === 0).length} OOS</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} states</div></div>
+        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Allowed: ', '允许配送：'))}${esc((state.settings.allowedStates || ['CA']).join(', '))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${state.orders.length} ${esc(L('total orders', '笔订单'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${oosCount} ${esc(L('out of stock', '款缺货'))}</div></div>
+        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} ${esc(L('states', '个州'))}</div></div>
       </div>
 
       <div class="grid-2">
@@ -124,8 +153,8 @@
         ${state.products.map((p) => {
           const av = window.Store.availableOf(p);
           return `<tr>
-            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(lang() === 'zh' ? (p.titleZh || p.title) : p.title)}</div><div class="mono" style="font-size:11px;color:var(--text-dim);">${esc(p.sku)}${p.prop65 ? ' · Prop 65' : ''}</div></div></div></td>
-            <td>${esc(lang() === 'zh' ? (p.category === 'Decks' ? '卡组' : p.category === 'Lifestyle' ? '生活方式' : '礼盒套装') : p.category)}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td><td style="color:var(--text-muted);">${esc(p.weightOz)} oz</td>
+            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(isZh() ? (p.titleZh || p.title) : p.title)}</div><div class="mono" style="font-size:11px;color:var(--text-dim);">${esc(p.sku)}${p.prop65 ? ' · Prop 65' : ''}</div></div></div></td>
+            <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td><td style="color:var(--text-muted);">${esc(p.weightOz)} oz</td>
             <td><div style="display:flex;align-items:center;gap:6px;"><span class="pill ${av === 0 ? 'pill-coral' : av <= 5 ? 'pill-gold' : 'pill-green'}">${av}</span><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="-1">−1</button><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="5">+5</button></div></td>
             <td><span class="pill ${p.status === 'active' ? 'pill-cyan' : ''}">${esc(p.status === 'active' ? a.active : a.draft)}</span></td>
             <td><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-xs" data-action="toggle-prod" data-id="${p.id}">${esc(p.status === 'active' ? a.unpublish : a.publish)}</button><button class="btn btn-ghost btn-xs" data-action="open-prod-form" data-id="${p.id}">${esc(a.edit)}</button></div></td>
@@ -143,7 +172,15 @@
     return `
       <div class="admin-head"><div><h1>${esc(a.ordTitle)}</h1><p>${esc(a.ordDesc)}</p></div></div>
       <div class="seg" style="margin-bottom:16px;flex-wrap:wrap;">${filters.map(([k, lab]) => `<button class="${f === k ? 'active' : ''}" data-action="order-filter" data-filter="${k}">${esc(lab)}</button>`).join('')}</div>
-      <div class="card table-wrap"><table class="tbl"><thead><tr><th>Order</th><th>Recipient</th><th>Qty</th><th>Ship / Tax</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>
+      <div class="card table-wrap"><table class="tbl"><thead><tr>
+        <th>${esc(L('Order', '订单号'))}</th>
+        <th>${esc(L('Recipient', '收件人 / 地区'))}</th>
+        <th>${esc(L('Qty', '件数'))}</th>
+        <th>${esc(L('Ship / Tax', '运费 / 税'))}</th>
+        <th>${esc(L('Total', '实付总额'))}</th>
+        <th>${esc(L('Status', '状态'))}</th>
+        <th></th>
+      </tr></thead><tbody>
         ${list.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:32px;">—</td></tr>` : list.map((o) => `
           <tr style="cursor:pointer;" data-action="open-order" data-id="${o.id}">
             <td><div class="mono" style="font-weight:500;">${esc(o.id)}</div><div style="font-size:11px;color:var(--text-dim);">${window.Store.fmtDate(o.createdAt, lang())}</div></td>
@@ -195,8 +232,8 @@
           <div class="toggle-row"><div><div style="font-size:13.5px;font-weight:500;">${esc(a.prop65)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.prop65Sub)}</div></div><button class="switch ${s.prop65Enabled ? 'on' : ''}" data-action="toggle-set" data-key="prop65Enabled"></button></div>
           <div class="toggle-row"><div><div style="font-size:13.5px;font-weight:500;">${esc(a.finalSale)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.finalSaleSub)}</div></div><button class="switch ${s.returnPolicyFinalSale ? 'on' : ''}" data-action="toggle-set" data-key="returnPolicyFinalSale"></button></div>
           <div class="callout" style="margin-top:16px;font-size:12px;">
-            <strong style="color:#fff;">CDTFA ZIP Reference</strong><br/>
-            <code>941xx</code> SF 8.625% · <code>900xx</code> LA 9.50% · <code>921xx</code> SD 7.75% · <code>943xx</code> Santa Clara 9.125% · Other CA 7.25%
+            <strong style="color:#fff;">${esc(L('CDTFA ZIP Reference', 'CDTFA 加州邮编参考税率'))}</strong><br/>
+            <code>941xx</code> SF 8.625% · <code>900xx</code> LA 9.50% · <code>921xx</code> SD 7.75% · <code>943xx</code> Santa Clara 9.125% · ${esc(L('Other CA', '其他加州'))} 7.25%
           </div>
         </div>
       </div>
@@ -205,10 +242,20 @@
 
   function renderWaitlist(state) {
     const a = A();
+    const srcText = (src) => {
+      if (!isZh()) return src;
+      return src === 'coming_soon' ? '等待营业预约' : src === 'out_of_state' ? '外州扩州登记' : src === 'restock' ? '到货提醒' : src;
+    };
     return `
       <div class="admin-head"><div><h1>${esc(a.wlTitle)}</h1><p>${esc(a.wlDesc)}</p></div><button class="btn btn-cyan btn-sm" data-action="export-csv">${esc(a.exportCsv)}</button></div>
-      <div class="card table-wrap"><table class="tbl"><thead><tr><th>Email</th><th>State</th><th>Source</th><th>Note</th><th>Created</th></tr></thead><tbody>
-        ${state.waitlist.map((w) => `<tr><td>${esc(w.email)}</td><td><span class="pill ${state.settings.allowedStates.includes(w.state) ? 'pill-green' : 'pill-gold'}">${esc(w.state)}</span></td><td><span class="pill">${esc(w.source)}</span></td><td style="color:var(--text-muted);">${esc(w.note || '—')}</td><td style="color:var(--text-dim);font-size:12px;">${window.Store.fmtDate(w.createdAt, lang())}</td></tr>`).join('')}
+      <div class="card table-wrap"><table class="tbl"><thead><tr>
+        <th>${esc(L('Email', '邮箱'))}</th>
+        <th>${esc(L('State', '州'))}</th>
+        <th>${esc(L('Source', '来源'))}</th>
+        <th>${esc(L('Note', '备注'))}</th>
+        <th>${esc(L('Created', '时间'))}</th>
+      </tr></thead><tbody>
+        ${state.waitlist.map((w) => `<tr><td>${esc(w.email)}</td><td><span class="pill ${state.settings.allowedStates.includes(w.state) ? 'pill-green' : 'pill-gold'}">${esc(w.state)}</span></td><td><span class="pill">${esc(srcText(w.source))}</span></td><td style="color:var(--text-muted);">${esc(w.note || '—')}</td><td style="color:var(--text-dim);font-size:12px;">${window.Store.fmtDate(w.createdAt, lang())}</td></tr>`).join('')}
       </tbody></table></div>
     `;
   }
@@ -216,6 +263,17 @@
   function renderSettings(state) {
     const a = A();
     const isLive = state.settings.storefrontMode === 'live';
+    const emails = isZh() ? [
+      ['1. 订单确认邮件', '主题：你的 Solmela 订单 #{{order_no}} 已确认', '包含商品小计、独立列示的运费行（Shipping）、加州销售税及游客查单链接。'],
+      ['2. 发货通知邮件', '主题：你的 Solmela 订单已发出', '包含承运商（USPS/UPS）、物流单号及预计送达时间。'],
+      ['3. 取消 / 退款邮件', '主题：订单 #{{order_no}} 退款已发起', '说明原路退款金额、参考号及是否已恢复库存。'],
+      ['4. 扩州开放通知', '主题：{{state}} 现已开放配送', '新州加入白名单后发送给预约用户（附 CAN-SPAM 退订链接）。']
+    ] : [
+      ['1. Order Confirmed', 'Subject: Your Solmela order #{{order_no}} is confirmed', 'Itemized subtotal, separately stated Shipping line, CA tax, and guest tracking link.'],
+      ['2. Shipped + Tracking', 'Subject: Your Solmela order is on the way', 'Carrier, tracking number, and California delivery window.'],
+      ['3. Cancelled / Refunded', 'Subject: Refund issued for #{{order_no}}', 'Original-method refund summary and restock note.'],
+      ['4. State Expansion Alert', 'Subject: We now ship to {{state}}', 'Triggered when a new state opens (CAN-SPAM unsubscribe included).']
+    ];
     return `
       <div class="admin-head"><div><h1>${esc(a.setTitle)}</h1><p>${esc(a.setDesc)}</p></div><button class="btn btn-danger btn-sm" data-action="reset-all">${esc(a.resetBtn)}</button></div>
       <div class="card card-pad" style="margin-bottom:20px;">
@@ -228,12 +286,7 @@
         </div>
       </div>
       <div class="grid-2">
-        ${[
-          ['1. Order Confirmed', 'Subject: Your Solmela order #{{order_no}} is confirmed', 'Itemized subtotal, separately stated Shipping line, CA tax, and guest tracking link.'],
-          ['2. Shipped + Tracking', 'Subject: Your Solmela order is on the way', 'Carrier, tracking number, and California delivery window.'],
-          ['3. Cancelled / Refunded', 'Subject: Refund issued for #{{order_no}}', 'Original-method refund summary and restock note.'],
-          ['4. State Expansion Alert', 'Subject: We now ship to {{state}}', 'Triggered when a new state opens (CAN-SPAM unsubscribe included).']
-        ].map(([ti, sub, d]) => `<div class="card card-pad"><span class="pill pill-cyan" style="margin-bottom:8px;">${esc(ti)}</span><div style="font-size:13.5px;font-weight:500;margin-bottom:6px;">${esc(sub)}</div><p style="margin:0;font-size:12.5px;color:var(--text-muted);">${esc(d)}</p></div>`).join('')}
+        ${emails.map(([ti, sub, d]) => `<div class="card card-pad"><span class="pill pill-cyan" style="margin-bottom:8px;">${esc(ti)}</span><div style="font-size:13.5px;font-weight:500;margin-bottom:6px;">${esc(sub)}</div><p style="margin:0;font-size:12.5px;color:var(--text-muted);">${esc(d)}</p></div>`).join('')}
       </div>
     `;
   }
@@ -255,55 +308,56 @@
             <div style="font-size:13px;color:var(--text-muted);">${esc(o.shippingAddress.line1)}, ${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div>
           </div>
           <div class="card" style="padding:14px 16px;margin-bottom:14px;background:rgba(14,15,19,0.5);">
-            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(it.title)} (${esc(it.variant)}) × ${it.qty}</span><span>${window.Store.fmtMoney(it.unitPrice * it.qty)}</span></div>`).join('')}
-            <div class="summary-line" style="margin-top:8px;"><span>Subtotal</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div>
+            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(isZh() ? (it.titleZh || it.title) : it.title)} (${esc(isZh() ? (it.variantZh || it.variant) : it.variant)}) × ${it.qty}</span><span>${window.Store.fmtMoney(it.unitPrice * it.qty)}</span></div>`).join('')}
+            <div class="summary-line" style="margin-top:8px;"><span>${esc(L('Subtotal', '商品小计'))}</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div>
             <div class="summary-line"><span>${esc(o.shippingLabel)}</span><span>${window.Store.fmtMoney(o.shippingFee)}</span></div>
-            <div class="summary-line"><span>Tax (${esc(o.taxLabel)})</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
-            <div class="summary-line summary-total"><span>Total</span><span>${window.Store.fmtMoney(o.total)}</span></div>
-            ${refd > 0 ? `<div class="summary-line" style="color:var(--coral);"><span>Refunded</span><span>−${window.Store.fmtMoney(refd)}</span></div>` : ''}
+            <div class="summary-line"><span>${esc(L('Tax', '销售税'))} (${esc(o.taxLabel)})</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
+            <div class="summary-line summary-total"><span>${esc(L('Total', '实付总额'))}</span><span>${window.Store.fmtMoney(o.total)}</span></div>
+            ${refd > 0 ? `<div class="summary-line" style="color:var(--coral);"><span>${esc(L('Refunded', '已退款'))}</span><span>−${window.Store.fmtMoney(refd)}</span></div>` : ''}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-            ${o.status === 'paid' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="ready">Mark Ready</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="cancel_refund">Cancel &amp; Refund</button>` : ''}
-            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">Buy USPS ($5.38)</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">Buy UPS ($6.45)</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">Label Error</button>` : ''}` : ''}
-            ${o.status === 'shipped' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="deliver">Mark Delivered</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="delivery_issue">Delivery Issue</button>` : ''}
-            ${o.shipment ? `<button class="btn btn-cyan btn-xs" data-action="open-label" data-id="${o.id}">Print 4×6 Label</button>` : ''}
-            ${['delivered', 'return_requested', 'delivery_issue'].includes(o.status) && rem > 0 ? `<button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${rem}" data-restock="1">Full Refund (${window.Store.fmtMoney(rem)})</button><button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${(rem / 2).toFixed(2)}" data-restock="0">50% Refund</button>` : ''}
-            ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">Chargeback</button>` : ''}
+            ${o.status === 'paid' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="ready">${esc(L('Mark Ready', '标记待打单'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="cancel_refund">${esc(L('Cancel & Refund', '取消并全额退款'))}</button>` : ''}
+            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">${esc(L('Buy USPS ($5.38)', '购买 USPS 面单 ($5.38)'))}</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">${esc(L('Buy UPS ($6.45)', '购买 UPS 面单 ($6.45)'))}</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">${esc(L('Label Error', '模拟地址异常'))}</button>` : ''}` : ''}
+            ${o.status === 'shipped' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="deliver">${esc(L('Mark Delivered', '标记已签收'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="delivery_issue">${esc(L('Delivery Issue', '标记配送异常'))}</button>` : ''}
+            ${o.shipment ? `<button class="btn btn-cyan btn-xs" data-action="open-label" data-id="${o.id}">${esc(L('Print 4×6 Label', '查看/打印 4×6 面单'))}</button>` : ''}
+            ${['delivered', 'return_requested', 'delivery_issue'].includes(o.status) && rem > 0 ? `<button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${rem}" data-restock="1">${esc(L(`Full Refund (${window.Store.fmtMoney(rem)})`, `全额退款 (${window.Store.fmtMoney(rem)})`))}</button><button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${(rem / 2).toFixed(2)}" data-restock="0">${esc(L('50% Refund', '部分退款 (50%)'))}</button>` : ''}
+            ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">${esc(L('Chargeback', '模拟拒付'))}</button>` : ''}
           </div>
           ${o.shipment ? `<div class="callout callout-cyan"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong> · <span class="mono">${esc(o.shipment.trackingNo)}</span></div>` : ''}
+          <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">${esc(L('Order Timeline', '操作日志'))}</div>
           <div class="timeline">${o.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(l.msg)}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}</div>
         </div>
       </div></div>`;
     } else if (m.type === 'label') {
       const o = state.orders.find((x) => x.id === m.id);
       if (!o || !o.shipment) { modalRoot.innerHTML = ''; return; }
-      modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>4×6 Shipping Label</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
+      modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${esc(L('4×6 Shipping Label', '4×6 物流面单'))}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
         <div class="ship-label"><div class="ship-label-top"><div class="ship-label-g">${esc(o.shipment.carrier === 'UPS' ? 'G' : 'GA')}</div><div style="text-align:right;font-size:11px;"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong><br/>${esc(o.id)} · ${window.Store.fmtMoney(o.shipment.labelCost)}</div></div>
         <div style="font-size:11px;margin-top:12px;color:#444;"><strong>FROM:</strong><br/>SOLMELA FULFILLMENT<br/>LOS ANGELES, CA 90012</div>
         <div style="font-size:15px;margin-top:18px;padding-left:16px;font-weight:700;line-height:1.35;">${esc(o.shippingAddress.name.toUpperCase())}<br/>${esc(o.shippingAddress.line1.toUpperCase())}<br/>${esc(o.shippingAddress.city.toUpperCase())}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div>
         <div class="ship-label-barcode"><div class="barcode-bars"></div><div class="mono" style="font-size:12px;font-weight:700;">${esc(o.shipment.trackingNo)}</div></div></div>
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;"><button class="btn btn-primary btn-sm" data-action="print">Print</button><button class="btn btn-ghost btn-sm" data-action="close-modal">Close</button></div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;"><button class="btn btn-primary btn-sm" data-action="print">${esc(L('Print', '打印面单'))}</button><button class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Close', '关闭'))}</button></div>
       </div></div></div>`;
     } else if (m.type === 'prod') {
       const ex = m.id ? state.products.find((p) => p.id === m.id) : null;
       const p = ex || { id: '', sku: 'SLM-' + Math.floor(100 + Math.random() * 899), title: '', titleZh: '', category: 'Lifestyle', priceUsd: 38, weightOz: 10, dimensions: '6 × 4 × 1 in', onHand: 20, status: 'active', prop65: false, image: './assets/deck.jpg', description: '', descriptionZh: '' };
       modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
         <form class="modal-body" data-form="prod-save"><input type="hidden" name="id" value="${esc(p.id)}" />
-          <div class="form-row"><div class="field"><label>Title (EN) *</label><input class="input" name="title" value="${esc(p.title)}" required /></div><div class="field"><label>商品名称 (中文)</label><input class="input" name="titleZh" value="${esc(p.titleZh || '')}" /></div></div>
-          <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>Category</label><select class="select" name="category">${['Decks', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
-          <div class="form-row-3"><div class="field"><label>Price (USD)</label><input class="input" type="number" step="0.01" min="1" name="priceUsd" value="${esc(p.priceUsd)}" required /></div><div class="field"><label>Weight (oz)</label><input class="input" type="number" min="1" name="weightOz" value="${esc(p.weightOz)}" required /></div><div class="field"><label>Stock</label><input class="input" type="number" min="0" name="onHand" value="${esc(p.onHand)}" required /></div></div>
-          <div class="form-row"><div class="field"><label>Status</label><select class="select" name="status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option></select></div><div class="field"><label>Artwork</label><select class="select" name="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${p.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div></div>
-          <div class="field"><label>Description (EN)</label><textarea class="textarea" name="description">${esc(p.description || '')}</textarea></div>
-          <div class="field"><label>商品描述 (中文)</label><textarea class="textarea" name="descriptionZh">${esc(p.descriptionZh || '')}</textarea></div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> California Prop 65 warning</label>
-          <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+          <div class="form-row"><div class="field"><label>${esc(L('Title (EN) *', '英文名称 *'))}</label><input class="input" name="title" value="${esc(p.title)}" required /></div><div class="field"><label>${esc(L('Title (中文)', '中文名称'))}</label><input class="input" name="titleZh" value="${esc(p.titleZh || '')}" /></div></div>
+          <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" name="category">${['Decks', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div></div>
+          <div class="form-row-3"><div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" name="priceUsd" value="${esc(p.priceUsd)}" required /></div><div class="field"><label>${esc(L('Weight (oz)', '重量 (oz)'))}</label><input class="input" type="number" min="1" name="weightOz" value="${esc(p.weightOz)}" required /></div><div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" name="onHand" value="${esc(p.onHand)}" required /></div></div>
+          <div class="form-row"><div class="field"><label>${esc(L('Status', '状态'))}</label><select class="select" name="status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div><div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" name="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${p.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div></div>
+          <div class="field"><label>${esc(L('Description (EN)', '英文描述'))}</label><textarea class="textarea" name="description">${esc(p.description || '')}</textarea></div>
+          <div class="field"><label>${esc(L('Description (中文)', '中文描述'))}</label><textarea class="textarea" name="descriptionZh">${esc(p.descriptionZh || '')}</textarea></div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> ${esc(L('Show California Prop 65 notice', '在商品页展示加州 Prop 65 提示'))}</label>
+          <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Cancel', '取消'))}</button><button type="submit" class="btn btn-primary btn-sm">${esc(L('Save', '保存'))}</button></div>
         </form></div></div>`;
     }
   }
 
   function render() {
     const state = window.Store.get();
-    document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
+    document.documentElement.lang = isZh() ? 'zh-Hans' : 'en';
     let body = '';
     if (ui.tab === 'products') body = renderProducts(state);
     else if (ui.tab === 'orders') body = renderOrders(state);
@@ -311,7 +365,7 @@
     else if (ui.tab === 'waitlist') body = renderWaitlist(state);
     else if (ui.tab === 'settings') body = renderSettings(state);
     else body = renderOverview(state);
-    root.innerHTML = `<div class="admin-shell">${renderSidebar(state)}<main class="admin-main">${body}</main></div>`;
+    root.innerHTML = `<div class="admin-shell">${renderSidebar(state)}<main class="admin-main">${renderTopbar(state)}${body}</main></div>`;
     renderModal(state);
   }
 
@@ -322,26 +376,26 @@
     if (act === 'close-bg' && e.target !== btn) return;
     if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
-    else if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
+    else if (act === 'set-lang') { window.Store.setAdminLang(btn.dataset.lang); toast(btn.dataset.lang === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); }
     else if (act === 'set-mode') { window.Store.updateSettings({ storefrontMode: btn.dataset.mode }); toast(btn.dataset.mode === 'live' ? A().modeLive : A().modeSoon); }
     else if (act === 'open-prod-form') { ui.modal = { type: 'prod', id: btn.dataset.id || null }; renderModal(window.Store.get()); }
-    else if (act === 'toggle-prod') { window.Store.toggleProductStatus(btn.dataset.id); toast('Updated'); }
+    else if (act === 'toggle-prod') { window.Store.toggleProductStatus(btn.dataset.id); toast(L('Status updated', '商品状态已更新')); }
     else if (act === 'adj-stock') { window.Store.adjustStock(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'order-filter') { ui.orderFilter = btn.dataset.filter; render(); }
     else if (act === 'open-order') { ui.modal = { type: 'order', id: btn.dataset.id }; renderModal(window.Store.get()); }
-    else if (act === 'tx') { window.Store.transitionOrder(btn.dataset.id, btn.dataset.tx, { carrier: btn.dataset.carrier, amount: btn.dataset.amt ? Number(btn.dataset.amt) : undefined, restock: btn.dataset.restock === '1' }); toast('Order updated'); }
+    else if (act === 'tx') { window.Store.transitionOrder(btn.dataset.id, btn.dataset.tx, { carrier: btn.dataset.carrier, amount: btn.dataset.amt ? Number(btn.dataset.amt) : undefined, restock: btn.dataset.restock === '1' }); toast(L('Order updated', '订单已更新')); }
     else if (act === 'open-label') { ui.modal = { type: 'label', id: btn.dataset.id }; renderModal(window.Store.get()); }
     else if (act === 'print') { window.print(); }
-    else if (act === 'toggle-zone') { if (!window.Store.toggleAllowedState(btn.dataset.state)) toast('Keep at least 1 state', true); }
+    else if (act === 'toggle-zone') { if (!window.Store.toggleAllowedState(btn.dataset.state)) toast(L('Keep at least 1 state', '至少保留 1 个可配送州'), true); }
     else if (act === 'toggle-set') { const k = btn.dataset.key; window.Store.updateSettings({ [k]: !window.Store.get().settings[k] }); }
     else if (act === 'export-csv') {
       const rows = [['email', 'state', 'source', 'note', 'created_at']];
       window.Store.get().waitlist.forEach((w) => rows.push([w.email, w.state, w.source, w.note || '', w.createdAt]));
       const blob = new Blob([rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
       const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = 'solmela-waitlist.csv'; aEl.click();
-      toast('CSV exported');
+      toast(L('CSV exported', 'CSV 已导出'));
     }
-    else if (act === 'reset-all') { window.Store.resetAll(); ui.modal = null; toast('Reset done'); }
+    else if (act === 'reset-all') { window.Store.resetAll(); ui.modal = null; toast(L('Reset complete', '已重置初始数据')); }
   });
 
   document.addEventListener('submit', (e) => {
@@ -350,7 +404,7 @@
     const fd = new FormData(form);
     if (form.dataset.form === 'ship-save') {
       window.Store.updateSettings({ flatShippingUsd: Math.max(0, Number(fd.get('flatShippingUsd') || 0)), freeShippingOverUsd: Math.max(0, Number(fd.get('freeShippingOverUsd') || 0)), shippingLineLabel: String(fd.get('shippingLineLabel') || 'Shipping').trim() || 'Shipping', carrierPreset: String(fd.get('carrierPreset') || 'shippo') });
-      toast('Saved');
+      toast(L('Template saved', '物流模板已保存'));
     } else if (form.dataset.form === 'prod-save') {
       const id = String(fd.get('id') || '').trim();
       const title = String(fd.get('title') || '').trim();
@@ -363,7 +417,7 @@
         description: String(fd.get('description') || '').trim(), descriptionZh: String(fd.get('descriptionZh') || '').trim(),
         prop65: fd.get('prop65') === 'on', leadTime: { en: 'Ships in 2–3 business days', zh: '下单后 2–3 个工作日内发货' }
       });
-      ui.modal = null; render(); toast('Saved');
+      ui.modal = null; render(); toast(L('Product saved', '商品已保存'));
     }
   });
 

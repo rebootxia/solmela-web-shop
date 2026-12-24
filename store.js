@@ -2,6 +2,7 @@
 (function () {
   const STORAGE_KEY = 'solmela_commerce_v2';
   const LANG_KEY = 'solmela_lang_v2';
+  const ADMIN_LANG_KEY = 'solmela_admin_lang_v2';
   const listeners = new Set();
 
   function load() {
@@ -32,7 +33,7 @@
         state = JSON.parse(e.newValue);
         listeners.forEach((fn) => fn(state));
       } catch (err) {}
-    } else if (e.key === LANG_KEY) {
+    } else if (e.key === LANG_KEY || e.key === ADMIN_LANG_KEY) {
       listeners.forEach((fn) => fn(state));
     }
   });
@@ -47,6 +48,20 @@
 
   function setLang(lang) {
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+    listeners.forEach((fn) => fn(state));
+  }
+
+  function getAdminLang() {
+    try {
+      const v = localStorage.getItem(ADMIN_LANG_KEY);
+      if (v === 'en' || v === 'zh') return v;
+    } catch (e) {}
+    return 'zh';
+  }
+
+  function setAdminLang(lang) {
+    try { localStorage.setItem(ADMIN_LANG_KEY, lang); } catch (e) {}
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
     listeners.forEach((fn) => fn(state));
   }
@@ -77,7 +92,7 @@
   window.Store = {
     get: () => state,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    getLang, setLang,
+    getLang, setLang, getAdminLang, setAdminLang,
     fmtMoney, fmtDate, availableOf, calcCartTotals,
 
     resetAll() { state = window.SOLMELA_SEED(); emit(); },
