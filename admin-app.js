@@ -81,10 +81,6 @@
             ${cnt !== '' ? `<span class="pill ${ui.tab === k ? 'pill-cyan' : ''}" style="padding:1px 7px;font-size:10.5px;">${cnt}</span>` : ''}
           </button>
         `).join('')}
-        <div class="admin-side-foot">
-          <div style="font-size:11.5px;color:var(--text-dim);">${esc(L('Independent admin language', '后台语言独立于前台设置'))}</div>
-          <a href="./index.html" class="btn btn-ghost btn-xs" style="justify-content:flex-start;">${esc(L('← Entry Portal', '← 返回双入口首页'))}</a>
-        </div>
       </aside>
     `;
   }
