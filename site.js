@@ -7,6 +7,8 @@
   const STAR_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`;
   const BAG_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>`;
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+  const CHEV_SVG = `<svg class="sort-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const APPLE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.36 12.76c0-2.1 1.72-3.11 1.8-3.16-0.98-1.43-2.51-1.63-3.05-1.65-1.3-.13-2.54.76-3.2.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.37 1.06 8.45.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.8-1.17 1.14-2.31 1.16-2.37-.03-.01-2.25-.86-2.25-3.45zM14.27 6.59c.59-.71.98-1.7.87-2.69-.84.03-1.86.56-2.46 1.27-.54.62-1.01 1.62-.89 2.58.94.07 1.9-.47 2.48-1.16z"/></svg>`;
 
   /* Ornate celestial scroll illustration inspired by main site monthly reference */
@@ -90,6 +92,7 @@
     route: 'home',
     category: 'All',
     sort: 'featured',
+    sortOpen: false,
     moreOpen: false,
     modal: null,
     pdpVariant: null,
@@ -361,11 +364,32 @@
           </div>
           <div style="display:flex;align-items:center;gap:12px;">
             <span style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
-            <select class="select sort-select" data-action="set-sort" aria-label="Sort">
-              <option value="featured" ${ui.sort === 'featured' ? 'selected' : ''}>${esc(t.sortFeatured)}</option>
-              <option value="low" ${ui.sort === 'low' ? 'selected' : ''}>${esc(t.sortLow)}</option>
-              <option value="high" ${ui.sort === 'high' ? 'selected' : ''}>${esc(t.sortHigh)}</option>
-            </select>
+            ${(() => {
+              const opts = [
+                ['featured', t.sortFeatured],
+                ['low', t.sortLow],
+                ['high', t.sortHigh]
+              ];
+              const cur = opts.find(([k]) => k === ui.sort)?.[1] || t.sortFeatured;
+              return `
+                <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}">
+                  <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="Sort">
+                    <span>${esc(cur)}</span>
+                    ${CHEV_SVG}
+                  </button>
+                  ${ui.sortOpen ? `
+                    <div class="sort-menu" role="listbox" aria-label="Sort options">
+                      ${opts.map(([val, label]) => `
+                        <button type="button" role="option" aria-selected="${ui.sort === val ? 'true' : 'false'}" class="sort-option ${ui.sort === val ? 'active' : ''}" data-action="pick-sort" data-sort="${val}">
+                          <span>${esc(label)}</span>
+                          ${ui.sort === val ? CHECK_SVG : ''}
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            })()}
           </div>
         </div>
 
@@ -756,12 +780,20 @@
     }
   });
 
-  window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && (ui.sortOpen || ui.moreOpen)) {
+      ui.sortOpen = false; ui.moreOpen = false; render();
+    }
+  });
 
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn) {
-      if (ui.moreOpen && !e.target.closest('.nav-links')) { ui.moreOpen = false; render(); }
+      let dirty = false;
+      if (ui.moreOpen && !e.target.closest('.nav-links')) { ui.moreOpen = false; dirty = true; }
+      if (ui.sortOpen && !e.target.closest('.sort-dropdown')) { ui.sortOpen = false; dirty = true; }
+      if (dirty) render();
       return;
     }
     const act = btn.dataset.action;
@@ -770,9 +802,11 @@
     if (act === 'close-modal' || act === 'close-modal-bg') { ui.modal = null; ui.pdpVariant = null; renderModal(window.Store.get()); return; }
 
     if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
-    else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; render(); }
+    else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
+    else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; render(); }
+    else if (act === 'pick-sort') { ui.sort = btn.dataset.sort; ui.sortOpen = false; render(); }
     else if (act === 'scroll-catalog') { document.getElementById('catalog-anchor')?.scrollIntoView({ behavior: 'smooth' }); }
-    else if (act === 'set-cat') { ui.category = btn.dataset.cat; render(); }
+    else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; render(); }
     else if (act === 'open-cart') { ui.modal = { type: 'cart' }; renderModal(window.Store.get()); }
     else if (act === 'open-pdp') {
       const p = window.Store.get().products.find((x) => x.id === btn.dataset.id);
@@ -811,7 +845,6 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.dataset.action === 'set-sort') { ui.sort = el.value; render(); }
     if (el.dataset.coField) {
       ui.checkoutForm[el.dataset.coField] = el.value;
       if (el.dataset.coField === 'state' || el.dataset.coField === 'zip') render();
