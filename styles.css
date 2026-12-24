@@ -146,10 +146,11 @@ a { color: inherit; text-decoration: none; }
   height: 1.5px;
   background: var(--cyan);
 }
-.header-actions { display: flex; align-items: center; gap: 10px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
 .lang-toggle {
   display: inline-flex;
+  flex-shrink: 0;
   border: 1px solid rgba(255,255,255,0.18);
   border-radius: var(--radius-pill);
   padding: 2px;
@@ -162,6 +163,7 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: 0.04em;
   color: rgba(255,255,255,0.62);
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 .lang-toggle button.active {
   background: rgba(255,255,255,0.14);
@@ -1067,6 +1069,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
 
 @media (max-width: 980px) {
+  .header-inner { padding: 0 20px; gap: 12px; }
+  .nav-links { gap: 12px; }
+  .nav-links button, .nav-links a { font-size: 11px; letter-spacing: 0.07em; }
   .home-hero-inner, .shop-nebula-inner, .app-dl-grid, .pdp-grid, .checkout-grid, .grid-3, .grid-2, .app-exclusive-band, .admin-ov-grid { grid-template-columns: 1fr; }
   .shop-nebula-hero { padding: 36px 24px 104px; }
   .shop-nebula-inner { gap: 32px; }
@@ -1123,6 +1128,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shop-hero-mosaic img { border-radius: 9px; }
   .hero-scroll-cue { bottom: 10px; }
   .hero-scroll-track { height: 18px; }
+}
+@media (max-width: 420px) {
+  .nav-links { gap: 11px; }
+  .nav-links button, .nav-links a { font-size: 10.5px; letter-spacing: 0.05em; }
 }
 @media print {
   body * { visibility: hidden !important; }
