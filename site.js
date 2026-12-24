@@ -88,6 +88,10 @@
     </g>
   </svg>`;
 
+  let lastModalKey = null;
+  let lastPageSig = '';
+  let suppressNextStoreRender = false;
+
   const ui = {
     route: 'home',
     category: 'All',
@@ -321,14 +325,77 @@
     `;
   }
 
-  function renderShopLive(state) {
+  function getFilteredCatalog(state) {
     const t = T().shop;
     const allowed = allowedStr(state.settings);
     const active = state.products.filter((p) => p.status === 'active');
-    const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
     let list = active.filter((p) => ui.category === 'All' || p.category === ui.category);
     if (ui.sort === 'low') list = [...list].sort((a, b) => a.priceUsd - b.priceUsd);
     if (ui.sort === 'high') list = [...list].sort((a, b) => b.priceUsd - a.priceUsd);
+    return { t, allowed, active, list };
+  }
+
+  function renderSortDropdownInner(t) {
+    const opts = [
+      ['featured', t.sortFeatured],
+      ['low', t.sortLow],
+      ['high', t.sortHigh]
+    ];
+    const cur = opts.find(([k]) => k === ui.sort)?.[1] || t.sortFeatured;
+    return `
+      <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="Sort">
+        <span>${esc(cur)}</span>
+        ${CHEV_SVG}
+      </button>
+      ${ui.sortOpen ? `
+        <div class="sort-menu" role="listbox" aria-label="Sort options">
+          ${opts.map(([val, label]) => `
+            <button type="button" role="option" aria-selected="${ui.sort === val ? 'true' : 'false'}" class="sort-option ${ui.sort === val ? 'active' : ''}" data-action="pick-sort" data-sort="${val}">
+              <span>${esc(label)}</span>
+              ${ui.sort === val ? CHECK_SVG : ''}
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function renderCatalogGridHtml(list, state, t, allowed) {
+    if (list.length === 0) {
+      return `<div class="card card-pad" style="text-align:center;color:var(--text-muted);padding:48px;">${esc(t.emptyCat)}</div>`;
+    }
+    return `
+      <div class="product-grid">
+        ${list.map((p) => {
+          const avail = window.Store.availableOf(p);
+          const oos = avail <= 0;
+          return `
+            <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
+              <div class="product-img-wrap">
+                <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
+                <div class="product-tags">
+                  <span class="pill ${oos ? 'pill-coral' : avail <= 5 ? 'pill-gold' : 'pill-cyan'}">${oos ? esc(t.outOfStock) : avail <= 5 ? esc(t.lowStock(avail)) : esc(t.caOnly(allowed))}</span>
+                </div>
+              </div>
+              <div class="product-body">
+                <span class="product-cat">${esc(catLabel(p.category))}</span>
+                <h3 class="product-title">${esc(pTitle(p))}</h3>
+                <span style="font-size:12.5px;color:var(--text-dim);">${esc(pLead(p))}</span>
+                <div class="product-foot">
+                  <span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span>
+                  <span class="btn btn-sm ${oos ? 'btn-ghost' : 'btn-cyan'}">${oos ? esc(t.notifyShort) : esc(t.addToBag)}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderShopLive(state) {
+    const { t, allowed, active, list } = getFilteredCatalog(state);
+    const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
 
     return `
       <div class="shop-announce">
@@ -365,67 +432,20 @@
       <div class="container main-content catalog-section" id="catalog-anchor">
         <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
         <div class="section-bar">
-          <div class="seg">
+          <div class="seg" id="cat-seg">
             ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
           </div>
           <div class="catalog-toolbar-right">
-            <span style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
-            ${(() => {
-              const opts = [
-                ['featured', t.sortFeatured],
-                ['low', t.sortLow],
-                ['high', t.sortHigh]
-              ];
-              const cur = opts.find(([k]) => k === ui.sort)?.[1] || t.sortFeatured;
-              return `
-                <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}">
-                  <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="Sort">
-                    <span>${esc(cur)}</span>
-                    ${CHEV_SVG}
-                  </button>
-                  ${ui.sortOpen ? `
-                    <div class="sort-menu" role="listbox" aria-label="Sort options">
-                      ${opts.map(([val, label]) => `
-                        <button type="button" role="option" aria-selected="${ui.sort === val ? 'true' : 'false'}" class="sort-option ${ui.sort === val ? 'active' : ''}" data-action="pick-sort" data-sort="${val}">
-                          <span>${esc(label)}</span>
-                          ${ui.sort === val ? CHECK_SVG : ''}
-                        </button>
-                      `).join('')}
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            })()}
+            <span id="cat-count" style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
+            <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}" id="sort-dropdown">
+              ${renderSortDropdownInner(t)}
+            </div>
           </div>
         </div>
 
-        ${list.length === 0 ? `<div class="card card-pad" style="text-align:center;color:var(--text-muted);padding:48px;">${esc(t.emptyCat)}</div>` : `
-          <div class="product-grid">
-            ${list.map((p) => {
-              const avail = window.Store.availableOf(p);
-              const oos = avail <= 0;
-              return `
-                <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
-                  <div class="product-img-wrap">
-                    <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
-                    <div class="product-tags">
-                      <span class="pill ${oos ? 'pill-coral' : avail <= 5 ? 'pill-gold' : 'pill-cyan'}">${oos ? esc(t.outOfStock) : avail <= 5 ? esc(t.lowStock(avail)) : esc(t.caOnly(allowed))}</span>
-                    </div>
-                  </div>
-                  <div class="product-body">
-                    <span class="product-cat">${esc(catLabel(p.category))}</span>
-                    <h3 class="product-title">${esc(pTitle(p))}</h3>
-                    <span style="font-size:12.5px;color:var(--text-dim);">${esc(pLead(p))}</span>
-                    <div class="product-foot">
-                      <span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span>
-                      <span class="btn btn-sm ${oos ? 'btn-ghost' : 'btn-cyan'}">${oos ? esc(t.notifyShort) : esc(t.addToBag)}</span>
-                    </div>
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
-        `}
+        <div id="catalog-grid-slot">
+          ${renderCatalogGridHtml(list, state, t, allowed)}
+        </div>
 
         ${renderAppBanner()}
 
@@ -665,24 +685,91 @@
     `;
   }
 
+  function updateBagBadge(state) {
+    const bagBtn = document.querySelector('.bag-btn');
+    if (!bagBtn) return;
+    const cartCount = state.cart.reduce((s, c) => s + c.qty, 0);
+    let badge = bagBtn.querySelector('.bag-count');
+    if (cartCount > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'bag-count';
+        bagBtn.appendChild(badge);
+      }
+      badge.textContent = String(cartCount);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  function updateSortDropdown() {
+    const dd = document.getElementById('sort-dropdown');
+    if (!dd) return;
+    dd.classList.toggle('open', ui.sortOpen);
+    dd.innerHTML = renderSortDropdownInner(T().shop);
+  }
+
+  function updateCatalogSlot(state) {
+    const slot = document.getElementById('catalog-grid-slot');
+    if (!slot) { render(); return; }
+    const { t, allowed, list } = getFilteredCatalog(state);
+    const seg = document.getElementById('cat-seg');
+    if (seg) {
+      seg.querySelectorAll('button[data-cat]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cat === ui.category);
+      });
+    }
+    const cnt = document.getElementById('cat-count');
+    if (cnt) cnt.textContent = t.itemsCount(list.length);
+    updateSortDropdown();
+    slot.innerHTML = renderCatalogGridHtml(list, state, t, allowed);
+    syncScrollVisuals();
+  }
+
   function renderModal(state) {
-    if (!ui.modal) { modalRoot.innerHTML = ''; return; }
     const m = ui.modal;
+    const key = !m ? null : m.type === 'pdp' ? `pdp:${m.id}` : m.type === 'compliance' ? `comp:${m.doc}` : m.type;
+    if (!key) { modalRoot.innerHTML = ''; lastModalKey = null; return; }
+    const isSame = key === lastModalKey && !!modalRoot.firstElementChild;
+
     if (m.type === 'cart') {
       const ct = T().cart;
       const allowed = allowedStr(state.settings);
       const totals = window.Store.calcCartTotals(state.cart, '94107');
       const pct = totals.freeThreshold > 0 ? Math.min(100, (totals.subtotal / totals.freeThreshold) * 100) : 100;
       const remain = Math.max(0, totals.freeThreshold - totals.subtotal);
-      modalRoot.innerHTML = `
-        <div class="overlay overlay-drawer" data-action="close-modal-bg">
-          <div class="drawer" role="dialog">
-            <div class="drawer-head"><h3>${esc(ct.title(state.cart.reduce((s, c) => s + c.qty, 0)))}</h3><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
-            <div class="drawer-body">
-              ${totals.freeThreshold > 0 && state.cart.length ? `
+      const totalQty = state.cart.reduce((s, c) => s + c.qty, 0);
+      const progressText = remain > 0 ? ct.freeRemain(window.Store.fmtMoney(remain), allowed) : '✦ ' + ct.freeUnlocked(allowed);
+      const cartSig = state.cart.map((c) => `${c.productId}:${c.variant}:${lang()}`).join('|');
+
+      /* In-place update when cart drawer is already open: zero backdrop flash / slide jump */
+      if (isSame) {
+        const drawer = modalRoot.querySelector('.drawer');
+        if (drawer) {
+          const headTitle = drawer.querySelector('.drawer-head h3');
+          if (headTitle) headTitle.textContent = ct.title(totalQty);
+          const body = drawer.querySelector('.drawer-body');
+          const prevSig = drawer.dataset.cartSig || '';
+          if (body && state.cart.length && prevSig === cartSig) {
+            const pText = body.querySelector('#cart-progress-text');
+            const pFill = body.querySelector('#cart-progress-fill');
+            if (pText) pText.textContent = progressText;
+            if (pFill) pFill.style.width = `${pct}%`;
+            const rows = body.querySelectorAll('.cart-item');
+            state.cart.forEach((c, idx) => {
+              const row = rows[idx];
+              if (!row) return;
+              const qv = row.querySelector('.cart-qty-val');
+              const lt = row.querySelector('.cart-line-total');
+              if (qv) qv.textContent = String(c.qty);
+              if (lt) lt.textContent = window.Store.fmtMoney(c.unitPrice * c.qty);
+            });
+          } else if (body) {
+            const st = body.scrollTop;
+            body.innerHTML = `${totals.freeThreshold > 0 && state.cart.length ? `
                 <div class="callout" style="margin-top:0;">
-                  <span>${remain > 0 ? esc(ct.freeRemain(window.Store.fmtMoney(remain), allowed)) : '✦ ' + esc(ct.freeUnlocked(allowed))}</span>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+                  <span id="cart-progress-text">${esc(progressText)}</span>
+                  <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
                 </div>` : ''}
               ${state.cart.length === 0 ? `<p style="color:var(--text-muted);text-align:center;margin-top:48px;">${esc(ct.empty)}</p>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
@@ -691,24 +778,76 @@
                     <div style="font-size:14px;font-weight:500;">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</div>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
                     <div style="display:flex;align-items:center;gap:10px;">
-                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span>${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
+                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
                       <button style="font-size:11.5px;color:var(--text-dim);text-decoration:underline;" data-action="cart-rm" data-idx="${idx}">${esc(ct.remove)}</button>
                     </div>
                   </div>
-                  <div style="font-size:13.5px;font-weight:500;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</div>
+                  <div class="cart-line-total" style="font-size:13.5px;font-weight:500;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</div>
+                </div>`).join('')}`;
+            body.scrollTop = st;
+            drawer.dataset.cartSig = cartSig;
+          }
+          let foot = drawer.querySelector('.drawer-foot');
+          if (state.cart.length) {
+            if (!foot) {
+              foot = document.createElement('div');
+              foot.className = 'drawer-foot';
+              drawer.appendChild(foot);
+            }
+            const subEl = foot.querySelector('#cart-subtotal');
+            const shipEl = foot.querySelector('#cart-ship-fee');
+            if (subEl && shipEl) {
+              subEl.textContent = window.Store.fmtMoney(totals.subtotal);
+              shipEl.textContent = `${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${allowed})`;
+            } else {
+              foot.innerHTML = `
+                <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
+                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
+                <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>`;
+            }
+          } else if (foot) {
+            foot.remove();
+          }
+          return;
+        }
+      }
+
+      lastModalKey = key;
+      modalRoot.innerHTML = `
+        <div class="overlay overlay-drawer" data-action="close-modal-bg">
+          <div class="drawer" role="dialog" data-cart-sig="${esc(cartSig)}">
+            <div class="drawer-head"><h3>${esc(ct.title(totalQty))}</h3><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
+            <div class="drawer-body">
+              ${totals.freeThreshold > 0 && state.cart.length ? `
+                <div class="callout" style="margin-top:0;">
+                  <span id="cart-progress-text">${esc(progressText)}</span>
+                  <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
+                </div>` : ''}
+              ${state.cart.length === 0 ? `<p style="color:var(--text-muted);text-align:center;margin-top:48px;">${esc(ct.empty)}</p>` : state.cart.map((c, idx) => `
+                <div class="cart-item">
+                  <img src="${esc(c.image)}" alt="" />
+                  <div>
+                    <div style="font-size:14px;font-weight:500;">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</div>
+                    <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
+                      <button style="font-size:11.5px;color:var(--text-dim);text-decoration:underline;" data-action="cart-rm" data-idx="${idx}">${esc(ct.remove)}</button>
+                    </div>
+                  </div>
+                  <div class="cart-line-total" style="font-size:13.5px;font-weight:500;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</div>
                 </div>`).join('')}
             </div>
             ${state.cart.length ? `
               <div class="drawer-foot">
-                <div class="summary-line"><span>${esc(ct.subtotal)}</span><span style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
-                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span>${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
+                <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
+                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
                 <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>
               </div>` : ''}
           </div>
         </div>`;
     } else if (m.type === 'pdp') {
       const p = state.products.find((x) => x.id === m.id);
-      if (!p) { modalRoot.innerHTML = ''; return; }
+      if (!p) { modalRoot.innerHTML = ''; lastModalKey = null; return; }
       const pt = T().pdp;
       const vName = ui.pdpVariant || (p.variants && p.variants[0]?.name) || 'Standard';
       const vObj = (p.variants || []).find((v) => v.name === vName) || { name: vName, nameZh: vName, delta: 0 };
@@ -716,16 +855,37 @@
       const avail = window.Store.availableOf(p);
       const oos = avail <= 0;
       const allowed = allowedStr(state.settings);
+
+      /* In-place variant update: keeps modal, backdrop & product image untouched */
+      if (isSame && modalRoot.dataset.pdpLang === lang()) {
+        const modal = modalRoot.querySelector('.modal');
+        if (modal) {
+          const priceEl = modal.querySelector('.pdp-price');
+          if (priceEl) priceEl.textContent = window.Store.fmtMoney(price);
+          modal.querySelectorAll('.variant-btn').forEach((vb) => {
+            vb.classList.toggle('active', vb.dataset.variant === vName);
+          });
+          const addBtn = modal.querySelector('[data-action="pdp-add"]');
+          if (addBtn) {
+            addBtn.dataset.variant = vName;
+            addBtn.textContent = `${T().shop.addToBag} — ${window.Store.fmtMoney(price)}`;
+          }
+          return;
+        }
+      }
+
+      lastModalKey = key;
+      modalRoot.dataset.pdpLang = lang();
       modalRoot.innerHTML = `
-        <div class="overlay" data-action="close-modal-bg">
-          <div class="modal" role="dialog">
+        <div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg">
+          <div class="modal${isSame ? ' no-anim' : ''}" role="dialog">
             <div class="modal-head"><span class="pill pill-cyan">${esc(catLabel(p.category))} · ${esc(p.sku)}</span><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
             <div class="modal-body">
               <div class="pdp-grid">
                 <div class="pdp-img"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></div>
                 <div>
                   <h2 style="margin:0 0 6px;font-size:26px;font-weight:500;">${esc(pTitle(p))}</h2>
-                  <div style="font-size:20px;color:var(--cyan);font-weight:500;margin-bottom:14px;">${window.Store.fmtMoney(price)}</div>
+                  <div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;margin-bottom:14px;">${window.Store.fmtMoney(price)}</div>
                   <p style="font-size:14px;color:var(--text-muted);margin:0 0 18px;">${esc(pDesc(p))}</p>
                   ${(p.variants || []).length > 1 ? `
                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
@@ -766,7 +926,8 @@
         contact: [c.contactTitle, c.contactBody]
       };
       const [title, body] = map[m.doc] || map.shipping;
-      modalRoot.innerHTML = `<div class="overlay" data-action="close-modal-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;">${esc(body)}</p></div></div></div>`;
+      lastModalKey = key;
+      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;">${esc(body)}</p></div></div></div>`;
     }
   }
 
@@ -796,8 +957,13 @@
     }
   }
 
+  function calcPageSig(state) {
+    return `${lang()}|${ui.route}|${state.settings.storefrontMode}|${(state.settings.allowedStates || []).join(',')}|${state.settings.shippingLineLabel}|${state.settings.flatShippingUsd}|${state.settings.freeShippingOverUsd}|${state.settings.returnPolicyFinalSale}|${state.settings.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.title, p.titleZh]))}|${state.orders.length}`;
+  }
+
   function render() {
     const state = window.Store.get();
+    lastPageSig = calcPageSig(state);
     document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
     let body = '';
     if (ui.route === 'app') body = renderAppPage();
@@ -812,23 +978,45 @@
     syncScrollVisuals();
   }
 
+  function onStoreChange(state) {
+    if (suppressNextStoreRender) {
+      suppressNextStoreRender = false;
+      return;
+    }
+    const sig = calcPageSig(state);
+    if (sig === lastPageSig && ui.route !== 'checkout' && appRoot.firstElementChild) {
+      updateBagBadge(state);
+      renderModal(state);
+      return;
+    }
+    render();
+  }
+
   window.addEventListener('scroll', syncScrollVisuals, { passive: true });
   window.addEventListener('resize', () => { syncHeaderOffsets(); syncScrollVisuals(); }, { passive: true });
 
   window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && (ui.sortOpen || ui.moreOpen)) {
-      ui.sortOpen = false; ui.moreOpen = false; render();
+      const hadSort = ui.sortOpen;
+      const hadMore = ui.moreOpen;
+      ui.sortOpen = false; ui.moreOpen = false;
+      if (hadSort && !hadMore) updateSortDropdown();
+      else render();
     }
   });
 
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn) {
-      let dirty = false;
-      if (ui.moreOpen && !e.target.closest('.nav-links')) { ui.moreOpen = false; dirty = true; }
-      if (ui.sortOpen && !e.target.closest('.sort-dropdown')) { ui.sortOpen = false; dirty = true; }
-      if (dirty) render();
+      if (ui.sortOpen && !e.target.closest('.sort-dropdown')) {
+        ui.sortOpen = false;
+        updateSortDropdown();
+      }
+      if (ui.moreOpen && !e.target.closest('.nav-links')) {
+        ui.moreOpen = false;
+        render();
+      }
       return;
     }
     const act = btn.dataset.action;
@@ -838,10 +1026,10 @@
 
     if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
     else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
-    else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; render(); }
-    else if (act === 'pick-sort') { ui.sort = btn.dataset.sort; ui.sortOpen = false; render(); }
+    else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; updateSortDropdown(); }
+    else if (act === 'pick-sort') { ui.sort = btn.dataset.sort; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'scroll-catalog') { document.getElementById('catalog-anchor')?.scrollIntoView({ behavior: 'smooth' }); }
-    else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; render(); }
+    else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'open-cart') { ui.modal = { type: 'cart' }; renderModal(window.Store.get()); }
     else if (act === 'open-pdp') {
       const p = window.Store.get().products.find((x) => x.id === btn.dataset.id);
@@ -851,13 +1039,19 @@
     }
     else if (act === 'set-pdp-variant') { ui.pdpVariant = btn.dataset.variant; renderModal(window.Store.get()); }
     else if (act === 'pdp-add') {
+      suppressNextStoreRender = true;
       const res = window.Store.addToCart(btn.dataset.id, btn.dataset.variant, 1);
+      suppressNextStoreRender = false;
       if (!res.ok) {
         const tm = T().toasts;
         toast(res.key === 'errLimit' ? tm.errLimit(res.avail) : tm[res.key], true);
         return;
       }
-      ui.modal = { type: 'cart' }; renderModal(window.Store.get()); toast(T().toasts.added);
+      const st = window.Store.get();
+      ui.modal = { type: 'cart' };
+      updateBagBadge(st);
+      renderModal(st);
+      toast(T().toasts.added);
     }
     else if (act === 'cart-qty') {
       const idx = Number(btn.dataset.idx);
@@ -920,6 +1114,6 @@
   });
 
   parseHash();
-  window.Store.subscribe(render);
+  window.Store.subscribe(onStoreChange);
   render();
 })();

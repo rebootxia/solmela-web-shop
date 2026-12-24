@@ -289,16 +289,22 @@
     `;
   }
 
+  let lastAdminModalKey = null;
+
   function renderModal(state) {
-    if (!ui.modal) { modalRoot.innerHTML = ''; return; }
     const m = ui.modal;
+    const key = !m ? null : m.type === 'order' ? `order:${m.id}` : m.type === 'label' ? `label:${m.id}` : `prod:${m.id || 'new'}`;
+    if (!key) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
+    const isSame = key === lastAdminModalKey && !!modalRoot.firstElementChild;
+    const noAnim = isSame ? ' no-anim' : '';
     const a = A();
     if (m.type === 'order') {
       const o = state.orders.find((x) => x.id === m.id);
-      if (!o) { modalRoot.innerHTML = ''; return; }
+      if (!o) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
       const refd = o.refunds.reduce((s, r) => s + r.amount, 0);
       const rem = Math.max(0, +(o.total - refd).toFixed(2));
-      modalRoot.innerHTML = `<div class="overlay overlay-drawer" data-action="close-bg"><div class="drawer drawer-lg">
+      lastAdminModalKey = key;
+      modalRoot.innerHTML = `<div class="overlay overlay-drawer${noAnim}" data-action="close-bg"><div class="drawer drawer-lg${noAnim}">
         <div class="drawer-head"><div style="display:flex;align-items:center;gap:10px;"><h3 class="mono">${esc(o.id)}</h3><span class="pill ${STATUS_CLASS[o.status] || ''}">${esc(a.statuses[o.status] || o.status)}</span></div><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
         <div class="drawer-body">
           <div class="card" style="padding:14px 16px;margin-bottom:14px;background:rgba(14,15,19,0.5);">
@@ -328,8 +334,9 @@
       </div></div>`;
     } else if (m.type === 'label') {
       const o = state.orders.find((x) => x.id === m.id);
-      if (!o || !o.shipment) { modalRoot.innerHTML = ''; return; }
-      modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${esc(L('4×6 Shipping Label', '4×6 物流面单'))}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
+      if (!o || !o.shipment) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
+      lastAdminModalKey = key;
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-sm${noAnim}"><div class="modal-head"><h2>${esc(L('4×6 Shipping Label', '4×6 物流面单'))}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
         <div class="ship-label"><div class="ship-label-top"><div class="ship-label-g">${esc(o.shipment.carrier === 'UPS' ? 'G' : 'GA')}</div><div style="text-align:right;font-size:11px;"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong><br/>${esc(o.id)} · ${window.Store.fmtMoney(o.shipment.labelCost)}</div></div>
         <div style="font-size:11px;margin-top:12px;color:#444;"><strong>FROM:</strong><br/>SOLMELA FULFILLMENT<br/>LOS ANGELES, CA 90012</div>
         <div style="font-size:15px;margin-top:18px;padding-left:16px;font-weight:700;line-height:1.35;">${esc(o.shippingAddress.name.toUpperCase())}<br/>${esc(o.shippingAddress.line1.toUpperCase())}<br/>${esc(o.shippingAddress.city.toUpperCase())}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div>
@@ -339,7 +346,8 @@
     } else if (m.type === 'prod') {
       const ex = m.id ? state.products.find((p) => p.id === m.id) : null;
       const p = ex || { id: '', sku: 'SLM-' + Math.floor(100 + Math.random() * 899), title: '', titleZh: '', category: 'Lifestyle', priceUsd: 38, weightOz: 10, dimensions: '6 × 4 × 1 in', onHand: 20, status: 'active', prop65: false, image: './assets/deck.jpg', description: '', descriptionZh: '' };
-      modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
+      lastAdminModalKey = key;
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-sm${noAnim}"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
         <form class="modal-body" data-form="prod-save"><input type="hidden" name="id" value="${esc(p.id)}" />
           <div class="form-row"><div class="field"><label>${esc(L('Title (EN) *', '英文名称 *'))}</label><input class="input" name="title" value="${esc(p.title)}" required /></div><div class="field"><label>${esc(L('Title (中文)', '中文名称'))}</label><input class="input" name="titleZh" value="${esc(p.titleZh || '')}" /></div></div>
           <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" name="category">${['Decks', 'Mascots', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div></div>
