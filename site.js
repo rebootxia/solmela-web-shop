@@ -760,7 +760,7 @@
       const c = T().compliance;
       const allowed = allowedStr(state.settings);
       const map = {
-        shipping: [c.shippingTitle, c.shippingBody(allowed, window.Store.fmtMoney(state.settings.freeShippingOverUsd), window.Store.fmtMoney(state.settings.flatShippingUsd), state.settings.shippingLineLabel)],
+        shipping: [c.shippingTitle, c.shippingBody(allowed, window.Store.fmtMoney(state.settings.freeShippingOverUsd), window.Store.fmtMoney(state.settings.flatShippingUsd))],
         returns: [c.returnsTitle, state.settings.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(state.settings.returnPolicyShort[lang()])],
         privacy: [c.privacyTitle, c.privacyBody],
         contact: [c.contactTitle, c.contactBody]
