@@ -112,7 +112,7 @@
   const vLabel = (v) => lang() === 'zh' ? (v.nameZh || v.name) : v.name;
   const catLabel = (c) => {
     const t = T().shop;
-    return c === 'All' ? t.all : c === 'Decks' ? t.decks : c === 'Lifestyle' ? t.lifestyle : t.sets;
+    return c === 'All' ? t.all : c === 'Decks' ? t.decks : c === 'Mascots' ? t.mascots : c === 'Lifestyle' ? t.lifestyle : t.sets;
   };
   const allowedStr = (s) => (s.allowedStates || ['CA']).join(', ');
 
@@ -322,7 +322,7 @@
     const t = T().shop;
     const allowed = allowedStr(state.settings);
     const active = state.products.filter((p) => p.status === 'active');
-    const cats = ['All', 'Decks', 'Lifestyle', 'Sets'];
+    const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
     let list = active.filter((p) => ui.category === 'All' || p.category === ui.category);
     if (ui.sort === 'low') list = [...list].sort((a, b) => a.priceUsd - b.priceUsd);
     if (ui.sort === 'high') list = [...list].sort((a, b) => b.priceUsd - a.priceUsd);
@@ -361,7 +361,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:12px;">
             <span style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
-            <select class="select" style="width:auto;padding:7px 12px;font-size:13px;" data-action="set-sort">
+            <select class="select sort-select" data-action="set-sort" aria-label="Sort">
               <option value="featured" ${ui.sort === 'featured' ? 'selected' : ''}>${esc(t.sortFeatured)}</option>
               <option value="low" ${ui.sort === 'low' ? 'selected' : ''}>${esc(t.sortLow)}</option>
               <option value="high" ${ui.sort === 'high' ? 'selected' : ''}>${esc(t.sortHigh)}</option>

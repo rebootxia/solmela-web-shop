@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="65%"><stop offset="0%" stop-color="#222531"/><stop offset="56%" stop-color="#111319"/><stop offset="100%" stop-color="#090a0d"/></radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d2028"/><stop offset="100%" stop-color="#12141a"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0bc"/><stop offset="50%" stop-color="#c99f54"/><stop offset="100%" stop-color="#8c672c"/></linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <ellipse cx="400" cy="662" rx="236" ry="26" fill="#000" opacity="0.58"/>
+  <!-- Backing collector card -->
+  <rect x="176" y="128" width="448" height="544" rx="24" fill="url(#card)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+  <rect x="196" y="148" width="408" height="504" rx="16" fill="none" stroke="rgba(229,195,122,0.35)" stroke-width="1.2"/>
+  <!-- Subtle card header divider -->
+  <path d="M400 176 L406 188 L418 194 L406 200 L400 212 L394 200 L382 194 L394 188 Z" fill="#8ce0f0"/>
+  <line x1="264" y1="194" x2="364" y2="194" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+  <line x1="436" y1="194" x2="536" y2="194" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+  <!-- Pin 1: Fluffy Spirit -->
+  <g transform="translate(306, 316)">
+    <circle r="76" fill="#0c0d12" opacity="0.45" transform="translate(6,8)"/>
+    <path d="M0 -62 C26 -62 46 -32 48 6 C50 40 38 60 0 60 C-38 60 -50 40 -48 6 C-46 -32 -26 -62 0 -62 Z" fill="#eef3fc" stroke="url(#metal)" stroke-width="5"/>
+    <path d="M-24 -52 L-30 -80 L-8 -58 Z M24 -52 L30 -80 L8 -58 Z" fill="#eef3fc" stroke="url(#metal)" stroke-width="4"/>
+    <path d="M0 -42 L9 -28 L0 -14 L-9 -28 Z" fill="#7be0f2"/>
+    <path d="M-20 -2 Q-12 -12 -4 -2 M4 -2 Q12 -12 20 -2" stroke="#1e2436" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Pin 2: Ora Crystal -->
+  <g transform="translate(494, 316)">
+    <path d="M0 -66 L48 -28 L58 34 L22 64 L-34 64 L-52 12 L-34 -44 Z" fill="#1d353c" stroke="url(#metal)" stroke-width="5"/>
+    <path d="M0 -56 L8 -14 L-12 10 L10 34 L-4 58" stroke="#f59bff" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M8 -14 L38 -4 M-12 10 L-40 22" stroke="#f59bff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Pin 3: Armillary Ring -->
+  <g transform="translate(306, 512)">
+    <circle r="58" fill="#181b24" stroke="url(#metal)" stroke-width="6"/>
+    <ellipse rx="56" ry="20" fill="none" stroke="url(#metal)" stroke-width="3.5" transform="rotate(28)"/>
+    <ellipse rx="56" ry="20" fill="none" stroke="url(#metal)" stroke-width="3.5" transform="rotate(-28)"/>
+    <circle r="10" fill="#8ce0f0"/>
+  </g>
+  <!-- Pin 4: 4-Point Sparkle Compass -->
+  <g transform="translate(494, 512)">
+    <circle r="54" fill="#1f1a2d" stroke="url(#metal)" stroke-width="5"/>
+    <path d="M0 -42 L11 -11 L42 0 L11 11 L0 42 L-11 11 L-42 0 L-11 -11 Z" fill="#8ce0f0" stroke="url(#metal)" stroke-width="2"/>
+    <circle r="6" fill="#fff"/>
+  </g>
+</svg>

@@ -29,7 +29,7 @@
 
   function catText(cat) {
     if (!isZh()) return cat;
-    return cat === 'Decks' ? '卡组' : cat === 'Lifestyle' ? '生活方式' : '礼盒套装';
+    return cat === 'Decks' ? '卡组' : cat === 'Mascots' ? '萌宠周边' : cat === 'Lifestyle' ? '生活方式' : '礼盒套装';
   }
 
   function renderTopbar(state) {
@@ -342,7 +342,7 @@
       modalRoot.innerHTML = `<div class="overlay" data-action="close-bg"><div class="modal modal-sm"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
         <form class="modal-body" data-form="prod-save"><input type="hidden" name="id" value="${esc(p.id)}" />
           <div class="form-row"><div class="field"><label>${esc(L('Title (EN) *', '英文名称 *'))}</label><input class="input" name="title" value="${esc(p.title)}" required /></div><div class="field"><label>${esc(L('Title (中文)', '中文名称'))}</label><input class="input" name="titleZh" value="${esc(p.titleZh || '')}" /></div></div>
-          <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" name="category">${['Decks', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div></div>
+          <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" name="category">${['Decks', 'Mascots', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div></div>
           <div class="form-row-3"><div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" name="priceUsd" value="${esc(p.priceUsd)}" required /></div><div class="field"><label>${esc(L('Weight (oz)', '重量 (oz)'))}</label><input class="input" type="number" min="1" name="weightOz" value="${esc(p.weightOz)}" required /></div><div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" name="onHand" value="${esc(p.onHand)}" required /></div></div>
           <div class="form-row"><div class="field"><label>${esc(L('Status', '状态'))}</label><select class="select" name="status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div><div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" name="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${p.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div></div>
           <div class="field"><label>${esc(L('Description (EN)', '英文描述'))}</label><textarea class="textarea" name="description">${esc(p.description || '')}</textarea></div>

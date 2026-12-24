@@ -1,6 +1,6 @@
 /* Shared reactive store with cross-tab real-time sync between index.html and admin.html */
 (function () {
-  const STORAGE_KEY = 'solmela_commerce_v2';
+  const STORAGE_KEY = 'solmela_commerce_v3';
   const LANG_KEY = 'solmela_lang_v2';
   const ADMIN_LANG_KEY = 'solmela_admin_lang_v2';
   const listeners = new Set();

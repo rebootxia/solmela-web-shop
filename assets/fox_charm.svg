@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="65%"><stop offset="0%" stop-color="#2a241b"/><stop offset="56%" stop-color="#111319"/><stop offset="100%" stop-color="#090a0d"/></radialGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="45%"><stop offset="0%" stop-color="#ffd98a" stop-opacity="0.34"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0bd"/><stop offset="42%" stop-color="#eab95c"/><stop offset="100%" stop-color="#9e6d29"/></linearGradient>
+    <linearGradient id="goldDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d49e46"/><stop offset="100%" stop-color="#704a1b"/></linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="430" r="260" fill="url(#aura)"/>
+  <!-- Keychain clasp & brass ring -->
+  <circle cx="400" cy="186" r="46" fill="none" stroke="url(#gold)" stroke-width="10"/>
+  <circle cx="400" cy="186" r="38" fill="none" stroke="#fff3c9" stroke-width="1.5" opacity="0.6"/>
+  <rect x="386" y="232" width="28" height="44" rx="8" fill="url(#goldDark)"/>
+  <line x1="400" y1="276" x2="400" y2="306" stroke="url(#gold)" stroke-width="6"/>
+  <!-- Sculpted golden fox spirit charm -->
+  <g transform="translate(0, 12)">
+    <!-- Tail curling gracefully -->
+    <path d="M440 546 C546 530 572 426 512 368 C506 432 478 468 424 476 Z" fill="url(#gold)" stroke="#ffeeb8" stroke-width="2"/>
+    <path d="M512 368 C524 398 518 424 502 442 C494 416 498 394 512 368 Z" fill="#fff8de" opacity="0.8"/>
+    <!-- Body -->
+    <path d="M350 408 C312 464 316 558 378 584 C432 606 476 572 468 504 C462 454 434 422 414 404 Z" fill="url(#gold)" stroke="#ffe7a6" stroke-width="2"/>
+    <path d="M362 456 C386 446 416 456 422 508 C398 518 368 504 362 456 Z" fill="#fff5d6" opacity="0.72"/>
+    <!-- Head & tall ears -->
+    <path d="M336 334 L318 266 L372 308 Z" fill="url(#gold)" stroke="#ffeeb8" stroke-width="1.5"/>
+    <path d="M406 312 L456 266 L444 334 Z" fill="url(#gold)" stroke="#ffeeb8" stroke-width="1.5"/>
+    <ellipse cx="388" cy="364" rx="64" ry="52" fill="url(#gold)" stroke="#ffeeb8" stroke-width="2"/>
+    <path d="M342 368 Q364 388 388 392 Q412 388 434 368 Q412 412 388 418 Q364 412 342 368 Z" fill="#fff6da" opacity="0.78"/>
+    <!-- Calm closed eyes & nose -->
+    <path d="M358 354 Q368 362 378 354" fill="none" stroke="#664317" stroke-width="4" stroke-linecap="round"/>
+    <path d="M398 354 Q408 362 418 354" fill="none" stroke="#664317" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="388" cy="378" r="5" fill="#5b3a12"/>
+    <!-- Tiny cyan star collar charm -->
+    <path d="M388 416 L394 429 L407 435 L394 441 L388 454 L382 441 L369 435 L382 429 Z" fill="#8ce0f0"/>
+  </g>
+  <circle cx="238" cy="322" r="2.2" fill="#e5c37a" opacity="0.65"/><circle cx="590" cy="272" r="2" fill="#8ce0f0" opacity="0.6"/>
+</svg>
