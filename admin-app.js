@@ -318,7 +318,7 @@
     const curLang = isZh() ? 'zh' : 'en';
     const tpls = state.emailTemplates || [];
     return `
-      <div class="admin-head"><div><h1>${esc(a.setTitle)}</h1><p>${esc(a.setDesc)}</p></div><button class="btn btn-danger btn-sm" data-action="reset-all">${esc(a.resetBtn)}</button></div>
+      <div class="admin-head"><div><h1>${esc(a.setTitle)}</h1></div><button class="btn btn-danger btn-sm" data-action="reset-all">${esc(a.resetBtn)}</button></div>
       <div class="card card-pad" style="margin-bottom:20px;">
         <div class="toggle-row" style="margin:0;">
           <div><div style="font-size:15px;font-weight:500;">${esc(a.modeCardTitle)}</div><div style="font-size:12.5px;color:var(--text-muted);">${esc(a.modeCardSub)}</div></div>
