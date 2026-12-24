@@ -110,10 +110,10 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Allowed: ', '允许配送：'))}${esc((state.settings.allowedStates || ['CA']).join(', '))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${state.orders.length} ${esc(L('total orders', '笔订单'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${oosCount} ${esc(L('out of stock', '款缺货'))}</div></div>
-        <div class="kpi-card"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} ${esc(L('states', '个州'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Allowed: ', '允许配送：'))}${esc((state.settings.allowedStates || ['CA']).join(', '))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${state.orders.length} ${esc(L('total orders', '笔订单'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${oosCount} ${esc(L('out of stock', '款缺货'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} ${esc(L('states', '个州'))}</div></div>
       </div>
 
       <div class="admin-ov-grid">

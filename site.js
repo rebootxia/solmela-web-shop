@@ -202,19 +202,19 @@
           <p>${esc(t.decadeDesc)}</p>
           ${DIAL_SVG}
           <div class="grid-3" style="margin-top:48px;text-align:left;">
-            <div class="card card-pad">
+            <div class="card card-pad" data-tilt="4">
               <span class="pill pill-cyan" style="margin-bottom:10px;">${esc(t.card1Tag)}</span>
               <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.card1Title)}</h3>
               <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${esc(t.card1Desc)}</p>
               <button type="button" class="btn btn-ghost btn-sm" data-action="noop">${esc(t.card1Btn)} →</button>
             </div>
-            <div class="card card-pad">
+            <div class="card card-pad" data-tilt="4">
               <span class="pill pill-gold" style="margin-bottom:10px;">${esc(t.card2Tag)}</span>
               <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.card2Title)}</h3>
               <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${esc(t.card2Desc)}</p>
               <a href="#shop" class="btn btn-primary btn-sm">${esc(t.card2Btn)} →</a>
             </div>
-            <div class="card card-pad">
+            <div class="card card-pad" data-tilt="4">
               <span class="pill pill-violet" style="margin-bottom:10px;">${esc(t.card3Tag)}</span>
               <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.card3Title)}</h3>
               <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${esc(t.card3Desc)}</p>
@@ -255,17 +255,17 @@
       <section class="container main-content" style="padding-top:56px;">
         <h2 style="margin:0 0 22px;font-size:24px;font-weight:500;">${esc(t.exclusiveTitle)}</h2>
         <div class="grid-3">
-          <div class="card card-pad">
+          <div class="card card-pad" data-tilt="4">
             <span class="pill pill-gold" style="margin-bottom:10px;">${esc(t.ex1Tag)}</span>
             <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.ex1Title)}</h3>
             <p style="margin:0;font-size:13.5px;color:var(--text-muted);">${esc(t.ex1Desc)}</p>
           </div>
-          <div class="card card-pad">
+          <div class="card card-pad" data-tilt="4">
             <span class="pill pill-cyan" style="margin-bottom:10px;">${esc(t.ex2Tag)}</span>
             <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.ex2Title)}</h3>
             <p style="margin:0;font-size:13.5px;color:var(--text-muted);">${esc(t.ex2Desc)}</p>
           </div>
-          <div class="card card-pad">
+          <div class="card card-pad" data-tilt="4">
             <span class="pill pill-violet" style="margin-bottom:10px;">${esc(t.ex3Tag)}</span>
             <h3 style="margin:0 0 8px;font-size:18px;font-weight:500;">${esc(t.ex3Title)}</h3>
             <p style="margin:0;font-size:13.5px;color:var(--text-muted);">${esc(t.ex3Desc)}</p>
@@ -278,7 +278,7 @@
   function renderAppBanner() {
     const t = T().shop;
     return `
-      <div class="app-exclusive-band">
+      <div class="app-exclusive-band" data-tilt="2.5">
         <div>
           <span class="pill pill-cyan" style="margin-bottom:10px;">${STAR_SVG} ${esc(t.appCardEyebrow)}</span>
           <h3 style="margin:0 0 8px;font-size:21px;font-weight:500;">${esc(t.appCardTitle)}</h3>
@@ -352,7 +352,7 @@
             </div>
           </div>
           <div class="shop-hero-mosaic">
-            ${active.slice(0, 4).map((p) => `<img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />`).join('')}
+            ${active.slice(0, 4).map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
           </div>
         </div>
         <button type="button" class="hero-scroll-cue ${window.scrollY > 48 ? 'is-scrolled' : ''}" id="hero-scroll-cue" data-action="scroll-catalog" aria-label="${esc(t.scrollCue)}">
@@ -405,7 +405,7 @@
               const avail = window.Store.availableOf(p);
               const oos = avail <= 0;
               return `
-                <article class="product-card" data-action="open-pdp" data-id="${p.id}">
+                <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
                   <div class="product-img-wrap">
                     <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
                     <div class="product-tags">
