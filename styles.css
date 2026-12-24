@@ -889,6 +889,46 @@ a { color: inherit; text-decoration: none; }
 .callout-coral { border-color: rgba(229,142,127,0.44); background: var(--coral-soft); color: #f6cec7; }
 .callout-gold { border-color: rgba(229,195,122,0.42); background: var(--gold-soft); color: #f3e2b7; }
 
+.pdp-meta-notes {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdp-returns-line {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.pdp-notice {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 8px;
+}
+.pdp-notice summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  user-select: none;
+  transition: color 0.15s ease;
+}
+.pdp-notice summary::-webkit-details-marker { display: none; }
+.pdp-notice summary:hover { color: var(--text); }
+.pdp-notice[open] .sort-chev { transform: rotate(180deg); color: var(--cyan); }
+.pdp-notice p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
 /* ---------------- Modals & Drawers ---------------- */
 .overlay {
   position: fixed; inset: 0; z-index: 90;

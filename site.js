@@ -410,7 +410,6 @@
                     <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
                     <div class="product-tags">
                       <span class="pill ${oos ? 'pill-coral' : avail <= 5 ? 'pill-gold' : 'pill-cyan'}">${oos ? esc(t.outOfStock) : avail <= 5 ? esc(t.lowStock(avail)) : esc(t.caOnly(allowed))}</span>
-                      ${p.prop65 && state.settings.prop65Enabled ? `<span class="pill pill-gold">Prop 65</span>` : ''}
                     </div>
                   </div>
                   <div class="product-body">
@@ -744,8 +743,14 @@
                       <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.notifyBtn)}</button></div>
                     </form>` : `
                     <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:12px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(price)}</button>`}
-                  ${p.prop65 && state.settings.prop65Enabled ? `<div class="callout callout-gold" style="font-size:12px;"><strong>⚠ ${esc(pt.prop65Title)}</strong> ${esc(pt.prop65Body)}</div>` : ''}
-                  <div class="callout" style="font-size:12px;"><strong>${esc(pt.returnsTitle)}</strong> ${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : state.settings.returnPolicyShort[lang()])}</div>
+                  <div class="pdp-meta-notes">
+                    <div class="pdp-returns-line"><strong>${esc(pt.returnsTitle)}</strong> ${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : state.settings.returnPolicyShort[lang()])}</div>
+                    ${p.prop65 && state.settings.prop65Enabled ? `
+                      <details class="pdp-notice">
+                        <summary>${esc(pt.prop65Title)} ${CHEV_SVG}</summary>
+                        <p>${esc(pt.prop65Body)}</p>
+                      </details>` : ''}
+                  </div>
                 </div>
               </div>
             </div>

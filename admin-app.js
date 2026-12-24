@@ -151,7 +151,7 @@
         ${state.products.map((p) => {
           const av = window.Store.availableOf(p);
           return `<tr>
-            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(isZh() ? (p.titleZh || p.title) : p.title)}</div><div class="mono" style="font-size:11px;color:var(--text-dim);">${esc(p.sku)}${p.prop65 ? ' · Prop 65' : ''}</div></div></div></td>
+            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(isZh() ? (p.titleZh || p.title) : p.title)}</div><div class="mono" style="font-size:11px;color:var(--text-dim);">${esc(p.sku)}</div></div></div></td>
             <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td><td style="color:var(--text-muted);">${esc(p.weightOz)} oz</td>
             <td><div style="display:flex;align-items:center;gap:6px;"><span class="pill ${av === 0 ? 'pill-coral' : av <= 5 ? 'pill-gold' : 'pill-green'}">${av}</span><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="-1">−1</button><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="5">+5</button></div></td>
             <td><span class="pill ${p.status === 'active' ? 'pill-cyan' : ''}">${esc(p.status === 'active' ? a.active : a.draft)}</span></td>
@@ -347,7 +347,7 @@
           <div class="form-row"><div class="field"><label>${esc(L('Status', '状态'))}</label><select class="select" name="status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div><div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" name="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${p.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div></div>
           <div class="field"><label>${esc(L('Description (EN)', '英文描述'))}</label><textarea class="textarea" name="description">${esc(p.description || '')}</textarea></div>
           <div class="field"><label>${esc(L('Description (中文)', '中文描述'))}</label><textarea class="textarea" name="descriptionZh">${esc(p.descriptionZh || '')}</textarea></div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> ${esc(L('Show California Prop 65 notice', '在商品页展示加州 Prop 65 提示'))}</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> ${esc(L('Include safety & material notice on detail page', '在商品详情页折叠栏展示安全与材质说明（如香氛 / 颜料提示）'))}</label>
           <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Cancel', '取消'))}</button><button type="submit" class="btn btn-primary btn-sm">${esc(L('Save', '保存'))}</button></div>
         </form></div></div>`;
     }
