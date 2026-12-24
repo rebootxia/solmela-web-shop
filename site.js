@@ -355,9 +355,15 @@
             ${active.slice(0, 4).map((p) => `<img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />`).join('')}
           </div>
         </div>
+        <button type="button" class="hero-scroll-cue ${window.scrollY > 48 ? 'is-scrolled' : ''}" id="hero-scroll-cue" data-action="scroll-catalog" aria-label="${esc(t.scrollCue)}">
+          <span>${esc(t.scrollCue)}</span>
+          <span class="hero-scroll-track" aria-hidden="true"></span>
+          <svg class="hero-scroll-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </section>
 
-      <div class="container main-content" id="catalog-anchor">
+      <div class="container main-content catalog-section" id="catalog-anchor">
+        <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
         <div class="section-bar">
           <div class="seg">
             ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
@@ -759,6 +765,23 @@
     }
   }
 
+  function syncScrollVisuals() {
+    const hdr = document.getElementById('site-header');
+    if (hdr && (ui.route === 'home' || ui.route === 'horoscope')) {
+      hdr.classList.toggle('scrolled', window.scrollY > 36);
+    }
+    const cue = document.getElementById('hero-scroll-cue');
+    if (cue) {
+      cue.classList.toggle('is-scrolled', window.scrollY > 48);
+    }
+    const cat = document.getElementById('catalog-anchor');
+    if (cat) {
+      const rect = cat.getBoundingClientRect();
+      const shouldReveal = rect.top < window.innerHeight * 0.94 || window.scrollY > 120;
+      cat.classList.toggle('catalog-pre', !shouldReveal);
+    }
+  }
+
   function render() {
     const state = window.Store.get();
     document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
@@ -771,14 +794,10 @@
     else body = renderHome();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     renderModal(state);
+    syncScrollVisuals();
   }
 
-  window.addEventListener('scroll', () => {
-    const hdr = document.getElementById('site-header');
-    if (hdr && (ui.route === 'home' || ui.route === 'horoscope')) {
-      hdr.classList.toggle('scrolled', window.scrollY > 36);
-    }
-  });
+  window.addEventListener('scroll', syncScrollVisuals, { passive: true });
 
   window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', (e) => {

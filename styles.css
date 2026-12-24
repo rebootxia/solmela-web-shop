@@ -344,30 +344,185 @@ a { color: inherit; text-decoration: none; }
 /* ---------------- Shop Nebula Hero (Reference 15.10.45) ---------------- */
 .shop-nebula-hero {
   position: relative;
-  padding: 64px 28px 56px;
+  min-height: calc(100vh - 102px);
+  min-height: calc(100svh - 102px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 44px 28px 118px;
   background:
-    radial-gradient(ellipse 64% 68% at 72% 28%, rgba(182, 118, 255, 0.36), transparent 62%),
-    radial-gradient(ellipse 52% 56% at 18% 68%, rgba(92, 68, 178, 0.32), transparent 64%),
-    linear-gradient(180deg, #1b1826 0%, #241f35 55%, #1e1f22 100%);
-  border-bottom: 1px solid var(--border);
+    radial-gradient(ellipse 62% 62% at 73% 34%, rgba(182, 118, 255, 0.38), transparent 62%),
+    radial-gradient(ellipse 50% 54% at 18% 62%, rgba(92, 68, 178, 0.32), transparent 64%),
+    radial-gradient(ellipse 40% 34% at 50% 100%, rgba(140, 224, 240, 0.08), transparent 70%),
+    linear-gradient(180deg, #1a1725 0%, #231e34 52%, #1d1c24 84%, #1e1f22 100%);
   overflow: hidden;
 }
+.shop-nebula-hero::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8% auto -8%;
+  height: 75%;
+  background:
+    radial-gradient(ellipse 36% 42% at 68% 40%, rgba(206, 152, 255, 0.16), transparent 66%),
+    radial-gradient(ellipse 28% 36% at 24% 38%, rgba(140, 224, 240, 0.09), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+  animation: nebulaBreath 10s ease-in-out infinite alternate;
+}
+.shop-nebula-hero::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 156px;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 31, 34, 0) 0%,
+    rgba(30, 31, 34, 0.42) 42%,
+    rgba(30, 31, 34, 0.86) 78%,
+    var(--bg) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes nebulaBreath {
+  0% { opacity: 0.72; transform: scale(1) translateY(0); }
+  100% { opacity: 1; transform: scale(1.04) translateY(8px); }
+}
 .shop-nebula-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
   max-width: 1260px; margin: 0 auto;
-  display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center;
+  display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center;
 }
 .shop-hero-mosaic {
+  width: 100%;
+  max-width: 492px;
+  justify-self: end;
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
   padding: 12px;
   border-radius: var(--radius-lg);
   background: rgba(16, 15, 24, 0.56);
   border: 1px solid rgba(255,255,255,0.14);
   backdrop-filter: blur(12px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
 }
 .shop-hero-mosaic img {
   width: 100%; aspect-ratio: 1/1; object-fit: cover;
   border-radius: 14px;
   border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+.shop-hero-mosaic img:hover {
+  transform: scale(1.028);
+  border-color: rgba(140, 224, 240, 0.32);
+}
+
+/* Scroll-down transition cue at bottom of first screen */
+.hero-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 4px;
+  color: rgba(214, 220, 232, 0.78);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.35s ease, transform 0.35s ease, color 0.2s ease;
+}
+.hero-scroll-cue:hover {
+  color: var(--cyan);
+}
+.hero-scroll-cue.is-scrolled {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+}
+.hero-scroll-track {
+  position: relative;
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(140, 224, 240, 0.42));
+  overflow: hidden;
+}
+.hero-scroll-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -100%;
+  width: 100%;
+  height: 60%;
+  background: linear-gradient(180deg, transparent, var(--cyan), #ffffff);
+  animation: scrollDrop 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.hero-scroll-chev {
+  margin-top: -6px;
+  color: rgba(140, 224, 240, 0.76);
+  animation: scrollFloat 2.1s ease-in-out infinite;
+}
+@keyframes scrollDrop {
+  0% { top: -65%; opacity: 0; }
+  30% { opacity: 1; }
+  85% { top: 105%; opacity: 0.85; }
+  100% { top: 120%; opacity: 0; }
+}
+@keyframes scrollFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(4px); opacity: 1; }
+}
+
+/* Catalog entry transition below the fold */
+.catalog-section {
+  position: relative;
+  padding-top: 52px;
+  scroll-margin-top: 72px;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.catalog-section::before {
+  content: '';
+  display: block;
+  width: min(320px, 60%);
+  height: 1px;
+  margin: 0 auto 22px;
+  background: linear-gradient(90deg, transparent, rgba(140, 224, 240, 0.34), transparent);
+}
+.catalog-eyebrow {
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin: 0 0 26px;
+}
+.catalog-section.catalog-pre {
+  opacity: 0.22;
+  transform: translateY(22px);
+}
+.catalog-section .section-bar {
+  margin-top: 0;
+}
+
+@media (max-height: 780px) and (min-width: 981px) {
+  .shop-nebula-hero { padding: 28px 28px 96px; }
+  .shop-hero-mosaic { max-width: 420px; }
+  .hero-scroll-cue { bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-nebula-hero::before,
+  .hero-scroll-track::after,
+  .hero-scroll-chev { animation: none; }
+  .catalog-section,
+  .hero-scroll-cue { transition: none; }
+  .catalog-section.catalog-pre { opacity: 1; transform: none; }
 }
 
 /* Coming Soon View (Real Customer-Facing Waiting-to-Open State) */
@@ -881,6 +1036,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 
 @media (max-width: 980px) {
   .home-hero-inner, .shop-nebula-inner, .app-dl-grid, .pdp-grid, .checkout-grid, .grid-3, .grid-2, .app-exclusive-band, .admin-ov-grid { grid-template-columns: 1fr; }
+  .shop-nebula-hero { min-height: auto; padding: 48px 24px 104px; }
+  .shop-hero-mosaic { justify-self: center; max-width: 440px; }
   .qr-card { margin: 0 auto; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-shell { grid-template-columns: 1fr; }
