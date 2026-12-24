@@ -37,20 +37,22 @@
     const isLive = state.settings.storefrontMode === 'live';
     return `
       <div class="admin-topbar">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span class="pill ${isLive ? 'pill-green' : 'pill-gold'}">
-            ${esc(a.modeLabel)}${isZh() ? '：' : ': '}${esc(isLive ? a.modeLive : a.modeSoon)}
-          </span>
-          <span style="font-size:12px;color:var(--text-dim);">
-            ${esc(L('Pilot Zone:', '试点州：'))} ${esc((state.settings.allowedStates || ['CA']).join(', '))}
-          </span>
-        </div>
-        <div class="admin-topbar-right">
-          <div class="lang-toggle" role="group" aria-label="Admin Language">
-            <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
-            <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
+        <div class="admin-topbar-inner">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="pill ${isLive ? 'pill-green' : 'pill-gold'}">
+              ${esc(a.modeLabel)}${isZh() ? '：' : ': '}${esc(isLive ? a.modeLive : a.modeSoon)}
+            </span>
+            <span style="font-size:12px;color:var(--text-dim);">
+              ${esc(L('Pilot Zone:', '试点州：'))} ${esc((state.settings.allowedStates || ['CA']).join(', '))}
+            </span>
           </div>
-          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(a.openSite)}</a>
+          <div class="admin-topbar-right">
+            <div class="lang-toggle" role="group" aria-label="Admin Language">
+              <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
+              <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
+            </div>
+            <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(a.openSite)}</a>
+          </div>
         </div>
       </div>
     `;
@@ -118,7 +120,7 @@
         <div class="kpi-card"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} ${esc(L('states', '个州'))}</div></div>
       </div>
 
-      <div class="grid-2">
+      <div class="admin-ov-grid">
         <div class="card card-pad">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <h3 style="margin:0;font-size:15px;font-weight:500;">${esc(a.recentOrders)}</h3>
@@ -365,7 +367,7 @@
     else if (ui.tab === 'waitlist') body = renderWaitlist(state);
     else if (ui.tab === 'settings') body = renderSettings(state);
     else body = renderOverview(state);
-    root.innerHTML = `<div class="admin-shell">${renderSidebar(state)}<main class="admin-main">${renderTopbar(state)}${body}</main></div>`;
+    root.innerHTML = `<div class="admin-shell">${renderSidebar(state)}<main class="admin-main">${renderTopbar(state)}<div class="admin-container">${body}</div></main></div>`;
     renderModal(state);
   }
 
