@@ -198,7 +198,7 @@ a { color: inherit; text-decoration: none; }
 
 /* CA Announcement Bar (inside Shop view only, beneath fixed nav) */
 .shop-announce {
-  margin-top: 68px;
+  margin-top: var(--hdr-h, 68px);
   background: rgba(140, 224, 240, 0.08);
   border-bottom: 1px solid rgba(140, 224, 240, 0.18);
   padding: 9px 20px;
@@ -215,7 +215,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 12px;
 }
 
-.page-spacer { height: 68px; }
+.page-spacer { height: var(--hdr-h, 68px); }
 
 /* ---------------- Buttons (Sharp minimal matching ref READ MORE / CREATE ACCOUNT) ---------------- */
 .btn {
@@ -344,8 +344,8 @@ a { color: inherit; text-decoration: none; }
 /* ---------------- Shop Nebula Hero (Reference 15.10.45) ---------------- */
 .shop-nebula-hero {
   position: relative;
-  min-height: calc(100vh - 102px);
-  min-height: calc(100svh - 102px);
+  min-height: calc(100vh - var(--hero-offset, 102px));
+  min-height: calc(100svh - var(--hero-offset, 102px));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -394,6 +394,38 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
   max-width: 1260px; margin: 0 auto;
   display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center;
+}
+.shop-hero-pill { margin-bottom: 14px; }
+.shop-hero-title {
+  margin: 0 0 14px;
+  font-size: clamp(34px, 4.8vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+.shop-hero-desc {
+  margin: 0 0 26px;
+  font-size: 15.5px;
+  color: var(--text-muted);
+  max-width: 500px;
+}
+.shop-hero-ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shop-hero-meta {
+  margin-top: 22px;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.catalog-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .shop-hero-mosaic {
   width: 100%;
@@ -484,7 +516,7 @@ a { color: inherit; text-decoration: none; }
 .catalog-section {
   position: relative;
   padding-top: 52px;
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--hdr-h, 68px) + 6px);
   transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .catalog-section::before {
@@ -1036,8 +1068,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 
 @media (max-width: 980px) {
   .home-hero-inner, .shop-nebula-inner, .app-dl-grid, .pdp-grid, .checkout-grid, .grid-3, .grid-2, .app-exclusive-band, .admin-ov-grid { grid-template-columns: 1fr; }
-  .shop-nebula-hero { min-height: auto; padding: 48px 24px 104px; }
-  .shop-hero-mosaic { justify-self: center; max-width: 440px; }
+  .shop-nebula-hero { padding: 36px 24px 104px; }
+  .shop-nebula-inner { gap: 32px; }
+  .shop-hero-mosaic { justify-self: center; max-width: 390px; }
   .qr-card { margin: 0 auto; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-shell { grid-template-columns: 1fr; }
@@ -1047,16 +1080,49 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .admin-topbar-inner, .admin-container { padding-left: 20px; padding-right: 20px; }
 }
 @media (max-width: 720px) {
-  .header-inner { height: auto; padding: 12px 16px; flex-wrap: wrap; }
-  .nav-links { order: 3; width: 100%; overflow-x: auto; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); gap: 18px; }
-  .shop-announce { margin-top: 100px; }
-  .page-spacer { height: 100px; }
+  .header-inner { height: auto; padding: 10px 16px; flex-wrap: wrap; gap: 10px 12px; }
+  .brand-s { font-size: 24px; }
+  .brand-s-word { font-size: 11.5px; letter-spacing: 0.14em; }
+  .nav-links { order: 3; width: 100%; overflow-x: auto; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); gap: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links button, .nav-links a { font-size: 11.5px; }
+  .shop-announce { padding: 7px 14px; font-size: 11px; line-height: 1.4; }
+  .shop-announce button { font-size: 11px; margin-left: 6px; }
+  .shop-nebula-hero { padding: 22px 20px 88px; }
+  .shop-nebula-hero::after { height: 104px; }
+  .shop-nebula-inner { gap: 22px; }
+  .shop-hero-pill { margin-bottom: 10px; font-size: 10px; padding: 4px 10px; }
+  .shop-hero-title { margin-bottom: 10px; font-size: clamp(28px, 7.6vw, 34px); line-height: 1.08; }
+  .shop-hero-desc { margin-bottom: 18px; font-size: 13.5px; line-height: 1.5; }
+  .shop-hero-ctas { gap: 10px; }
+  .shop-hero-ctas .btn { padding: 10px 18px; font-size: 11.5px; }
+  .shop-hero-meta { margin-top: 14px; gap: 6px 14px; font-size: 11.5px; }
+  .shop-hero-mosaic { max-width: 248px; padding: 8px; gap: 8px; border-radius: 18px; }
+  .shop-hero-mosaic img { border-radius: 11px; }
+  .hero-scroll-cue { bottom: 14px; font-size: 10px; letter-spacing: 0.18em; gap: 6px; padding: 6px 12px 2px; }
+  .hero-scroll-track { height: 22px; }
+  .catalog-section { padding-top: 38px; }
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { padding: 6px 12px; font-size: 12px; }
+  .catalog-toolbar-right { width: 100%; justify-content: space-between; }
+  .sort-menu { right: 0; max-width: calc(100vw - 32px); }
   .waitlist-form { grid-template-columns: 1fr; }
   .form-row, .form-row-3, .kpi-grid { grid-template-columns: 1fr; }
   .container { padding-left: 16px; padding-right: 16px; }
   .admin-topbar-inner, .admin-container { padding-left: 16px; padding-right: 16px; }
   .toast-root { left: 16px; right: 16px; align-items: center; }
   .glass-hero-card { padding: 28px 22px; }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .shop-nebula-hero { padding: 16px 18px 78px; }
+  .shop-nebula-inner { gap: 16px; }
+  .shop-hero-desc { margin-bottom: 14px; font-size: 13px; }
+  .shop-hero-meta { margin-top: 10px; }
+  .shop-hero-mosaic { grid-template-columns: repeat(4, 1fr); max-width: 100%; padding: 7px; gap: 7px; border-radius: 14px; }
+  .shop-hero-mosaic img { border-radius: 9px; }
+  .hero-scroll-cue { bottom: 10px; }
+  .hero-scroll-track { height: 18px; }
 }
 @media print {
   body * { visibility: hidden !important; }

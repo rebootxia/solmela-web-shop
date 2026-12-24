@@ -338,14 +338,14 @@
       <section class="shop-nebula-hero">
         <div class="shop-nebula-inner">
           <div>
-            <span class="pill pill-violet" style="margin-bottom:14px;">${STAR_SVG} ${esc(t.heroEyebrow)}</span>
-            <h1 style="margin:0 0 14px;font-size:clamp(34px,4.8vw,52px);line-height:1.06;letter-spacing:-0.02em;font-weight:500;">${esc(t.heroTitle)}</h1>
-            <p style="margin:0 0 26px;font-size:15.5px;color:var(--text-muted);max-width:500px;">${esc(t.heroDesc)}</p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <span class="pill pill-violet shop-hero-pill">${STAR_SVG} ${esc(t.heroEyebrow)}</span>
+            <h1 class="shop-hero-title">${esc(t.heroTitle)}</h1>
+            <p class="shop-hero-desc">${esc(t.heroDesc)}</p>
+            <div class="shop-hero-ctas">
               <button class="btn btn-primary" data-action="scroll-catalog">${esc(t.shopCta)}</button>
               <a href="#app" class="btn btn-ghost">${esc(t.getAppCta)}</a>
             </div>
-            <div style="margin-top:22px;display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--text-dim);">
+            <div class="shop-hero-meta">
               <span>✦ ${esc(t.m1)}</span>
               <span>✦ ${esc(t.m2)}</span>
               <span>✦ ${esc(t.m3(allowed))}</span>
@@ -368,7 +368,7 @@
           <div class="seg">
             ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
           </div>
-          <div style="display:flex;align-items:center;gap:12px;">
+          <div class="catalog-toolbar-right">
             <span style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
             ${(() => {
               const opts = [
@@ -765,6 +765,15 @@
     }
   }
 
+  function syncHeaderOffsets() {
+    const hdr = document.getElementById('site-header');
+    const ann = document.querySelector('.shop-announce');
+    const hdrH = hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 68;
+    const annH = ann ? Math.ceil(ann.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty('--hdr-h', `${hdrH}px`);
+    document.documentElement.style.setProperty('--hero-offset', `${hdrH + annH}px`);
+  }
+
   function syncScrollVisuals() {
     const hdr = document.getElementById('site-header');
     if (hdr && (ui.route === 'home' || ui.route === 'horoscope')) {
@@ -794,10 +803,12 @@
     else body = renderHome();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     renderModal(state);
+    syncHeaderOffsets();
     syncScrollVisuals();
   }
 
   window.addEventListener('scroll', syncScrollVisuals, { passive: true });
+  window.addEventListener('resize', () => { syncHeaderOffsets(); syncScrollVisuals(); }, { passive: true });
 
   window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', (e) => {
