@@ -5,10 +5,17 @@
   const ADMIN_LANG_KEY = 'solmela_admin_lang_v2';
   const listeners = new Set();
 
+  function hydrate(data) {
+    if (!data.emailTemplates || !Array.isArray(data.emailTemplates) || !data.emailTemplates.length) {
+      data.emailTemplates = window.SOLMELA_SEED().emailTemplates;
+    }
+    return data;
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) return hydrate(JSON.parse(raw));
     } catch (e) {}
     const seed = window.SOLMELA_SEED();
     save(seed);
@@ -290,6 +297,26 @@
       });
       emit();
       return { ok: true };
+    },
+
+    updateEmailTemplate(id, patch) {
+      const tpl = (state.emailTemplates || []).find((t) => t.id === id);
+      if (!tpl) return { ok: false };
+      if (typeof patch.enabled === 'boolean') tpl.enabled = patch.enabled;
+      if (patch.subject) tpl.subject = Object.assign({}, tpl.subject, patch.subject);
+      if (patch.body) tpl.body = Object.assign({}, tpl.body, patch.body);
+      tpl.updatedAt = new Date().toISOString();
+      emit();
+      return { ok: true, template: tpl };
+    },
+
+    resetEmailTemplate(id) {
+      const def = (window.SOLMELA_SEED().emailTemplates || []).find((t) => t.id === id);
+      const idx = (state.emailTemplates || []).findIndex((t) => t.id === id);
+      if (!def || idx === -1) return { ok: false };
+      state.emailTemplates[idx] = def;
+      emit();
+      return { ok: true, template: def };
     }
   };
 })();

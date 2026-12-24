@@ -486,6 +486,76 @@ window.SOLMELA_SEED = function () {
       { id: 'wl_5', email: 'lucas.m@example.com', state: 'TX', source: 'coming_soon', note: 'Opening alert', createdAt: isoAgo(64) },
       { id: 'wl_6', email: 'priya.n@example.com', state: 'CA', source: 'coming_soon', note: 'Opening alert', createdAt: isoAgo(72) }
     ],
+    emailTemplates: [
+      {
+        id: 'order_confirmed',
+        enabled: true,
+        order: 1,
+        name: { en: 'Order Confirmed', zh: '订单确认邮件' },
+        trigger: { en: 'Sent automatically after payment succeeds', zh: '订单支付成功后自动触发' },
+        vars: ['customer_name', 'order_no', 'total', 'shipping_fee', 'shipping_address'],
+        subject: {
+          en: 'Your Solmela order #{{order_no}} is confirmed',
+          zh: '你的 Solmela 订单 #{{order_no}} 已确认'
+        },
+        body: {
+          en: 'Hi {{customer_name}},\n\nThank you for your order. We have received #{{order_no}} ({{total}}, Shipping: {{shipping_fee}}) and are preparing it for dispatch to:\n{{shipping_address}}\n\nYou can look up your order status anytime using your order number and email on our Track Order page.\n\nWarmly,\nSolmela',
+          zh: '{{customer_name}} 你好，\n\n感谢支持 Solmela。我们已收到你的订单 #{{order_no}}（实付 {{total}}，运费 {{shipping_fee}}），正在安排配货并准备寄往：\n{{shipping_address}}\n\n你随时可以在官网「订单查询」页输入订单号与下单邮箱查看进度。\n\nSolmela 团队'
+        },
+        updatedAt: null
+      },
+      {
+        id: 'order_shipped',
+        enabled: true,
+        order: 2,
+        name: { en: 'Shipped + Tracking', zh: '发货与物流通知' },
+        trigger: { en: 'Sent when a shipping label is created', zh: '购买并生成物流面单后自动触发' },
+        vars: ['customer_name', 'order_no', 'carrier', 'tracking_no', 'shipping_address'],
+        subject: {
+          en: 'Your Solmela order #{{order_no}} is on the way',
+          zh: '你的 Solmela 订单 #{{order_no}} 已发出'
+        },
+        body: {
+          en: 'Hi {{customer_name}},\n\nGood news — order #{{order_no}} has shipped via {{carrier}}.\nTracking number: {{tracking_no}}\nDestination: {{shipping_address}}\n\nMost California deliveries arrive within 2–5 business days after dispatch.\n\nWarmly,\nSolmela',
+          zh: '{{customer_name}} 你好，\n\n好消息，订单 #{{order_no}} 已通过 {{carrier}} 发出。\n物流单号：{{tracking_no}}\n收货地址：{{shipping_address}}\n\n预计发出后 2–5 个工作日内送达，请留意签收。\n\nSolmela 团队'
+        },
+        updatedAt: null
+      },
+      {
+        id: 'order_refunded',
+        enabled: true,
+        order: 3,
+        name: { en: 'Cancelled / Refunded', zh: '取消与退款通知' },
+        trigger: { en: 'Sent when an order is cancelled or refunded', zh: '订单取消或发起退款后自动触发' },
+        vars: ['customer_name', 'order_no', 'refund_amount', 'refund_ref'],
+        subject: {
+          en: 'Refund issued for order #{{order_no}}',
+          zh: '订单 #{{order_no}} 退款已发起'
+        },
+        body: {
+          en: 'Hi {{customer_name}},\n\nWe have issued a refund of {{refund_amount}} for order #{{order_no}} (reference: {{refund_ref}}).\n\nDepending on your bank or card issuer, funds typically appear back on your original payment method within 5–10 business days.\n\nWarmly,\nSolmela',
+          zh: '{{customer_name}} 你好，\n\n我们已为你的订单 #{{order_no}} 发起 {{refund_amount}} 原路退款（参考号：{{refund_ref}}）。\n\n具体到账时间取决于发卡行或支付机构处理速度，通常需 5–10 个工作日。\n\nSolmela 团队'
+        },
+        updatedAt: null
+      },
+      {
+        id: 'state_expansion',
+        enabled: true,
+        order: 4,
+        name: { en: 'State Expansion Alert', zh: '新开放州通知' },
+        trigger: { en: 'Sent to waitlist users when a new state opens', zh: '将新州加入可配送白名单后发送给预约用户' },
+        vars: ['state', 'free_over', 'shop_url'],
+        subject: {
+          en: 'Solmela Shop now ships to {{state}}',
+          zh: 'Solmela 商城现已开放 {{state}} 配送'
+        },
+        body: {
+          en: 'Hello,\n\nYou asked us to let you know when shipping opened in {{state}} — it is live today.\n\nExplore our decks, journals, and courtyard companions at {{shop_url}}. Orders over {{free_over}} ship free.\n\nYou are receiving this one-time alert because you joined our waitlist. Reply or use the link below to unsubscribe anytime.\n\nSolmela',
+          zh: '你好，\n\n你预约通知的 {{state}} 地区现已正式开放实物配送。\n\n欢迎访问 {{shop_url}} 浏览星曜卡组、手账与萌宠周边，满 {{free_over}} 免运费。\n\n本邮件为一次性预约开放通知，如需退订请点击下方链接。\n\nSolmela 团队'
+        },
+        updatedAt: null
+      }
+    ],
     cart: [],
     nextOrderNum: 1042
   };

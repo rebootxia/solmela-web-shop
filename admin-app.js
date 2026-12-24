@@ -258,20 +258,65 @@
     `;
   }
 
+  function emailSampleVars(tplId, state) {
+    const paid = state.orders[0];
+    const shipped = state.orders.find((o) => o.shipment) || state.orders[0];
+    const addr = (o) => o ? `${o.shippingAddress.name}, ${o.shippingAddress.line1}, ${o.shippingAddress.city}, ${o.shippingAddress.state} ${o.shippingAddress.zip}` : 'Maya Lin, 742 Market St, San Francisco, CA 94107';
+    if (tplId === 'order_shipped') {
+      return {
+        to: shipped?.email || 'chloe.park@example.com',
+        vars: {
+          customer_name: shipped?.shippingAddress?.name || 'Chloe Park',
+          order_no: shipped?.id || 'SLM-1039',
+          carrier: shipped?.shipment ? `${shipped.shipment.carrier} ${shipped.shipment.service}` : 'USPS Ground Advantage',
+          tracking_no: shipped?.shipment?.trackingNo || '94001118995628471234',
+          shipping_address: addr(shipped)
+        }
+      };
+    }
+    if (tplId === 'order_refunded') {
+      return {
+        to: paid?.email || 'maya.lin@example.com',
+        vars: {
+          customer_name: paid?.shippingAddress?.name || 'Maya Lin',
+          order_no: paid?.id || 'SLM-1041',
+          refund_amount: paid ? window.Store.fmtMoney(paid.total) : '$48.00',
+          refund_ref: 're_solmela_041'
+        }
+      };
+    }
+    if (tplId === 'state_expansion') {
+      const wl = state.waitlist.find((w) => !state.settings.allowedStates.includes(w.state)) || { email: 'alex.r@example.com', state: 'NY' };
+      return {
+        to: wl.email,
+        vars: {
+          state: wl.state,
+          free_over: window.Store.fmtMoney(state.settings.freeShippingOverUsd || 75),
+          shop_url: 'https://shop.solmela.com'
+        }
+      };
+    }
+    return {
+      to: paid?.email || 'maya.lin@example.com',
+      vars: {
+        customer_name: paid?.shippingAddress?.name || 'Maya Lin',
+        order_no: paid?.id || 'SLM-1041',
+        total: paid ? window.Store.fmtMoney(paid.total) : '$52.14',
+        shipping_fee: paid ? (paid.shippingFee === 0 ? 'FREE' : window.Store.fmtMoney(paid.shippingFee)) : '$5.95',
+        shipping_address: addr(paid)
+      }
+    };
+  }
+
+  function interpolateTpl(text, vars) {
+    return String(text || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+  }
+
   function renderSettings(state) {
     const a = A();
     const isLive = state.settings.storefrontMode === 'live';
-    const emails = isZh() ? [
-      ['1. 订单确认邮件', '主题：你的 Solmela 订单 #{{order_no}} 已确认', '包含商品小计、独立列示的运费行（Shipping）、加州销售税及游客查单链接。'],
-      ['2. 发货通知邮件', '主题：你的 Solmela 订单已发出', '包含承运商（USPS/UPS）、物流单号及预计送达时间。'],
-      ['3. 取消 / 退款邮件', '主题：订单 #{{order_no}} 退款已发起', '说明原路退款金额、参考号及是否已恢复库存。'],
-      ['4. 扩州开放通知', '主题：{{state}} 现已开放配送', '新州加入白名单后发送给预约用户（附 CAN-SPAM 退订链接）。']
-    ] : [
-      ['1. Order Confirmed', 'Subject: Your Solmela order #{{order_no}} is confirmed', 'Itemized subtotal, separately stated Shipping line, CA tax, and guest tracking link.'],
-      ['2. Shipped + Tracking', 'Subject: Your Solmela order is on the way', 'Carrier, tracking number, and California delivery window.'],
-      ['3. Cancelled / Refunded', 'Subject: Refund issued for #{{order_no}}', 'Original-method refund summary and restock note.'],
-      ['4. State Expansion Alert', 'Subject: We now ship to {{state}}', 'Triggered when a new state opens (CAN-SPAM unsubscribe included).']
-    ];
+    const curLang = isZh() ? 'zh' : 'en';
+    const tpls = state.emailTemplates || [];
     return `
       <div class="admin-head"><div><h1>${esc(a.setTitle)}</h1><p>${esc(a.setDesc)}</p></div><button class="btn btn-danger btn-sm" data-action="reset-all">${esc(a.resetBtn)}</button></div>
       <div class="card card-pad" style="margin-bottom:20px;">
@@ -284,7 +329,26 @@
         </div>
       </div>
       <div class="grid-2">
-        ${emails.map(([ti, sub, d]) => `<div class="card card-pad"><span class="pill pill-cyan" style="margin-bottom:8px;">${esc(ti)}</span><div style="font-size:13.5px;font-weight:500;margin-bottom:6px;">${esc(sub)}</div><p style="margin:0;font-size:12.5px;color:var(--text-muted);">${esc(d)}</p></div>`).join('')}
+        ${tpls.map((t, i) => `
+          <div class="card card-pad email-tpl-card">
+            <div class="email-tpl-top">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pill ${t.enabled ? 'pill-cyan' : ''}">0${i + 1} · ${esc(t.enabled ? L('Active', '已启用') : L('Paused', '已停用'))}</span>
+                ${t.updatedAt ? `<span style="font-size:11px;color:var(--gold);">${esc(L('Customized', '已自定义'))}</span>` : ''}
+              </div>
+              <button type="button" class="switch ${t.enabled ? 'on' : ''}" data-action="toggle-email-tpl" data-id="${esc(t.id)}" aria-label="${esc(t.name[curLang] || t.name.en)}"></button>
+            </div>
+            <div>
+              <div style="font-size:15px;font-weight:500;margin-bottom:4px;">${esc(t.name[curLang] || t.name.en)}</div>
+              <div style="font-size:12px;color:var(--text-dim);">${esc(t.trigger[curLang] || t.trigger.en)}</div>
+            </div>
+            <div class="email-tpl-subject mono">${esc(t.subject[curLang] || t.subject.en)}</div>
+            <div class="email-tpl-foot">
+              <span style="font-size:11.5px;color:var(--text-dim);">${(t.vars || []).length} ${esc(L('variables', '个可用变量'))}</span>
+              <button type="button" class="btn btn-cyan btn-sm" data-action="open-email-tpl" data-id="${esc(t.id)}">${esc(L('Edit & Preview', '编辑与预览'))}</button>
+            </div>
+          </div>
+        `).join('')}
       </div>
     `;
   }
@@ -293,7 +357,7 @@
 
   function renderModal(state) {
     const m = ui.modal;
-    const key = !m ? null : m.type === 'order' ? `order:${m.id}` : m.type === 'label' ? `label:${m.id}` : `prod:${m.id || 'new'}`;
+    const key = !m ? null : m.type === 'order' ? `order:${m.id}` : m.type === 'label' ? `label:${m.id}` : m.type === 'email' ? `email:${m.id}` : `prod:${m.id || 'new'}`;
     if (!key) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
     const isSame = key === lastAdminModalKey && !!modalRoot.firstElementChild;
     const noAnim = isSame ? ' no-anim' : '';
@@ -358,6 +422,87 @@
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> ${esc(L('Include safety & material notice on detail page', '在商品详情页折叠栏展示安全与材质说明（如香氛 / 颜料提示）'))}</label>
           <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Cancel', '取消'))}</button><button type="submit" class="btn btn-primary btn-sm">${esc(L('Save', '保存'))}</button></div>
         </form></div></div>`;
+    } else if (m.type === 'email') {
+      const tpl = (state.emailTemplates || []).find((t) => t.id === m.id);
+      if (!tpl) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
+      const d = ui.emailDraft || {
+        lang: isZh() ? 'zh' : 'en',
+        enabled: tpl.enabled,
+        subject: { en: tpl.subject.en, zh: tpl.subject.zh },
+        body: { en: tpl.body.en, zh: tpl.body.zh }
+      };
+      ui.emailDraft = d;
+      const eLang = d.lang === 'zh' ? 'zh' : 'en';
+      const sample = emailSampleVars(tpl.id, state);
+      const curName = tpl.name[isZh() ? 'zh' : 'en'] || tpl.name.en;
+      const prevSub = interpolateTpl(d.subject[eLang], sample.vars);
+      const prevBody = interpolateTpl(d.body[eLang], sample.vars);
+      const boxHtml = tpl.id === 'order_shipped'
+        ? `<strong>${esc(sample.vars.carrier)}</strong> · <span class="mono">${esc(sample.vars.tracking_no)}</span>`
+        : tpl.id === 'order_refunded'
+        ? `${esc(eLang === 'zh' ? '退款金额：' : 'Refund: ')}<strong>${esc(sample.vars.refund_amount)}</strong> · <span class="mono">${esc(sample.vars.refund_ref)}</span>`
+        : tpl.id === 'state_expansion'
+        ? `<span style="color:var(--cyan);">${esc(eLang === 'zh' ? `立即逛商城 → ${sample.vars.shop_url}` : `Shop now → ${sample.vars.shop_url}`)}</span>`
+        : `${esc(eLang === 'zh' ? `订单 #${sample.vars.order_no} · 合计 ${sample.vars.total}` : `Order #${sample.vars.order_no} · Total ${sample.vars.total}`)}`;
+      lastAdminModalKey = key;
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}">
+        <div class="modal-head">
+          <div style="display:flex;align-items:center;gap:10px;"><h2>${esc(curName)}</h2><span class="pill ${d.enabled ? 'pill-cyan' : ''}">${esc(d.enabled ? L('Active', '已启用') : L('Paused', '已停用'))}</span></div>
+          <button class="icon-btn" data-action="close-modal">${X_SVG}</button>
+        </div>
+        <form class="modal-body" data-form="email-save">
+          <div class="email-editor-grid">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+                <div class="seg">
+                  <button type="button" class="${eLang === 'en' ? 'active' : ''}" data-action="email-lang" data-lang="en">EN</button>
+                  <button type="button" class="${eLang === 'zh' ? 'active' : ''}" data-action="email-lang" data-lang="zh">中文</button>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted);cursor:pointer;">
+                  <button type="button" class="switch ${d.enabled ? 'on' : ''}" data-action="email-draft-toggle"></button>
+                  ${esc(L('Send automatically', '自动发送'))}
+                </label>
+              </div>
+              <div class="field">
+                <label>${esc(L('Subject', '邮件主题'))} (${eLang.toUpperCase()})</label>
+                <input class="input" id="em-subject" data-em-field="subject" value="${esc(d.subject[eLang])}" required />
+              </div>
+              <div class="field">
+                <label>${esc(L('Message Body', '邮件正文'))} (${eLang.toUpperCase()})</label>
+                <textarea class="textarea" id="em-body" data-em-field="body" style="min-height:190px;line-height:1.58;" required>${esc(d.body[eLang])}</textarea>
+                <div class="field-hint">${esc(L('Click a variable to insert it at the cursor:', '点击下方变量可直接插入到光标位置：'))}</div>
+                <div class="var-chips">${(tpl.vars || []).map((v) => `<button type="button" class="var-chip mono" data-action="insert-em-var" data-var="{{${esc(v)}}}">{{${esc(v)}}}</button>`).join('')}</div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;">
+                <button type="button" class="btn btn-ghost btn-sm" data-action="reset-email-tpl" data-id="${esc(tpl.id)}">${esc(L('Reset Default', '恢复默认'))}</button>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="test-email-tpl" data-to="${esc(sample.to)}">${esc(L('Send Test', '发送测试'))}</button>
+                  <button type="submit" class="btn btn-primary btn-sm">${esc(L('Save Template', '保存模板'))}</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;">
+                <span>${esc(L('Live Preview (Sample Order Data)', '实时预览（自动代入真实订单数据）'))}</span>
+                <span class="mono">${eLang.toUpperCase()}</span>
+              </div>
+              <div class="email-preview-shell">
+                <div class="email-preview-head">
+                  <div><span>From:</span> <strong>Solmela Shop &lt;orders@solmela.com&gt;</strong></div>
+                  <div><span>To:</span> <strong>${esc(sample.to)}</strong></div>
+                  <div><span>Subject:</span> <strong id="em-prev-subject">${esc(prevSub)}</strong></div>
+                </div>
+                <div class="email-preview-body">
+                  <div class="email-preview-brand"><b>S</b> Solmela</div>
+                  <p class="email-preview-copy" id="em-prev-body">${esc(prevBody)}</p>
+                  <div class="email-preview-box">${boxHtml}</div>
+                  <div class="email-preview-foot">${esc(eLang === 'zh' ? '此为交易通知邮件示例。如需退订营销类开放提醒，可随时点击退订。' : 'You received this update from Solmela Shop. Unsubscribe anytime from waitlist launch alerts.')}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div></div>`;
     }
   }
 
@@ -380,11 +525,59 @@
     if (!btn) return;
     const act = btn.dataset.action;
     if (act === 'close-bg' && e.target !== btn) return;
-    if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; renderModal(window.Store.get()); return; }
+    if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
     else if (act === 'set-lang') { window.Store.setAdminLang(btn.dataset.lang); toast(btn.dataset.lang === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); }
     else if (act === 'set-mode') { window.Store.updateSettings({ storefrontMode: btn.dataset.mode }); toast(btn.dataset.mode === 'live' ? A().modeLive : A().modeSoon); }
     else if (act === 'open-prod-form') { ui.modal = { type: 'prod', id: btn.dataset.id || null }; renderModal(window.Store.get()); }
+    else if (act === 'toggle-email-tpl') {
+      const t = (window.Store.get().emailTemplates || []).find((x) => x.id === btn.dataset.id);
+      if (t) {
+        window.Store.updateEmailTemplate(t.id, { enabled: !t.enabled });
+        toast(!t.enabled ? L('Template enabled', '模板已启用') : L('Template paused', '模板已停用'));
+      }
+    }
+    else if (act === 'open-email-tpl') {
+      const t = (window.Store.get().emailTemplates || []).find((x) => x.id === btn.dataset.id);
+      if (!t) return;
+      ui.emailDraft = { lang: isZh() ? 'zh' : 'en', enabled: t.enabled, subject: { en: t.subject.en, zh: t.subject.zh }, body: { en: t.body.en, zh: t.body.zh } };
+      ui.modal = { type: 'email', id: t.id };
+      renderModal(window.Store.get());
+    }
+    else if (act === 'email-lang') {
+      if (ui.emailDraft) { ui.emailDraft.lang = btn.dataset.lang; renderModal(window.Store.get()); }
+    }
+    else if (act === 'email-draft-toggle') {
+      if (ui.emailDraft) { ui.emailDraft.enabled = !ui.emailDraft.enabled; renderModal(window.Store.get()); }
+    }
+    else if (act === 'insert-em-var') {
+      const ta = document.getElementById('em-body');
+      const token = btn.dataset.var || '';
+      if (ta && ui.emailDraft) {
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const next = ta.value.slice(0, start) + token + ta.value.slice(end);
+        ta.value = next;
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = start + token.length;
+        ui.emailDraft.body[ui.emailDraft.lang] = next;
+        const sample = emailSampleVars(ui.modal.id, window.Store.get());
+        const prevB = document.getElementById('em-prev-body');
+        if (prevB) prevB.textContent = interpolateTpl(next, sample.vars);
+      }
+    }
+    else if (act === 'reset-email-tpl') {
+      const res = window.Store.resetEmailTemplate(btn.dataset.id);
+      if (res.ok && res.template) {
+        const t = res.template;
+        ui.emailDraft = { lang: ui.emailDraft?.lang || (isZh() ? 'zh' : 'en'), enabled: t.enabled, subject: { en: t.subject.en, zh: t.subject.zh }, body: { en: t.body.en, zh: t.body.zh } };
+        renderModal(window.Store.get());
+        toast(L('Template restored to default', '已恢复默认模板'));
+      }
+    }
+    else if (act === 'test-email-tpl') {
+      toast(L(`Test preview sent to ${btn.dataset.to}`, `已发送测试邮件预览至 ${btn.dataset.to}`));
+    }
     else if (act === 'toggle-prod') { window.Store.toggleProductStatus(btn.dataset.id); toast(L('Status updated', '商品状态已更新')); }
     else if (act === 'adj-stock') { window.Store.adjustStock(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'order-filter') { ui.orderFilter = btn.dataset.filter; render(); }
@@ -404,11 +597,34 @@
     else if (act === 'reset-all') { window.Store.resetAll(); ui.modal = null; toast(L('Reset complete', '已重置初始数据')); }
   });
 
+  document.addEventListener('input', (e) => {
+    const f = e.target.dataset.emField;
+    if (!f || !ui.emailDraft || !ui.modal || ui.modal.type !== 'email') return;
+    const eLang = ui.emailDraft.lang === 'zh' ? 'zh' : 'en';
+    ui.emailDraft[f][eLang] = e.target.value;
+    const sample = emailSampleVars(ui.modal.id, window.Store.get());
+    if (f === 'subject') {
+      const el = document.getElementById('em-prev-subject');
+      if (el) el.textContent = interpolateTpl(e.target.value, sample.vars);
+    } else if (f === 'body') {
+      const el = document.getElementById('em-prev-body');
+      if (el) el.textContent = interpolateTpl(e.target.value, sample.vars);
+    }
+  });
+
   document.addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.target;
     const fd = new FormData(form);
-    if (form.dataset.form === 'ship-save') {
+    if (form.dataset.form === 'email-save' && ui.modal?.type === 'email' && ui.emailDraft) {
+      window.Store.updateEmailTemplate(ui.modal.id, {
+        enabled: ui.emailDraft.enabled,
+        subject: { en: String(ui.emailDraft.subject.en || '').trim(), zh: String(ui.emailDraft.subject.zh || '').trim() },
+        body: { en: String(ui.emailDraft.body.en || ''), zh: String(ui.emailDraft.body.zh || '') }
+      });
+      ui.modal = null; ui.emailDraft = null; render();
+      toast(L('Email template saved', '邮件模板已保存'));
+    } else if (form.dataset.form === 'ship-save') {
       window.Store.updateSettings({ flatShippingUsd: Math.max(0, Number(fd.get('flatShippingUsd') || 0)), freeShippingOverUsd: Math.max(0, Number(fd.get('freeShippingOverUsd') || 0)), shippingLineLabel: String(fd.get('shippingLineLabel') || 'Shipping').trim() || 'Shipping', carrierPreset: String(fd.get('carrierPreset') || 'shippo') });
       toast(L('Template saved', '物流模板已保存'));
     } else if (form.dataset.form === 'prod-save') {
