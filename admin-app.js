@@ -355,21 +355,43 @@
 
   let lastAdminModalKey = null;
 
+  let lockedScrollY = 0;
+
   function setBodyScrollLock(locked) {
     const html = document.documentElement;
     const body = document.body;
     if (locked) {
       if (!body.classList.contains('modal-open')) {
+        lockedScrollY = window.scrollY || html.scrollTop || 0;
         const sbw = window.innerWidth - html.clientWidth;
         if (sbw > 0) body.style.paddingRight = `${sbw}px`;
+        body.style.position = 'fixed';
+        body.style.top = `-${lockedScrollY}px`;
+        body.style.left = '0';
+        body.style.right = '0';
         html.classList.add('modal-open');
         body.classList.add('modal-open');
       }
     } else if (body.classList.contains('modal-open')) {
       html.classList.remove('modal-open');
       body.classList.remove('modal-open');
+      body.style.position = '';
+      body.style.top = '';
+      body.style.left = '';
+      body.style.right = '';
       body.style.paddingRight = '';
+      window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
     }
+  }
+
+  function guardModalWheel(e) {
+    const scroller = e.target.closest('textarea, .modal, .drawer-body');
+    if (!scroller) { e.preventDefault(); return; }
+    const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
+    if (!canScroll) { e.preventDefault(); return; }
+    const atTop = scroller.scrollTop <= 0 && e.deltaY < 0;
+    const atBot = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 && e.deltaY > 0;
+    if (atTop || atBot) e.preventDefault();
   }
 
   function renderModal(state) {
@@ -661,11 +683,9 @@
     }
   });
 
-  modalRoot.addEventListener('wheel', (e) => {
-    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
-  }, { passive: false });
+  modalRoot.addEventListener('wheel', guardModalWheel, { passive: false });
   modalRoot.addEventListener('touchmove', (e) => {
-    if (!e.target.closest('.modal, .drawer')) e.preventDefault();
+    if (!e.target.closest('textarea, .modal, .drawer-body')) e.preventDefault();
   }, { passive: false });
 
   window.Store.subscribe(render);
