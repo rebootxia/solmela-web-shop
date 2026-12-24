@@ -245,7 +245,7 @@
       return src === 'coming_soon' ? '等待营业预约' : src === 'out_of_state' ? '外州扩州登记' : src === 'restock' ? '到货提醒' : src;
     };
     return `
-      <div class="admin-head"><div><h1>${esc(a.wlTitle)}</h1><p>${esc(a.wlDesc)}</p></div><button class="btn btn-cyan btn-sm" data-action="export-csv">${esc(a.exportCsv)}</button></div>
+      <div class="admin-head"><div><h1>${esc(a.wlTitle)}</h1></div><button class="btn btn-cyan btn-sm" data-action="export-csv">${esc(a.exportCsv)}</button></div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
         <th>${esc(L('Email', '邮箱'))}</th>
         <th>${esc(L('State', '州'))}</th>
