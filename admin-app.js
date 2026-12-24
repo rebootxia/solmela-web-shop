@@ -99,7 +99,7 @@
 
     return `
       <div class="admin-head">
-        <div><h1>${esc(a.ovTitle)}</h1><p>${esc(a.ovDesc)}</p></div>
+        <div><h1>${esc(a.ovTitle)}</h1></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
           <div class="seg">
             <button class="${!isLive ? 'active' : ''}" data-action="set-mode" data-mode="coming_soon">${esc(a.modeSoon)}</button>
