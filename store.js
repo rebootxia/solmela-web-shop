@@ -507,7 +507,11 @@
     regionBadgeText, regionSummaryText, cardBadgesOf,
     formatAutoShippingPolicy, formatStoreAnnouncement, skuShippingMeta, stateNameOf,
 
-    resetAll() { state = window.SOLMELA_SEED(); emit(); },
+    resetAll() {
+      try { sessionStorage.removeItem('solmela_last_order'); } catch (e) {}
+      state = window.SOLMELA_SEED();
+      emit();
+    },
 
     updateSettings(patch) { state.settings = Object.assign({}, state.settings, patch); emit(); },
 
@@ -767,7 +771,9 @@
       for (const it of state.cart) need[it.productId] = (need[it.productId] || 0) + it.qty;
       for (const [pid, qty] of Object.entries(need)) {
         const p = state.products.find((x) => x.id === pid);
-        if (!p || availableOf(p) < qty) return { ok: false, code: 'STOCK', title: p ? p.title : pid };
+        if (!p || p.status !== 'active' || availableOf(p) < qty) {
+          return { ok: false, code: 'STOCK', field: 'form', title: p ? productTitle(p, getLang()) : pid };
+        }
       }
       const totals = calcCartTotals(state.cart, address.zip, address.state);
       for (const [pid, qty] of Object.entries(need)) {
@@ -841,12 +847,15 @@
       };
 
       if (action === 'ready') {
+        if (o.status !== 'paid') return { ok: false, code: 'invalidState' };
         o.status = 'ready_to_ship';
         o.logs.push({ at: now, msg: 'Marked Ready to Ship' });
       } else if (action === 'label_error') {
+        if (o.status !== 'ready_to_ship') return { ok: false, code: 'invalidState' };
         o.status = 'label_error';
         o.logs.push({ at: now, msg: 'Carrier address check failed — review required' });
       } else if (action === 'buy_label') {
+        if (!['ready_to_ship', 'label_error'].includes(o.status)) return { ok: false, code: 'invalidState' };
         const carrier = (payload && payload.carrier) || 'USPS';
         const service = carrier === 'UPS' ? 'Ground' : 'Ground Advantage';
         const labelCost = carrier === 'UPS' ? 6.45 : 5.38;
@@ -857,24 +866,31 @@
         o.logs.push({ at: now, msg: `${carrier} ${service} label purchased ($${labelCost.toFixed(2)}) · ${trackingNo}` });
         o.emails.push({ type: 'Shipped + Tracking', at: now, to: o.email });
       } else if (action === 'deliver') {
+        if (o.status !== 'shipped') return { ok: false, code: 'invalidState' };
         o.status = 'delivered';
         if (o.shipment) o.shipment.deliveredAt = now;
         o.logs.push({ at: now, msg: 'Delivered' });
       } else if (action === 'delivery_issue') {
+        if (o.status !== 'shipped') return { ok: false, code: 'invalidState' };
         o.status = 'delivery_issue';
         o.logs.push({ at: now, msg: 'Carrier reported delivery issue' });
       } else if (action === 'request_return') {
+        if (o.status !== 'delivered') return { ok: false, code: 'invalidState' };
         o.status = 'return_requested';
         o.returnRequest={reason:(payload&&payload.reason)||'other',detail:(payload&&payload.detail)||'',requestedAt:now,instructionsSent:false};
         o.logs.push({ at: now, msg: `Return requested by customer · ${o.returnRequest.reason}` });
       } else if (action === 'cancel_refund') {
-        o.refunds.push({ at: now, amount: o.total, reason: 'Cancelled before shipment', restock: true, ref: 're_' + Date.now().toString(36) });
+        if (!['paid', 'ready_to_ship', 'label_error'].includes(o.status)) return { ok: false, code: 'invalidState' };
+        const remain = Math.max(0, +(o.total - o.refunds.reduce((s, r) => s + r.amount, 0)).toFixed(2));
+        if (remain > 0) o.refunds.push({ at: now, amount: remain, reason: 'Cancelled before shipment', restock: true, ref: 're_' + Date.now().toString(36) });
         o.status = 'cancelled';
         restock();
-        o.logs.push({ at: now, msg: `Cancelled & full refund issued (${fmtMoney(o.total)}) · Stock restored` });
+        o.logs.push({ at: now, msg: `Cancelled & full refund issued (${fmtMoney(remain)}) · Stock restored` });
         o.emails.push({ type: 'Refund Issued', at: now, to: o.email });
       } else if (action === 'refund') {
+        if (!['delivered', 'return_requested', 'delivery_issue'].includes(o.status)) return { ok: false, code: 'invalidState' };
         const remain = +(o.total - o.refunds.reduce((s, r) => s + r.amount, 0)).toFixed(2);
+        if (remain <= 0.009) return { ok: false, code: 'alreadyRefunded' };
         const amt = Math.min(remain, Math.max(0.01, Number((payload && payload.amount) || remain)));
         const doRestock = Boolean(payload && payload.restock);
         o.refunds.push({ at: now, amount: +amt.toFixed(2), reason: 'Refund processed', restock: doRestock, ref: 're_' + Date.now().toString(36) });
@@ -883,25 +899,32 @@
         o.logs.push({ at: now, msg: `Refund issued (${fmtMoney(amt)})${doRestock ? ' · Stock restored' : ''}` });
         o.emails.push({ type: 'Refund Issued', at: now, to: o.email });
       } else if (action === 'dispute') {
+        if (!['paid', 'shipped', 'delivered'].includes(o.status)) return { ok: false, code: 'invalidState' };
         o.status = 'disputed';
         o.logs.push({ at: now, msg: 'Chargeback dispute opened · Funds on hold pending review' });
       } else if (action === 'reject_return') {
+        if (o.status !== 'return_requested') return { ok: false, code: 'invalidState' };
         o.status = 'delivered';
         if (o.returnRequest) o.returnRequest.rejectedAt = now;
         o.logs.push({ at: now, msg: 'Return request declined · Order closed as delivered' });
       } else if (action === 'dispute_won') {
+        if (o.status !== 'disputed') return { ok: false, code: 'invalidState' };
         o.status = 'delivered';
         o.logs.push({ at: now, msg: 'Chargeback dispute won · Funds released' });
       } else if (action === 'dispute_lost') {
+        if (o.status !== 'disputed') return { ok: false, code: 'invalidState' };
         const remain = Math.max(0, +(o.total - o.refunds.reduce((s, r) => s + r.amount, 0)).toFixed(2));
         if (remain > 0) o.refunds.push({ at: now, amount: remain, reason: 'Chargeback accepted & refunded', restock: false, ref: 'dp_' + Date.now().toString(36) });
         o.status = 'refunded';
         o.logs.push({ at: now, msg: `Chargeback accepted · Refund issued (${fmtMoney(remain)})` });
         o.emails.push({ type: 'Refund Issued', at: now, to: o.email });
       } else if (action === 'redeliver') {
+        if (o.status !== 'delivery_issue') return { ok: false, code: 'invalidState' };
         o.status = 'delivered';
         if (o.shipment) o.shipment.deliveredAt = now;
         o.logs.push({ at: now, msg: 'Redelivery completed · Delivered' });
+      } else {
+        return { ok: false, code: 'unknownAction' };
       }
       emit();
       return { ok: true, order: o };
@@ -976,6 +999,7 @@
       if (/cancelled before shipment/i.test(s)) return '发货前取消订单';
       if (/return received/i.test(s)) return '退货已签收并通过审核';
       if (/chargeback accepted/i.test(s)) return '接受拒付并完成退款';
+      if (/refund processed/i.test(s)) return '已办理退款';
       if (/customer cancelled/i.test(s)) return '顾客主动取消';
       if (/full refund/i.test(s)) return '全额退款';
       if (/partial refund/i.test(s)) return '部分退款';
@@ -997,10 +1021,17 @@
       if (/order confirmed|order placed/i.test(s)) return '订单已确认';
       if (/payment confirmed/i.test(s)) return '支付成功，已发送确认邮件';
       if (/preparing shipment|marked ready to ship/i.test(s)) return '正在配货打包';
-      if (/usps/i.test(s) && /shipped|label/i.test(s)) return '已交付 USPS 发出';
-      if (/ups/i.test(s) && /shipped|label/i.test(s)) return '已交付 UPS 发出';
+      if (/usps/i.test(s) && /shipped|label/i.test(s)) {
+        const tm = s.match(/·\s*(\S+)/);
+        return `已购买 USPS 面单并发出${tm ? ` · ${tm[1]}` : ''}`;
+      }
+      if (/ups/i.test(s) && /shipped|label/i.test(s)) {
+        const tm = s.match(/·\s*(\S+)/);
+        return `已购买 UPS 面单并发出${tm ? ` · ${tm[1]}` : ''}`;
+      }
       if (/redeliver/i.test(s)) return '重新派送完成，已签收';
       if (/^delivered$/i.test(s)) return '已签收';
+      if (/carrier address check failed/i.test(s)) return '承运商校验地址失败，待人工复核';
       if (/held at local post office/i.test(s)) return '派送异常，包裹暂存当地邮局待取/重派';
       if (/delivery issue/i.test(s)) return '物流配送异常，正在跟进';
       if (/return request declined/i.test(s)) return '退货申请未通过，订单维持已签收';

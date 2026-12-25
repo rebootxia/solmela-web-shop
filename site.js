@@ -771,10 +771,12 @@
     const carriers = window.Store.fmtCarriers(state.settings);
     const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : window.Store.policyText(state.settings, 'returnPolicy', lang());
 
-    const restoredId=queryParams().get('order');
-    const restoredOrder=(restoredId?window.Store.findOrder(restoredId):null)||ui.lastOrder||window.Store.restoreOrder();
-    if(restoredOrder){
-      const o=restoredOrder;ui.lastOrder=o;window.Store.rememberOrder(o);
+    const restoredId = queryParams().get('order');
+    const restoredOrder = restoredId ? window.Store.findOrder(restoredId) : (ui.lastOrder || null);
+    if (restoredOrder) {
+      const o = restoredOrder;
+      ui.lastOrder = o;
+      window.Store.rememberOrder(o);
       return `<div class="page-spacer"></div><div class="container main-content checkout-success"><div class="card card-pad">
         <span class="pill pill-green">${STAR_SVG} ${esc(t.confirmedPill)}</span><h1>${esc(t.thankYou(o.shippingAddress.name))}</h1>
         <div class="success-order-no"><strong>${esc(o.id)}</strong><button class="pdp-share" data-action="copy-text" data-value="${esc(o.id)}" aria-label="${esc(ux.copyOrder)}">${esc(ux.copyOrder)}</button></div>
@@ -1087,8 +1089,14 @@
 
   const reasonLabels = { get damaged(){return UX().reasonDamaged;}, get wrong_item(){return UX().reasonWrong;}, get not_as_described(){return UX().reasonNotDescribed;}, get other(){return UX().reasonOther;} };
 
-  function orderItemsHtml(order,state) {
-    return `<div class="order-item-list">${order.items.map((item)=>{const prod=state.products.find((x)=>x.id===item.productId),variant=prod?.variants.find((x)=>x.name===item.variantName||x.nameZh===item.variantName);return `<div class="order-item-row"><img src="${esc(prod?.image||'')}" alt="" /><div><strong>${esc(prod?pTitle(prod):item.sku)}</strong><span>${esc(variant?vLabel(variant):item.variantName)} · ${item.qty} × ${window.Store.fmtMoney(item.unitPrice)}</span></div><b>${window.Store.fmtMoney(item.unitPrice*item.qty)}</b></div>`;}).join('')}</div>`;
+  function orderItemsHtml(order, state) {
+    return `<div class="order-item-list">${order.items.map((item) => {
+      const prod = state.products.find((x) => x.id === item.productId);
+      const nm = window.Store.fmtOrderItemName(item, state.products, lang());
+      const img = prod?.image || item.image || '';
+      const meta = [nm.variant, `${item.qty} × ${window.Store.fmtMoney(item.unitPrice)}`].filter(Boolean).join(' · ');
+      return `<div class="order-item-row"><img src="${esc(img)}" alt="" /><div><strong>${esc(nm.title)}</strong><span>${esc(meta)}</span></div><b>${window.Store.fmtMoney(item.unitPrice * item.qty)}</b></div>`;
+    }).join('')}</div>`;
   }
 
   function queryParams(){return new URLSearchParams(location.hash.split('?')[1]||'');}
@@ -1099,11 +1107,13 @@
     renderModal(window.Store.get());setBodyScrollLock(true);
     requestAnimationFrame(()=>modalRoot.querySelector('.modal')?.focus({preventScroll:true}));
   }
-  function closeOverlay(fromHistory=false){
-    if(ui.modalReturn){ui.modal=ui.modalReturn;ui.modalReturn=null;}
-    else{ui.modal=null;ui.pdpVariant=null;}
-    if(!fromHistory&&ui.route==='shop'&&queryParams().has('item'))history.pushState({solmelaPage:true},'','#shop');
-    renderModal(window.Store.get());setBodyScrollLock(Boolean(ui.modal));
+  function closeOverlay(fromHistory = false) {
+    if (ui.modalReturn) { ui.modal = ui.modalReturn; ui.modalReturn = null; }
+    else { ui.modal = null; ui.pdpVariant = null; }
+    if (!fromHistory && (ui.route === 'shop' || ui.route === 'catalog') && queryParams().has('item')) {
+      history.pushState({ solmelaPage: true }, '', `#${ui.route}`);
+    }
+    renderModal(window.Store.get()); setBodyScrollLock(Boolean(ui.modal));
   }
 
   function renderModal(state) {
@@ -1150,6 +1160,11 @@
               const lt = row.querySelector('.cart-line-total');
               if (qv) qv.textContent = String(c.qty);
               if (lt) lt.textContent = window.Store.fmtMoney(c.unitPrice * c.qty);
+              const prod = state.products.find((x) => x.id === c.productId);
+              const avail = prod && prod.status === 'active' ? window.Store.availableOf(prod) : 0;
+              const other = state.cart.reduce((s, it, j) => (j !== idx && it.productId === c.productId ? s + it.qty : s), 0);
+              const plusBtn = row.querySelector('[data-action="cart-qty"][data-delta="1"]');
+              if (plusBtn) plusBtn.disabled = c.qty >= Math.max(0, avail - other);
             });
           } else if (body) {
             const st = body.scrollTop;
@@ -1158,19 +1173,26 @@
                   <span id="cart-progress-text">${esc(progressText)}</span>
                   ${showBar ? `<div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>` : ''}
                 </div>` : ''}
-              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
-                <div class="cart-item">
-                  <img src="${esc(window.Store.get().products.find(product => product.id === c.productId)?.image || c.image)}" alt="" />
+              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => {
+                const prod = state.products.find((x) => x.id === c.productId);
+                const avail = prod && prod.status === 'active' ? window.Store.availableOf(prod) : 0;
+                const other = state.cart.reduce((s, it, j) => (j !== idx && it.productId === c.productId ? s + it.qty : s), 0);
+                const atMax = c.qty >= Math.max(0, avail - other);
+                const unavail = !prod || prod.status !== 'active' || avail < c.qty;
+                return `<div class="cart-item">
+                  <img src="${esc(prod?.image || c.image)}" alt="" />
                   <div>
                     <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
+                    ${unavail ? `<div style="font-size:11.5px;color:var(--coral);margin-bottom:6px;">${esc(lang() === 'zh' ? '该商品库存不足或已下架，请调整数量或移除' : 'Unavailable or low stock — please adjust or remove')}</div>` : ''}
                     <div style="display:flex;align-items:center;gap:10px;">
-                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
+                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1" aria-label="−">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1" aria-label="+" ${atMax ? 'disabled' : ''}>+</button></div>
                       <button style="font-size:11.5px;color:var(--text-dim);text-decoration:underline;" data-action="cart-rm" data-idx="${idx}">${esc(ct.remove)}</button>
                     </div>
                   </div>
                   <div class="cart-line-total" style="font-size:13.5px;font-weight:500;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</div>
-                </div>`).join('')}`;
+                </div>`;
+              }).join('')}`;
             body.scrollTop = st;
             drawer.dataset.cartSig = cartSig;
           }
@@ -1215,19 +1237,26 @@
                   <span id="cart-progress-text">${esc(progressText)}</span>
                   ${showBar ? `<div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>` : ''}
                 </div>` : ''}
-              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
-                <div class="cart-item">
-                  <img src="${esc(window.Store.get().products.find(product => product.id === c.productId)?.image || c.image)}" alt="" />
+              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => {
+                const prod = state.products.find((x) => x.id === c.productId);
+                const avail = prod && prod.status === 'active' ? window.Store.availableOf(prod) : 0;
+                const other = state.cart.reduce((s, it, j) => (j !== idx && it.productId === c.productId ? s + it.qty : s), 0);
+                const atMax = c.qty >= Math.max(0, avail - other);
+                const unavail = !prod || prod.status !== 'active' || avail < c.qty;
+                return `<div class="cart-item">
+                  <img src="${esc(prod?.image || c.image)}" alt="" />
                   <div>
                     <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
+                    ${unavail ? `<div style="font-size:11.5px;color:var(--coral);margin-bottom:6px;">${esc(lang() === 'zh' ? '该商品库存不足或已下架，请调整数量或移除' : 'Unavailable or low stock — please adjust or remove')}</div>` : ''}
                     <div style="display:flex;align-items:center;gap:10px;">
-                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
+                      <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1" aria-label="−">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1" aria-label="+" ${atMax ? 'disabled' : ''}>+</button></div>
                       <button style="font-size:11.5px;color:var(--text-dim);text-decoration:underline;" data-action="cart-rm" data-idx="${idx}">${esc(ct.remove)}</button>
                     </div>
                   </div>
                   <div class="cart-line-total" style="font-size:13.5px;font-weight:500;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</div>
-                </div>`).join('')}
+                </div>`;
+              }).join('')}
             </div>
             ${state.cart.length ? `
               <div class="drawer-foot">
@@ -1463,8 +1492,12 @@
   function handleLocationChange(){
     const previousRoute=ui.route;parseHash();ui.moreOpen=false;ui.sortOpen=false;ui.modalReturn=null;
     const item=queryParams().get('item');
-    if(ui.route==='shop'&&item){const prod=window.Store.get().products.find((x)=>x.id===item);ui.modal=prod?{type:'pdp',id:item}:null;ui.pdpVariant=prod?.variants?.[0]?.name||'Standard';ui.pdpQty=1;}
-    else ui.modal=null;
+    if ((ui.route === 'shop' || ui.route === 'catalog') && item) {
+      const prod = window.Store.get().products.find((x) => x.id === item);
+      ui.modal = prod ? { type: 'pdp', id: item } : null;
+      ui.pdpVariant = prod?.variants?.[0]?.name || 'Standard';
+      ui.pdpQty = 1;
+    } else ui.modal = null;
     render();if(previousRoute!==ui.route)window.scrollTo(0,0);
   }
   window.addEventListener('hashchange',handleLocationChange);
@@ -1573,7 +1606,13 @@
     else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
     else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
     else if(act==='open-compliance'){ui.moreOpen=false;ui.modalReturn=ui.modal?.type==='pdp'?{type:'pdp',id:ui.modal.id}:null;ui.modal={type:'compliance',doc:btn.dataset.doc};renderModal(window.Store.get());}
-    else if(act==='track-specific'){ui.trackQuery={id:btn.dataset.id,email:btn.dataset.email};ui.trackOrderId=btn.dataset.id;ui.trackNotFound=false;window.Store.rememberOrder({id:btn.dataset.id,email:btn.dataset.email});if(ui.route==='track')render();else go('track');}
+    else if (act === 'track-specific') {
+      ui.trackQuery = { id: btn.dataset.id, email: btn.dataset.email };
+      ui.trackOrderId = btn.dataset.id;
+      ui.trackNotFound = false;
+      if (ui.route === 'track') render();
+      else go('track');
+    }
     else if(act==='customer-cancel'){ui.modal={type:'confirm_cancel',orderId:btn.dataset.id};renderModal(window.Store.get());}
     else if(act==='confirm-cancel'){const r=window.Store.requestOrderCancel(btn.dataset.id,ui.trackQuery.email);ui.modal=null;render();toast(r.ok?UX().cancelDone:UX().requestFailed,!r.ok);}
     else if(act==='customer-return'){ui.modal={type:'return_request',orderId:btn.dataset.id};renderModal(window.Store.get());}
@@ -1611,19 +1650,35 @@
       const email = String(fd.get('email') || '').trim();
       ui.checkoutForm = Object.assign(ui.checkoutForm,{email},address);
       const res=window.Store.placeOrder({email,address,cardNumber:fd.get('cardNumber'),cardExpiry:fd.get('cardExpiry'),cardCvc:fd.get('cardCvc')});
-      if(!res.ok){
-        const ux=UX(),map={EMAIL:'errEmail',name:'errName',address:'errAddress',zipFormat:'errZipFormat',zipState:'errZipState',cardNumber:'errCard',cardExpiry:'errExpiry',cardExpired:'errExpired',cardCvc:'errCvc'};
-        ui.checkoutErrors={};const field=res.field||'form',message=ux[map[res.code]]||T().checkout.blockedTitle(address.state);ui.checkoutErrors[field]=message;render();
-        requestAnimationFrame(()=>{const target=document.querySelector(`[data-co-field="${field}"]`)||document.querySelector('.checkout-errors');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus?.({preventScroll:true});});toast(message,true);return;
+      if (!res.ok) {
+        const ux = UX();
+        const map = { EMAIL: 'errEmail', name: 'errName', address: 'errAddress', zipFormat: 'errZipFormat', zipState: 'errZipState', cardNumber: 'errCard', cardExpiry: 'errExpiry', cardExpired: 'errExpired', cardCvc: 'errCvc' };
+        ui.checkoutErrors = {};
+        const field = res.field || 'form';
+        let message = ux[map[res.code]];
+        if (!message && res.code === 'STOCK') {
+          message = lang() === 'zh'
+            ? `「${res.title || '商品'}」当前库存不足或已下架，请返回购物袋调整后重试。`
+            : `${res.title || 'An item'} is out of stock or unavailable. Please update your bag and try again.`;
+        } else if (!message && res.code === 'EMPTY') {
+          message = T().cart.empty;
+        } else if (!message) {
+          message = T().checkout.blockedTitle(address.state);
+        }
+        ui.checkoutErrors[field] = message;
+        render();
+        requestAnimationFrame(() => { const target = document.querySelector(`[data-co-field="${field}"]`) || document.querySelector('.checkout-errors'); target?.scrollIntoView({ behavior: 'smooth', block: 'center' }); target?.focus?.({ preventScroll: true }); });
+        toast(message, true);
+        return;
       }
-      ui.lastOrder=res.order;ui.checkoutErrors={};window.Store.rememberOrder(res.order);history.replaceState({solmelaOrder:res.order.id},'',`#checkout?order=${encodeURIComponent(res.order.id)}`);render();window.scrollTo(0,0);toast(T().toasts.orderPlaced(res.order.id));
+      ui.lastOrder = res.order; ui.checkoutErrors = {}; window.Store.rememberOrder(res.order); history.replaceState({ solmelaOrder: res.order.id }, '', `#checkout?order=${encodeURIComponent(res.order.id)}`); render(); window.scrollTo(0, 0); toast(T().toasts.orderPlaced(res.order.id));
     } else if (type === 'track-lookup') {
       const id = String(fd.get('id') || '').trim().toUpperCase();
       const email = String(fd.get('email') || '').trim().toLowerCase();
       ui.trackQuery = { id, email };
-      const found=window.Store.get().orders.find((o)=>o.id.toUpperCase()===id.replace(/^#/,'')&&o.email.toLowerCase()===email);
-      ui.trackOrderId=found?found.id:null;ui.trackNotFound=!found;
-      if(found){history.replaceState({solmelaTrack:found.id},'',`#track?order=${encodeURIComponent(found.id)}`);window.Store.rememberOrder(found);}
+      const found = window.Store.get().orders.find((o) => o.id.toUpperCase() === id.replace(/^#/, '') && o.email.toLowerCase() === email);
+      ui.trackOrderId = found ? found.id : null; ui.trackNotFound = !found;
+      if (found) history.replaceState({ solmelaTrack: found.id }, '', `#track?order=${encodeURIComponent(found.id)}`);
       render();
     }
   });

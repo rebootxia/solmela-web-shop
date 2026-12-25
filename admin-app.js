@@ -8,7 +8,7 @@
   const INFO_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.3v3.5"/><circle cx="8" cy="4.9" r="0.65" fill="currentColor" stroke="none"/></svg>`;
   const infoTip = (text, alignRight) => `<span class="info-tip${alignRight ? ' is-right' : ''}"><button type="button" class="info-tip-btn" aria-label="${esc(text)}">${INFO_SVG}</button><span class="info-tip-pop" role="tooltip">${esc(text)}</span></span>`;
 
-  const ui = { tab: 'overview', orderFilter: 'all', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null, langOpen: false };
+  const ui = { tab: 'overview', orderFilter: 'all', orderSearch: '', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null, langOpen: false };
   const root = document.getElementById('admin-app');
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
@@ -299,10 +299,21 @@
     const issueStatuses = ['label_error', 'delivery_issue', 'return_requested', 'cancelled', 'refunded', 'disputed'];
     const issueCnt = state.orders.filter((o) => issueStatuses.includes(o.status)).length;
     const filters = [['all', `${a.filterAll} (${state.orders.length})`], ['paid', a.filterPaid], ['ready_to_ship', a.filterReady], ['shipped', a.filterShipped], ['delivered', a.filterDelivered], ['issues', `${a.filterEx} (${issueCnt})`]];
-    const list = state.orders.filter((o) => f === 'all' ? true : f === 'issues' ? issueStatuses.includes(o.status) : o.status === f);
+    const q = String(ui.orderSearch || '').trim().toLowerCase();
+    const list = state.orders.filter((o) => {
+      const okFilter = f === 'all' ? true : f === 'issues' ? issueStatuses.includes(o.status) : o.status === f;
+      if (!okFilter) return false;
+      if (!q) return true;
+      return String(o.id || '').toLowerCase().includes(q)
+        || String(o.shippingAddress?.name || '').toLowerCase().includes(q)
+        || String(o.email || '').toLowerCase().includes(q);
+    });
     return `
       <div class="admin-head"><div><h1>${esc(a.ordTitle)}</h1></div></div>
-      <div class="seg" style="margin-bottom:16px;flex-wrap:wrap;">${filters.map(([k, lab]) => `<button class="${f === k ? 'active' : ''}" data-action="order-filter" data-filter="${k}">${esc(lab)}</button>`).join('')}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <div class="seg" style="flex-wrap:wrap;">${filters.map(([k, lab]) => `<button class="${f === k ? 'active' : ''}" data-action="order-filter" data-filter="${k}">${esc(lab)}</button>`).join('')}</div>
+        <input class="input" id="admin-order-search" type="search" value="${esc(ui.orderSearch)}" placeholder="${esc(L('Search order #, name or email', '搜索单号 / 收件人 / 邮箱'))}" style="width:min(280px,100%);height:36px;" />
+      </div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
         <th>${esc(L('Order', '订单号'))}</th>
         <th>${esc(L('Recipient', '收件人 / 地区'))}</th>
@@ -311,8 +322,8 @@
         <th>${esc(L('Total', '实付总额'))}</th>
         <th>${esc(L('Status', '状态'))}</th>
         <th></th>
-      </tr></thead><tbody>
-        ${list.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:32px;">—</td></tr>` : list.map((o) => `
+      </tr></thead><tbody id="admin-orders-tbody">
+        ${list.length === 0 ? `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:32px;">${esc(L('No matching orders', '未找到匹配订单'))}</td></tr>` : list.map((o) => `
           <tr style="cursor:pointer;" data-action="open-order" data-id="${o.id}">
             <td><div class="mono" style="font-weight:500;">${esc(o.id)}</div><div style="font-size:11px;color:var(--text-dim);">${window.Store.fmtDate(o.createdAt, lang())}</div></td>
             <td><div>${esc(o.shippingAddress.name)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div></td>
@@ -999,7 +1010,16 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ui.langOpen) {
+    if (e.key !== 'Escape') return;
+    if (ui.modal) {
+      e.preventDefault();
+      if (ui.modal.type === 'prod') ui.prodDraft = null;
+      if (ui.modal.type === 'email') ui.emailDraft = null;
+      ui.modal = null;
+      renderModal(window.Store.get());
+      return;
+    }
+    if (ui.langOpen) {
       ui.langOpen = false;
       syncAdminLangDropdown();
       document.getElementById('admin-lang-select')?.focus();
@@ -1145,7 +1165,11 @@
     else if (act === 'adj-stock') { window.Store.adjustStock(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'order-filter') { ui.orderFilter = btn.dataset.filter; render(); }
     else if (act === 'open-order') { ui.modal = { type: 'order', id: btn.dataset.id }; renderModal(window.Store.get()); }
-    else if (act === 'tx') { window.Store.transitionOrder(btn.dataset.id, btn.dataset.tx, { carrier: btn.dataset.carrier, amount: btn.dataset.amt ? Number(btn.dataset.amt) : undefined, restock: btn.dataset.restock === '1' }); toast(L('Order updated', '订单已更新')); }
+    else if (act === 'tx') {
+      const r = window.Store.transitionOrder(btn.dataset.id, btn.dataset.tx, { carrier: btn.dataset.carrier, amount: btn.dataset.amt ? Number(btn.dataset.amt) : undefined, restock: btn.dataset.restock === '1' });
+      if (r && r.ok) toast(L('Order updated', '订单已更新'));
+      else toast(L('Action unavailable for current order status', '当前订单状态不支持此操作'), true);
+    }
     else if (act === 'open-label') { ui.modal = { type: 'label', id: btn.dataset.id }; renderModal(window.Store.get()); }
     else if (act === 'print') { window.print(); }
     else if (act === 'set-region-mode') { window.Store.setRegionMode(btn.dataset.mode); toast(btn.dataset.mode === 'all' ? L('Switched to All U.S. shipping', '已切换为全美不限地区') : L('Switched to selected states', '已切换为指定地区模式')); }
@@ -1182,6 +1206,37 @@
 
   document.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.id === 'admin-order-search') {
+      ui.orderSearch = el.value;
+      const tbody = document.getElementById('admin-orders-tbody');
+      if (!tbody) return;
+      const st = window.Store.get();
+      const a = A();
+      const f = ui.orderFilter;
+      const issueStatuses = ['label_error', 'delivery_issue', 'return_requested', 'cancelled', 'refunded', 'disputed'];
+      const q = String(ui.orderSearch || '').trim().toLowerCase();
+      const list = st.orders.filter((o) => {
+        const okFilter = f === 'all' ? true : f === 'issues' ? issueStatuses.includes(o.status) : o.status === f;
+        if (!okFilter) return false;
+        if (!q) return true;
+        return String(o.id || '').toLowerCase().includes(q)
+          || String(o.shippingAddress?.name || '').toLowerCase().includes(q)
+          || String(o.email || '').toLowerCase().includes(q);
+      });
+      tbody.innerHTML = list.length === 0
+        ? `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:32px;">${esc(L('No matching orders', '未找到匹配订单'))}</td></tr>`
+        : list.map((o) => `
+          <tr style="cursor:pointer;" data-action="open-order" data-id="${o.id}">
+            <td><div class="mono" style="font-weight:500;">${esc(o.id)}</div><div style="font-size:11px;color:var(--text-dim);">${window.Store.fmtDate(o.createdAt, lang())}</div></td>
+            <td><div>${esc(o.shippingAddress.name)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div></td>
+            <td>${o.items.reduce((s, it) => s + it.qty, 0)}</td>
+            <td style="font-size:12px;color:var(--text-muted);">${window.Store.fmtMoney(o.shippingFee)} / ${window.Store.fmtMoney(o.taxAmount)}</td>
+            <td style="font-weight:500;">${window.Store.fmtMoney(o.total)}</td>
+            <td><span class="pill ${STATUS_CLASS[o.status] || ''}">${esc(a.statuses[o.status] || o.status)}</span></td>
+            <td><button class="btn btn-ghost btn-xs">→</button></td>
+          </tr>`).join('');
+      return;
+    }
     if (el.dataset.polField) {
       const st = window.Store.get();
       const draft = ensurePolicyDraft(st.settings);
@@ -1278,19 +1333,29 @@
       });
       const dMin = Math.max(1, Number(d.dispatchMin || 2));
       const dMax = Math.max(dMin, Number(d.dispatchMax || dMin));
-      if (d.uploading) return toast(L('Wait for upload to finish', '请等待图片处理完成'));
-      if (!d.images.length) return toast(L('Upload at least one product photo', '请上传至少一张商品图片'));
+      const skuVal = String(d.sku || '').trim();
+      const priceVal = Number(d.priceUsd);
+      const existingProd = d.id ? window.Store.get().products.find((x) => x.id === d.id) : null;
+      const minOnHand = existingProd ? Number(existingProd.reserved || 0) : 0;
+      const rawOnHand = Number(d.onHand);
+      if (d.uploading) return toast(L('Wait for upload to finish', '请等待图片处理完成'), true);
+      if (!skuVal) return toast(L('SKU is required', '请填写商品 SKU 编号'), true);
+      if (!Number.isFinite(priceVal) || priceVal <= 0) return toast(L('Enter a valid price greater than 0', '请填写大于 0 的有效售价'), true);
+      if (!Number.isFinite(rawOnHand) || rawOnHand < minOnHand) {
+        return toast(L(`Stock cannot be less than reserved (${minOnHand})`, `库存数量不能小于已预占数（${minOnHand}）`), true);
+      }
+      if (!d.images.length) return toast(L('Upload at least one product photo', '请上传至少一张商品图片'), true);
       const saved = window.Store.upsertProduct({
         id: d.id || undefined,
-        sku: String(d.sku || '').trim(),
+        sku: skuVal,
         title: enTitle,
         titleZh: cleanLocales.zh?.title || enTitle,
         handle: enTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ('sku-' + Date.now()),
         category: d.category || 'Lifestyle',
-        priceUsd: Math.max(1, Number(d.priceUsd || 20)),
+        priceUsd: +priceVal.toFixed(2),
         weightOz: Math.max(1, Number(d.weightOz || 8)),
         dimensions: String(d.dimensions || '6 × 4 × 1 in').trim() || '6 × 4 × 1 in',
-        onHand: Math.max(0, Number(d.onHand || 0)),
+        onHand: Math.round(rawOnHand),
         status: d.status || 'active',
         image: d.images[0],
         extraImages: d.images.slice(1),
@@ -1305,7 +1370,7 @@
         regionOverride: d.regionOverride === 'selected' && d.allowedStates.length ? 'selected' : 'inherit',
         allowedStates: d.regionOverride === 'selected' ? d.allowedStates.slice() : []
       });
-      if (!saved) return toast(L('Storage full. Remove photos or use smaller files.', '浏览器存储空间不足，请减少图片或上传更小的图片。'));
+      if (!saved) return toast(L('Storage full. Remove photos or use smaller files.', '浏览器存储空间不足，请减少图片或上传更小的图片。'), true);
       ui.modal = null;
       ui.prodDraft = null;
       render();
