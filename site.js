@@ -451,6 +451,7 @@
     const t = T().shop;
     const active = state.products.filter((p) => p.status === 'active');
     const featured = window.Store.getFeaturedProducts(state);
+    const mosaic = window.Store.getHeroMosaicProducts(state);
 
     return `
       <div class="shop-announce">
@@ -470,7 +471,7 @@
             </div>
           </div>
           <div class="shop-hero-mosaic">
-            ${featured.slice(0, 4).map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
+            ${mosaic.map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
           </div>
         </div>
         <button type="button" class="hero-scroll-cue ${window.scrollY > 48 ? 'is-scrolled' : ''}" id="hero-scroll-cue" data-action="scroll-catalog" aria-label="${esc(t.scrollCue)}">
@@ -1410,7 +1411,7 @@
 
   function calcPageSig(state) {
     const s = state.settings;
-    return `${lang()}|${ui.route}|${(s.featuredIds || []).join(',')}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
+    return `${lang()}|${ui.route}|${(s.heroMosaicIds || []).join(',')}|${(s.featuredIds || []).join(',')}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
   }
 
   function render() {

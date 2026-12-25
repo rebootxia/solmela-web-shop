@@ -90,6 +90,7 @@ window.SOLMELA_SEED = function () {
   return {
     settings: {
       enabledLocales: ['en', 'zh'],
+      heroMosaicIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal'],
       featuredIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal', 'prod_cloth', 'prod_fox', 'prod_pins', 'prod_candle'],
       shippingRegionMode: 'selected', // 'selected' | 'all'
       allowedStates: ['CA'],
