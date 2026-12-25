@@ -401,7 +401,8 @@
         ${esc(t.announce(allowed))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
-      <section class="shop-nebula-hero">
+      <section class="shop-nebula-hero" id="shop-nebula-hero">
+        ${window.Celestial ? window.Celestial.renderStage() : ''}
         <div class="shop-nebula-inner">
           <div>
             <span class="pill pill-violet shop-hero-pill">${STAR_SVG} ${esc(t.heroEyebrow)}</span>
@@ -1047,6 +1048,11 @@
     else if (['comic', 'events', 'about'].includes(ui.route)) body = renderSimplePage(ui.route);
     else body = renderHome();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
+    if (window.Celestial) {
+      const heroEl = document.getElementById('shop-nebula-hero');
+      if (heroEl) window.Celestial.mount(heroEl);
+      else window.Celestial.unmount();
+    }
     renderModal(state);
     syncHeaderOffsets();
     syncScrollVisuals();

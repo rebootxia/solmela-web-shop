@@ -339,9 +339,10 @@ a { color: inherit; text-decoration: none; }
 .decade-band p { color: var(--text-muted); margin: 0 auto 32px; max-width: 540px; font-size: 14.5px; }
 .dial-svg { width: min(390px, 90vw); height: auto; margin: 0 auto; display: block; }
 
-/* ---------------- Shop Nebula Hero (Reference 15.10.45) ---------------- */
+/* ---------------- Shop Nebula Hero (Celestial Astrolabe Edition) ---------------- */
 .shop-nebula-hero {
   position: relative;
+  isolation: isolate;
   min-height: calc(100vh - var(--hero-offset, 102px));
   min-height: calc(100svh - var(--hero-offset, 102px));
   display: flex;
@@ -349,42 +350,161 @@ a { color: inherit; text-decoration: none; }
   justify-content: center;
   padding: 44px 28px 118px;
   background:
-    radial-gradient(ellipse 62% 62% at 73% 34%, rgba(182, 118, 255, 0.38), transparent 62%),
-    radial-gradient(ellipse 50% 54% at 18% 62%, rgba(92, 68, 178, 0.32), transparent 64%),
-    radial-gradient(ellipse 40% 34% at 50% 100%, rgba(140, 224, 240, 0.08), transparent 70%),
-    linear-gradient(180deg, #1a1725 0%, #231e34 52%, #1d1c24 84%, #1e1f22 100%);
+    radial-gradient(ellipse 56% 58% at 72% 46%, rgba(162, 108, 255, 0.26), transparent 64%),
+    radial-gradient(ellipse 46% 52% at 16% 64%, rgba(68, 48, 138, 0.34), transparent 68%),
+    radial-gradient(ellipse 34% 38% at 73% 44%, rgba(229, 195, 122, 0.10), transparent 62%),
+    linear-gradient(180deg, #0d0b17 0%, #151126 38%, #181428 72%, #1e1f22 100%);
   overflow: hidden;
 }
 .shop-nebula-hero::before {
   content: '';
   position: absolute;
   inset: -12% -8% auto -8%;
-  height: 75%;
+  height: 82%;
   background:
-    radial-gradient(ellipse 36% 42% at 68% 40%, rgba(206, 152, 255, 0.16), transparent 66%),
-    radial-gradient(ellipse 28% 36% at 24% 38%, rgba(140, 224, 240, 0.09), transparent 68%);
+    radial-gradient(ellipse 36% 42% at 70% 44%, rgba(206, 152, 255, 0.14), transparent 66%),
+    radial-gradient(ellipse 30% 34% at 22% 32%, rgba(140, 224, 240, 0.08), transparent 68%);
   pointer-events: none;
   z-index: 0;
-  animation: nebulaBreath 10s ease-in-out infinite alternate;
+  animation: nebulaBreath 11s ease-in-out infinite alternate;
 }
 .shop-nebula-hero::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 156px;
+  height: 168px;
   background: linear-gradient(
     180deg,
     rgba(30, 31, 34, 0) 0%,
-    rgba(30, 31, 34, 0.42) 42%,
-    rgba(30, 31, 34, 0.86) 78%,
+    rgba(30, 31, 34, 0.48) 44%,
+    rgba(30, 31, 34, 0.88) 80%,
     var(--bg) 100%
   );
   pointer-events: none;
   z-index: 1;
 }
 @keyframes nebulaBreath {
-  0% { opacity: 0.72; transform: scale(1) translateY(0); }
-  100% { opacity: 1; transform: scale(1.04) translateY(8px); }
+  0% { opacity: 0.68; transform: scale(1) translateY(0); }
+  100% { opacity: 1; transform: scale(1.06) translateY(10px); }
+}
+
+/* Celestial Stage Layers */
+.celestial-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.celestial-aurora {
+  position: absolute;
+  inset: -24%;
+  background: conic-gradient(
+    from 215deg at 70% 46%,
+    rgba(116, 76, 212, 0.0) 0deg,
+    rgba(182, 139, 245, 0.16) 54deg,
+    rgba(229, 195, 122, 0.08) 98deg,
+    rgba(140, 224, 240, 0.07) 145deg,
+    rgba(82, 54, 158, 0.15) 210deg,
+    rgba(116, 76, 212, 0.0) 310deg
+  );
+  filter: blur(56px);
+  opacity: 0.82;
+  animation: auroraDrift 34s linear infinite;
+  will-change: transform;
+}
+.celestial-aurora-2 {
+  position: absolute;
+  left: -14%;
+  bottom: -18%;
+  width: 78%;
+  height: 78%;
+  background:
+    radial-gradient(ellipse 52% 44% at 36% 52%, rgba(92, 62, 182, 0.28), transparent 68%),
+    radial-gradient(ellipse 38% 32% at 62% 38%, rgba(140, 224, 240, 0.10), transparent 70%);
+  filter: blur(42px);
+  animation: auroraSway 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.celestial-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.celestial-astrolabe-wrap {
+  position: absolute;
+  top: 50%;
+  left: 69%;
+  width: min(860px, 68vw);
+  height: min(860px, 68vw);
+  margin-top: calc(min(860px, 68vw) * -0.5);
+  margin-left: calc(min(860px, 68vw) * -0.5);
+  opacity: 0.92;
+}
+.celestial-astrolabe-tilt {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+.celestial-astrolabe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 28px rgba(182, 139, 245, 0.16));
+}
+.ast-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+.ast-ring {
+  will-change: transform;
+}
+.ast-slow-cw { animation: astSpinCW 150s linear infinite; }
+.ast-zodiac-ccw { animation: astSpinCCW 190s linear infinite; }
+.ast-moon-cw { animation: astSpinCW 116s linear infinite; }
+.ast-aspect-ccw { animation: astSpinCCW 92s linear infinite, astAspectBreath 8s ease-in-out infinite alternate; }
+.ast-inner-cw { animation: astSpinCW 68s linear infinite; }
+.ast-halo { animation: astHaloPulse 7.5s ease-in-out infinite alternate; }
+.ast-core { animation: astCoreBreath 5.2s ease-in-out infinite alternate; }
+
+.celestial-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 68% at 24% 48%, rgba(11, 10, 18, 0.62) 0%, rgba(11, 10, 18, 0.24) 56%, transparent 82%),
+    linear-gradient(90deg, rgba(11, 10, 18, 0.56) 0%, rgba(11, 10, 18, 0.14) 38%, transparent 66%),
+    linear-gradient(180deg, rgba(9, 8, 16, 0.34) 0%, transparent 18%, transparent 76%, rgba(30, 31, 34, 0.35) 100%);
+}
+
+@keyframes auroraDrift {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.06); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes auroraSway {
+  0% { opacity: 0.62; transform: translate3d(-2%, 2%, 0) scale(1); }
+  100% { opacity: 1; transform: translate3d(4%, -4%, 0) scale(1.08); }
+}
+@keyframes astSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes astSpinCCW { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes astAspectBreath {
+  0% { opacity: 0.62; }
+  100% { opacity: 1; }
+}
+@keyframes astHaloPulse {
+  0% { opacity: 0.68; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes astCoreBreath {
+  0% { opacity: 0.58; }
+  100% { opacity: 0.96; }
 }
 .shop-nebula-inner {
   position: relative;
@@ -434,14 +554,15 @@ a { color: inherit; text-decoration: none; }
   padding: 13px;
   border-radius: var(--radius-lg);
   background: linear-gradient(155deg, rgba(46, 38, 68, 0.56) 0%, rgba(16, 15, 24, 0.72) 55%, rgba(18, 22, 30, 0.78) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(229, 195, 122, 0.24);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow:
-    0 32px 80px -18px rgba(0, 0, 0, 0.65),
-    0 0 42px -12px rgba(182, 118, 255, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    0 32px 84px -18px rgba(0, 0, 0, 0.72),
+    0 0 54px -10px rgba(182, 118, 255, 0.30),
+    0 0 28px -12px rgba(229, 195, 122, 0.22),
+    inset 0 1px 0 rgba(246, 226, 174, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
 .shop-hero-mosaic::before {
@@ -643,6 +764,11 @@ a { color: inherit; text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shop-nebula-hero::before,
+  .celestial-aurora,
+  .celestial-aurora-2,
+  .ast-ring,
+  .ast-halo,
+  .ast-core,
   .shop-hero-mosaic::before,
   .shop-hero-mosaic .mosaic-tile,
   .hero-scroll-track::after,
@@ -1501,6 +1627,20 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shop-nebula-hero { padding: 36px 24px 104px; }
   .shop-nebula-inner { gap: 32px; }
   .shop-hero-mosaic { justify-self: center; max-width: 390px; }
+  .celestial-astrolabe-wrap {
+    top: 56%;
+    left: 50%;
+    width: min(640px, 118vw);
+    height: min(640px, 118vw);
+    margin-top: calc(min(640px, 118vw) * -0.5);
+    margin-left: calc(min(640px, 118vw) * -0.5);
+    opacity: 0.68;
+  }
+  .celestial-vignette {
+    background:
+      radial-gradient(ellipse 92% 48% at 50% 24%, rgba(11, 10, 18, 0.56) 0%, transparent 78%),
+      linear-gradient(180deg, rgba(9, 8, 16, 0.34) 0%, transparent 20%, transparent 74%, rgba(30, 31, 34, 0.38) 100%);
+  }
   .qr-card { margin: 0 auto; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-shell { grid-template-columns: 1fr; }
@@ -1528,6 +1668,15 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shop-hero-meta { margin-top: 14px; gap: 6px 14px; font-size: 11.5px; }
   .shop-hero-mosaic { max-width: 248px; padding: 8px; gap: 8px; border-radius: 18px; }
   .shop-hero-mosaic .mosaic-tile { border-radius: 11px; }
+  .celestial-astrolabe-wrap {
+    top: 62%;
+    left: 50%;
+    width: 470px;
+    height: 470px;
+    margin-top: -235px;
+    margin-left: -235px;
+    opacity: 0.56;
+  }
   .hero-scroll-cue { bottom: 14px; font-size: 10px; letter-spacing: 0.18em; gap: 6px; padding: 6px 12px 2px; }
   .hero-scroll-track { height: 22px; }
   .catalog-section { padding-top: 38px; }
