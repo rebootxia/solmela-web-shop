@@ -1003,7 +1003,7 @@
                   ${(p.variants || []).length > 1 ? `
                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
                     <div class="variant-row">
-                      ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
+                      ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (${v.delta > 0 ? '+' : '−'}${window.Store.fmtMoney(Math.abs(v.delta))})` : ''}</button>`).join('')}
                     </div>` : ''}
                   <div class="pdp-purchase-row"><div class="pdp-quantity"><span>${esc(UX().quantity)}</span><div class="qty-ctrl"><button data-action="pdp-qty" data-delta="-1" ${(ui.pdpQty||1)<=1||oos?'disabled':''} aria-label="−">−</button><span id="pdp-qty">${Math.min(ui.pdpQty||1,Math.max(1,avail))}</span><button data-action="pdp-qty" data-delta="1" ${(ui.pdpQty||1)>=avail||oos?'disabled':''} aria-label="+">+</button></div></div></div>
                   <div class="pdp-status-row">
