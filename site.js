@@ -374,6 +374,18 @@
 
   const CATALOG_PAGE_SIZE = 8;
 
+  function renderCatalogMiniPager(list) {
+    const pages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
+    if (pages <= 1) return '';
+    const cur = Math.min(Math.max(1, ui.catalogPage), pages);
+    const ux = UX();
+    return `<div class="catalog-mini-pager" role="group" aria-label="${esc(ux.pagination)}">
+      <button type="button" class="mini-pager-btn" data-action="catalog-page" data-page="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="${esc(ux.previousPage)}" title="${esc(ux.previousPage)}">${ORBIT_PREV_SVG}</button>
+      <span class="mini-pager-num mono">${cur} / ${pages}</span>
+      <button type="button" class="mini-pager-btn" data-action="catalog-page" data-page="${cur + 1}" ${cur === pages ? 'disabled' : ''} aria-label="${esc(ux.nextPage)}" title="${esc(ux.nextPage)}">${ORBIT_NEXT_SVG}</button>
+    </div>`;
+  }
+
   function renderCatalogPage(list, state, t) {
     const pages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
     ui.catalogPage = Math.min(Math.max(1, ui.catalogPage), pages);
@@ -383,27 +395,11 @@
     const ux = UX();
     const prevDisabled = ui.catalogPage === 1 ? 'disabled' : '';
     const nextDisabled = ui.catalogPage === pages ? 'disabled' : '';
-    const pageFrac = `${ui.catalogPage}/${pages}`;
-    return grid + `
-      <nav class="catalog-pagination" aria-label="${esc(ux.pagination)}">
-        <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled}>${esc(ux.previousPage)}</button>
-        <span data-page-status tabindex="-1" aria-live="polite">${esc(ux.pageStatus(ui.catalogPage, pages))}</span>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled}>${esc(ux.nextPage)}</button>
-      </nav>
-      <div class="catalog-side-pager is-prev" aria-label="${esc(ux.pagination)}">
-        <button type="button" class="side-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled} aria-label="${esc(ux.previousPage)}" title="${esc(ux.previousPage)}">${ORBIT_PREV_SVG}</button>
-        <span class="side-pager-num mono">${pageFrac}</span>
-      </div>
-      <div class="catalog-side-pager is-next" aria-label="${esc(ux.pagination)}">
-        <button type="button" class="side-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled} aria-label="${esc(ux.nextPage)}" title="${esc(ux.nextPage)}">${ORBIT_NEXT_SVG}</button>
-        <span class="side-pager-num mono">${pageFrac}</span>
-      </div>
-      <nav class="catalog-float-dock" aria-label="${esc(ux.pagination)}">
-        <button type="button" class="dock-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled} aria-label="${esc(ux.previousPage)}">${ORBIT_PREV_SVG}</button>
-        <span class="dock-pager-num mono">${pageFrac}</span>
-        <button type="button" class="dock-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled} aria-label="${esc(ux.nextPage)}">${ORBIT_NEXT_SVG}</button>
-      </nav>
-    `;
+    return grid + `<nav class="catalog-pagination" aria-label="${esc(ux.pagination)}">
+      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled}>${esc(ux.previousPage)}</button>
+      <span data-page-status tabindex="-1" aria-live="polite">${esc(ux.pageStatus(ui.catalogPage, pages))}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled}>${esc(ux.nextPage)}</button>
+    </nav>`;
   }
 
   function scrollToCatalogGrid() {
@@ -541,6 +537,7 @@
               <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}" id="sort-dropdown">
                 ${renderSortDropdownInner(t)}
               </div>
+              <div id="catalog-mini-pager-slot">${renderCatalogMiniPager(list)}</div>
             </div>
           </div>
         </div>
@@ -1038,6 +1035,8 @@
     if (cnt) cnt.textContent = t.itemsCount(list.length);
     updateSortDropdown();
     slot.innerHTML = renderCatalogPage(list, state, t);
+    const miniSlot = document.getElementById('catalog-mini-pager-slot');
+    if (miniSlot) miniSlot.innerHTML = renderCatalogMiniPager(list);
     syncScrollVisuals();
   }
 
