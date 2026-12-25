@@ -381,11 +381,29 @@
     const grid = renderCatalogGridHtml(list.slice(start, start + CATALOG_PAGE_SIZE), state, t);
     if (pages === 1) return grid;
     const ux = UX();
-    return grid + `<nav class="catalog-pagination" aria-label="${esc(ux.pagination)}">
-      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${ui.catalogPage === 1 ? 'disabled' : ''}>${esc(ux.previousPage)}</button>
-      <span data-page-status tabindex="-1" aria-live="polite">${esc(ux.pageStatus(ui.catalogPage, pages))}</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${ui.catalogPage === pages ? 'disabled' : ''}>${esc(ux.nextPage)}</button>
-    </nav>`;
+    const prevDisabled = ui.catalogPage === 1 ? 'disabled' : '';
+    const nextDisabled = ui.catalogPage === pages ? 'disabled' : '';
+    const pageFrac = `${ui.catalogPage}/${pages}`;
+    return grid + `
+      <nav class="catalog-pagination" aria-label="${esc(ux.pagination)}">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled}>${esc(ux.previousPage)}</button>
+        <span data-page-status tabindex="-1" aria-live="polite">${esc(ux.pageStatus(ui.catalogPage, pages))}</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled}>${esc(ux.nextPage)}</button>
+      </nav>
+      <div class="catalog-side-pager is-prev" aria-label="${esc(ux.pagination)}">
+        <button type="button" class="side-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled} aria-label="${esc(ux.previousPage)}" title="${esc(ux.previousPage)}">${ORBIT_PREV_SVG}</button>
+        <span class="side-pager-num mono">${pageFrac}</span>
+      </div>
+      <div class="catalog-side-pager is-next" aria-label="${esc(ux.pagination)}">
+        <button type="button" class="side-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled} aria-label="${esc(ux.nextPage)}" title="${esc(ux.nextPage)}">${ORBIT_NEXT_SVG}</button>
+        <span class="side-pager-num mono">${pageFrac}</span>
+      </div>
+      <nav class="catalog-float-dock" aria-label="${esc(ux.pagination)}">
+        <button type="button" class="dock-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${prevDisabled} aria-label="${esc(ux.previousPage)}">${ORBIT_PREV_SVG}</button>
+        <span class="dock-pager-num mono">${pageFrac}</span>
+        <button type="button" class="dock-pager-btn" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${nextDisabled} aria-label="${esc(ux.nextPage)}">${ORBIT_NEXT_SVG}</button>
+      </nav>
+    `;
   }
 
   function scrollToCatalogGrid() {
