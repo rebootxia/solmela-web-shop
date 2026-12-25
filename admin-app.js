@@ -197,13 +197,47 @@
 
   function renderProducts(state) {
     const a = A();
+    const featIds = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice(0, 8) : [];
+    const prodMap = new Map(state.products.map((p) => [p.id, p]));
+    const featItems = featIds.map((id) => prodMap.get(id)).filter(Boolean);
     return `
       <div class="admin-head"><div><h1>${esc(a.prodTitle)}</h1></div><button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button></div>
+      <div class="card card-pad featured-cfg-card" style="margin-bottom:20px;">
+        <div class="featured-cfg-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:14.5px;font-weight:500;color:#fff;">${esc(L('Storefront Featured Bestsellers (Armillary Carousel)', '商城首页 · 推荐热销（浑天仪环绕轮播）'))}</span>
+            ${infoTip(L('Displayed in order inside the 3D rotating ring on the shop home screen (max 8 items). Draft items are automatically skipped on the storefront.', '按顺序展示在商城首页的浑天仪 3D 环绕轮播中（最多 8 款）。未上架的草稿商品在前台会自动跳过。'))}
+            <span class="pill pill-gold" style="font-size:10.5px;padding:2px 8px;">${featItems.length} / 8</span>
+          </div>
+          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(L('Preview Carousel ↗', '预览轮播效果 ↗'))}</a>
+        </div>
+        ${featItems.length ? `
+          <div class="featured-slot-grid">
+            ${featItems.map((p, i) => `
+              <div class="featured-slot ${p.status !== 'active' ? 'is-draft' : ''}">
+                <span class="featured-slot-idx mono">0${i + 1}</span>
+                <img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" />
+                <div class="featured-slot-meta">
+                  <div class="featured-slot-title">${esc(window.Store.productTitle(p, lang()))}</div>
+                  ${p.status !== 'active' ? `<div class="featured-slot-warn">${esc(L('Draft · skipped live', '草稿 · 前台跳过'))}</div>` : `<div class="featured-slot-sub">${window.Store.fmtMoney(p.priceUsd)}</div>`}
+                </div>
+                <div class="featured-slot-acts">
+                  <button type="button" class="slot-btn" data-action="move-featured" data-id="${p.id}" data-delta="-1" ${i === 0 ? 'disabled' : ''} title="${esc(L('Move earlier', '前移'))}">←</button>
+                  <button type="button" class="slot-btn" data-action="move-featured" data-id="${p.id}" data-delta="1" ${i === featItems.length - 1 ? 'disabled' : ''} title="${esc(L('Move later', '后移'))}">→</button>
+                  <button type="button" class="slot-btn is-rm" data-action="toggle-featured" data-id="${p.id}" title="${esc(L('Remove from featured', '移出热销'))}">×</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div style="font-size:12.5px;color:var(--text-dim);padding:10px 0;">${esc(L('No featured items selected yet — the storefront falls back to the first 8 active products.', '暂未配置热销推荐，前台将默认展示前 8 款在架商品。'))}</div>`}
+      </div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
-        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(L('Shipping / Region', '物流与地区规则'))}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
+        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(L('Featured', '热销推荐'))}</th><th>${esc(L('Shipping / Region', '物流与地区规则'))}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
       </tr></thead><tbody>
         ${state.products.map((p) => {
           const av = window.Store.availableOf(p);
+          const fIdx = featIds.indexOf(p.id);
+          const isFeat = fIdx >= 0;
           const pills = [];
           if (p.shippingRule === 'free') pills.push(`<span class="pill pill-green" style="font-size:10.5px;padding:2px 7px;">${esc(L('Free Shipping', '单品免邮'))}</span>`);
           else if (p.shippingRule === 'custom_rate') pills.push(`<span class="pill pill-violet" style="font-size:10.5px;padding:2px 7px;">${esc(L(`Rate ${window.Store.fmtMoney(p.customShippingUsd || 0)}`, `独立 ${window.Store.fmtMoney(p.customShippingUsd || 0)}`))}</span>`);
@@ -215,6 +249,7 @@
           return `<tr>
             <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(window.Store.productTitle(p, lang()))}</div><div style="font-size:11px;color:var(--text-dim);"><span class="mono">${esc(p.sku)}</span> · ${esc(p.weightOz)} oz</div></div></div></td>
             <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td>
+            <td><button type="button" class="btn btn-xs ${isFeat ? 'btn-gold' : 'btn-ghost'}" data-action="toggle-featured" data-id="${p.id}">${isFeat ? `★ ${esc(L(`#${fIdx + 1}`, `第 ${fIdx + 1} 位`))}` : `☆ ${esc(L('Feature', '设热销'))}`}</button></td>
             <td>${ruleCell}</td>
             <td><div style="display:flex;align-items:center;gap:6px;"><span class="pill ${av === 0 ? 'pill-coral' : av <= 5 ? 'pill-gold' : 'pill-green'}">${av}</span><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="-1">−1</button><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="5">+5</button></div></td>
             <td><span class="pill ${p.status === 'active' ? 'pill-cyan' : ''}">${esc(p.status === 'active' ? a.active : a.draft)}</span></td>
@@ -1061,6 +1096,12 @@
       toast(L(`Test preview sent to ${btn.dataset.to}`, `已发送测试邮件预览至 ${btn.dataset.to}`));
     }
     else if (act === 'toggle-prod') { window.Store.toggleProductStatus(btn.dataset.id); toast(L('Status updated', '商品状态已更新')); }
+    else if (act === 'toggle-featured') {
+      const res = window.Store.toggleFeatured(btn.dataset.id);
+      if (!res.ok && res.reason === 'max') toast(L('Max 8 featured products — remove one first', '首页热销推荐最多 8 款，请先移出 1 款'), true);
+      else toast(res.featured ? L('Added to featured carousel', '已加入首页热销轮播') : L('Removed from featured carousel', '已移出首页热销轮播'));
+    }
+    else if (act === 'move-featured') { window.Store.moveFeatured(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'adj-stock') { window.Store.adjustStock(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'order-filter') { ui.orderFilter = btn.dataset.filter; render(); }
     else if (act === 'open-order') { ui.modal = { type: 'order', id: btn.dataset.id }; renderModal(window.Store.get()); }

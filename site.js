@@ -158,7 +158,7 @@
   function parseHash() {
     const raw = (location.hash || '#home').replace(/^#\/?/, '').trim();
     const h = raw.split('?')[0].toLowerCase();
-    const valid = ['home', 'horoscope', 'app', 'shop', 'checkout', 'track', 'comic', 'events', 'about'];
+    const valid = ['home', 'horoscope', 'app', 'shop', 'catalog', 'checkout', 'track', 'comic', 'events', 'about'];
     ui.route = valid.includes(h) ? h : 'home';
     if (ui.route === 'track' && !ui.trackOrderId) {
       const remembered = window.Store && window.Store.restoreOrder ? window.Store.restoreOrder() : null;
@@ -179,7 +179,7 @@
     const cartCount = state.cart.reduce((s, c) => s + c.qty, 0);
     const solid = ui.route !== 'home' && ui.route !== 'horoscope';
     const isHoro = ui.route === 'home' || ui.route === 'horoscope';
-    const isShop = ui.route === 'shop' || ui.route === 'checkout';
+    const isShop = ui.route === 'shop' || ui.route === 'catalog' || ui.route === 'checkout';
 
     return `
       <header class="site-header ${solid ? 'solid' : ''}" id="site-header">
@@ -395,9 +395,43 @@
     window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - controlsHeight - headerHeight - 16, behavior: 'instant' });
   }
 
+  const ORBIT_PREV_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+  const ORBIT_NEXT_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  const ARMILLARY_SVG = `<svg class="orbit-armillary" viewBox="0 0 1120 440" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <ellipse cx="560" cy="222" rx="510" ry="128" stroke="rgba(229,195,122,0.22)" stroke-width="1.2"/>
+    <ellipse cx="560" cy="222" rx="468" ry="102" stroke="rgba(140,224,240,0.24)" stroke-width="1" stroke-dasharray="5 9"/>
+    <ellipse cx="560" cy="222" rx="386" ry="168" stroke="rgba(182,139,245,0.16)" stroke-width="1" transform="rotate(-11 560 222)"/>
+    <ellipse cx="560" cy="222" rx="368" ry="158" stroke="rgba(229,195,122,0.13)" stroke-width="0.9" stroke-dasharray="2 7" transform="rotate(10 560 222)"/>
+    <circle cx="560" cy="222" r="4.5" fill="rgba(229,195,122,0.45)"/>
+    <circle cx="560" cy="222" r="14" stroke="rgba(140,224,240,0.22)" stroke-width="0.9"/>
+  </svg>`;
+
+  function renderOrbitCard(p, state, t, idx) {
+    const avail = window.Store.availableOf(p), oos = avail <= 0, sm = window.Store.skuShippingMeta(p, state.settings, lang());
+    const tagHtml = sm.badges.map((b) => `<span class="pill ${b.cls}">${esc(b.text)}</span>`).join('');
+    const multi = p.variants.length > 1;
+    return `<article class="orbit-card ${oos ? 'is-soldout' : ''}" data-orbit-idx="${idx}" data-product-id="${p.id}">
+      <button type="button" class="orbit-img-wrap product-open" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}">
+        <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" draggable="false" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
+        ${tagHtml ? `<span class="product-tags">${tagHtml}</span>` : ''}
+      </button>
+      <div class="orbit-body">
+        <button type="button" class="product-open product-title-button" data-action="open-pdp" data-id="${p.id}">
+          <span class="product-cat">${esc(catLabel(p.category))}</span>
+          <span class="product-title orbit-title">${esc(pTitle(p))}</span>
+        </button>
+        <div class="orbit-foot">
+          <span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span>
+          <button type="button" class="btn btn-xs ${oos ? 'btn-ghost' : 'btn-cyan'}" data-action="${oos || multi ? 'open-pdp' : 'quick-add'}" data-id="${p.id}">${oos ? esc(t.outOfStock) : multi ? esc(UX().selectVariant) : esc(t.addToBag)}</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
   function renderShopLive(state) {
-    const { t, active, list } = getFilteredCatalog(state);
-    const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
+    const t = T().shop;
+    const active = state.products.filter((p) => p.status === 'active');
+    const featured = window.Store.getFeaturedProducts(state);
 
     return `
       <div class="shop-announce">
@@ -417,7 +451,7 @@
             </div>
           </div>
           <div class="shop-hero-mosaic">
-            ${active.slice(0, 4).map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
+            ${featured.slice(0, 4).map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
           </div>
         </div>
         <button type="button" class="hero-scroll-cue ${window.scrollY > 48 ? 'is-scrolled' : ''}" id="hero-scroll-cue" data-action="scroll-catalog" aria-label="${esc(t.scrollCue)}">
@@ -427,25 +461,69 @@
         </button>
       </section>
 
-      <div class="container main-content catalog-section" id="catalog-anchor">
-        <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
-        <div class="catalog-controls">
-        <div class="catalog-discovery">
-          <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" value="${esc(ui.search)}" placeholder="${esc(UX().search)}" aria-label="${esc(UX().searchLabel)}" autocomplete="off" /></label>
-          <label class="stock-filter"><input id="stock-only" type="checkbox" ${ui.inStockOnly?'checked':''} /><span>${esc(UX().inStockOnly)}</span></label>
-        </div>
-        <div class="section-bar">
-          <div class="seg" id="cat-seg">
-            ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
-          </div>
-          <div class="catalog-toolbar-right">
-            <span id="cat-count" style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
-            <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}" id="sort-dropdown">
-              ${renderSortDropdownInner(t)}
-            </div>
-          </div>
+      <section class="orbit-section" id="catalog-anchor">
+        <div class="orbit-head">
+          <span class="catalog-eyebrow" style="margin-bottom:6px;">${esc(t.orbitEyebrow)}</span>
+          <h2 class="orbit-heading">${esc(t.orbitTitle)}</h2>
         </div>
 
+        <div class="orbit-stage" id="orbit-stage" data-orbit-count="${featured.length}">
+          ${ARMILLARY_SVG}
+          <button type="button" class="orbit-arrow is-left" id="orbit-prev" aria-label="${esc(t.spinLeft)}" title="${esc(t.spinLeft)}">${ORBIT_PREV_SVG}</button>
+          <div class="orbit-track" id="orbit-track">
+            ${featured.map((p, idx) => renderOrbitCard(p, state, t, idx)).join('')}
+          </div>
+          <button type="button" class="orbit-arrow is-right" id="orbit-next" aria-label="${esc(t.spinRight)}" title="${esc(t.spinRight)}">${ORBIT_NEXT_SVG}</button>
+        </div>
+
+        <div class="orbit-controls-foot">
+          <div class="orbit-dots" id="orbit-dots" role="tablist" aria-label="${esc(t.orbitEyebrow)}">
+            ${featured.map((p, i) => `<button type="button" class="orbit-dot ${i === 0 ? 'active' : ''}" data-orbit-go="${i}" aria-label="${esc(pTitle(p))}"><span>0${i + 1}</span></button>`).join('')}
+          </div>
+          <p class="orbit-hint">${esc(t.orbitHint)}</p>
+          <a href="./store.html#catalog" target="_blank" rel="noopener" class="btn btn-cyan orbit-all-btn" id="view-all-products-btn">${esc(t.viewAllBtn(active.length))}</a>
+        </div>
+      </section>
+
+      <div class="container" style="padding-bottom:64px;">
+        ${renderAppBanner()}
+      </div>
+    `;
+  }
+
+  function renderCatalogRoute(state) {
+    const { t, list } = getFilteredCatalog(state);
+    const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
+
+    return `
+      <div class="shop-announce">
+        ${esc(announceText(state.settings))}
+        <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
+      </div>
+      <div class="container main-content catalog-page-wrap" id="catalog-anchor">
+        <div class="catalog-page-head">
+          <a href="#shop" class="btn btn-ghost btn-xs">${esc(t.backShop)}</a>
+          <div>
+            <p class="catalog-eyebrow" style="margin-bottom:6px;">${esc(t.catalogEyebrow)}</p>
+            <h1 class="catalog-page-title">${esc(t.allTitle)}</h1>
+          </div>
+        </div>
+        <div class="catalog-controls">
+          <div class="catalog-discovery">
+            <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" value="${esc(ui.search)}" placeholder="${esc(UX().search)}" aria-label="${esc(UX().searchLabel)}" autocomplete="off" /></label>
+            <label class="stock-filter"><input id="stock-only" type="checkbox" ${ui.inStockOnly ? 'checked' : ''} /><span>${esc(UX().inStockOnly)}</span></label>
+          </div>
+          <div class="section-bar">
+            <div class="seg" id="cat-seg">
+              ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
+            </div>
+            <div class="catalog-toolbar-right">
+              <span id="cat-count" style="font-size:12.5px;color:var(--text-dim);">${esc(t.itemsCount(list.length))}</span>
+              <div class="sort-dropdown ${ui.sortOpen ? 'open' : ''}" id="sort-dropdown">
+                ${renderSortDropdownInner(t)}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="catalog-grid-slot">
@@ -455,6 +533,226 @@
         ${renderAppBanner()}
       </div>
     `;
+  }
+
+  let cleanupOrbit = null;
+  function unmountOrbit() {
+    if (cleanupOrbit) { cleanupOrbit(); cleanupOrbit = null; }
+  }
+  function mountOrbit() {
+    unmountOrbit();
+    const stage = document.getElementById('orbit-stage');
+    const track = document.getElementById('orbit-track');
+    if (!stage || !track) return;
+    const cards = Array.from(track.querySelectorAll('.orbit-card'));
+    const dots = Array.from(document.querySelectorAll('#orbit-dots .orbit-dot'));
+    const prevBtn = document.getElementById('orbit-prev');
+    const nextBtn = document.getElementById('orbit-next');
+    const N = cards.length;
+    if (!N) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = (Math.PI * 2) / N;
+    const BASE_VEL = reducedMotion ? 0 : -0.15;
+    let angle = 0;
+    let vel = BASE_VEL;
+    let boostDir = 0; // -1 = left hold, +1 = right hold
+    let targetAngle = null;
+    let hoveringCard = false;
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartAngle = 0;
+    let dragMoved = false;
+    let lastDragX = 0;
+    let lastDragT = 0;
+    let lastT = performance.now();
+    let rafId = 0;
+    let lastFront = -1;
+
+    function layout() {
+      const w = stage.clientWidth || window.innerWidth;
+      const h = stage.clientHeight || 420;
+      const isNarrow = w < 680;
+      const rx = isNarrow ? Math.min(w * 0.42, 185) : Math.min(w * 0.39, 495);
+      const ry = isNarrow ? 20 : Math.min(h * 0.08, 34);
+      const rotRange = isNarrow ? 16 : 22;
+
+      let bestIdx = 0;
+      let bestCos = -2;
+      for (let i = 0; i < N; i++) {
+        const a = angle + i * step;
+        const sinA = Math.sin(a);
+        const cosA = Math.cos(a);
+        if (cosA > bestCos) { bestCos = cosA; bestIdx = i; }
+        const depth = (cosA + 1) / 2;
+        const x = sinA * rx;
+        const y = -cosA * ry;
+        const scale = isNarrow ? (0.64 + 0.36 * depth) : (0.60 + 0.40 * depth);
+        const rotY = sinA * -rotRange;
+        const opacity = 0.12 + 0.88 * Math.pow(depth, 1.65);
+        const card = cards[i];
+        card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) perspective(1100px) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(Math.round(depth * 100));
+        card.classList.toggle('is-front', depth > 0.93);
+      }
+      if (bestIdx !== lastFront) {
+        lastFront = bestIdx;
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === bestIdx));
+      }
+    }
+
+    function stepFrame(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (!dragging) {
+        if (boostDir !== 0) {
+          targetAngle = null;
+          const targetVel = boostDir * 1.95;
+          vel += (targetVel - vel) * Math.min(1, dt * 4.5);
+          angle += vel * dt;
+        } else if (targetAngle !== null) {
+          const diff = targetAngle - angle;
+          angle += diff * Math.min(1, dt * 7.5);
+          if (Math.abs(diff) < 0.004) { angle = targetAngle; targetAngle = null; vel = BASE_VEL; }
+        } else {
+          const cruise = hoveringCard ? 0 : BASE_VEL;
+          vel += (cruise - vel) * Math.min(1, dt * 2.8);
+          angle += vel * dt;
+        }
+      }
+      layout();
+      rafId = requestAnimationFrame(stepFrame);
+    }
+
+    let holdTimer = null;
+    let didHold = false;
+    function startHold(dir) {
+      didHold = false;
+      holdTimer = setTimeout(() => {
+        didHold = true;
+        boostDir = dir;
+        stage.classList.add('is-boosting');
+      }, 170);
+    }
+    function endHold(dir) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      if (didHold) {
+        boostDir = 0;
+        stage.classList.remove('is-boosting');
+      } else if (dir !== 0) {
+        const curNearest = Math.round(-angle / step);
+        const nextSlot = curNearest + (dir > 0 ? -1 : 1);
+        targetAngle = -nextSlot * step;
+      }
+    }
+
+    const onPrevDown = (e) => { e.preventDefault(); startHold(1); };
+    const onNextDown = (e) => { e.preventDefault(); startHold(-1); };
+    const onPrevUp = () => endHold(1);
+    const onNextUp = () => endHold(-1);
+    const onCancel = () => { clearTimeout(holdTimer); holdTimer = null; boostDir = 0; stage.classList.remove('is-boosting'); };
+
+    if (prevBtn) {
+      prevBtn.addEventListener('pointerdown', onPrevDown);
+      prevBtn.addEventListener('pointerup', onPrevUp);
+      prevBtn.addEventListener('pointerleave', onCancel);
+      prevBtn.addEventListener('pointercancel', onCancel);
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('pointerdown', onNextDown);
+      nextBtn.addEventListener('pointerup', onNextUp);
+      nextBtn.addEventListener('pointerleave', onCancel);
+      nextBtn.addEventListener('pointercancel', onCancel);
+    }
+
+    const onKeyBtn = (btn, dir) => (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const curNearest = Math.round(-angle / step);
+        targetAngle = -(curNearest + (dir > 0 ? -1 : 1)) * step;
+      }
+    };
+    const prevKey = onKeyBtn(prevBtn, 1);
+    const nextKey = onKeyBtn(nextBtn, -1);
+    if (prevBtn) prevBtn.addEventListener('keydown', prevKey);
+    if (nextBtn) nextBtn.addEventListener('keydown', nextKey);
+
+    const onDotClick = (e) => {
+      const btn = e.target.closest('[data-orbit-go]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.orbitGo);
+      let desired = -idx * step;
+      while (desired - angle > Math.PI) desired -= Math.PI * 2;
+      while (desired - angle < -Math.PI) desired += Math.PI * 2;
+      targetAngle = desired;
+    };
+    const dotsWrap = document.getElementById('orbit-dots');
+    if (dotsWrap) dotsWrap.addEventListener('click', onDotClick);
+
+    const onEnterTrack = () => { hoveringCard = true; };
+    const onLeaveTrack = () => { hoveringCard = false; };
+    track.addEventListener('pointerenter', onEnterTrack);
+    track.addEventListener('pointerleave', onLeaveTrack);
+
+    const onDragDown = (e) => {
+      if (e.target.closest('button.btn')) return;
+      dragging = true;
+      dragMoved = false;
+      targetAngle = null;
+      dragStartX = e.clientX;
+      dragStartAngle = angle;
+      lastDragX = e.clientX;
+      lastDragT = performance.now();
+    };
+    const onDragMove = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 6) dragMoved = true;
+      if (!dragMoved) return;
+      stage.classList.add('is-dragging');
+      const w = Math.max(320, stage.clientWidth);
+      angle = dragStartAngle + (dx / w) * 3.1;
+      const now = performance.now();
+      const dt = Math.max(8, now - lastDragT);
+      vel = ((e.clientX - lastDragX) / w) * 3.1 / (dt / 1000);
+      vel = Math.max(-2.4, Math.min(2.4, vel));
+      lastDragX = e.clientX;
+      lastDragT = now;
+    };
+    const onDragUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-dragging');
+      if (dragMoved) {
+        const suppressClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        track.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => track.removeEventListener('click', suppressClick, { capture: true }), 80);
+      }
+    };
+    track.addEventListener('pointerdown', onDragDown);
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragUp);
+
+    const onResize = () => layout();
+    window.addEventListener('resize', onResize, { passive: true });
+    layout();
+    rafId = requestAnimationFrame(stepFrame);
+
+    cleanupOrbit = function () {
+      cancelAnimationFrame(rafId);
+      clearTimeout(holdTimer);
+      if (prevBtn) { prevBtn.removeEventListener('pointerdown', onPrevDown); prevBtn.removeEventListener('pointerup', onPrevUp); prevBtn.removeEventListener('pointerleave', onCancel); prevBtn.removeEventListener('pointercancel', onCancel); prevBtn.removeEventListener('keydown', prevKey); }
+      if (nextBtn) { nextBtn.removeEventListener('pointerdown', onNextDown); nextBtn.removeEventListener('pointerup', onNextUp); nextBtn.removeEventListener('pointerleave', onCancel); nextBtn.removeEventListener('pointercancel', onCancel); nextBtn.removeEventListener('keydown', nextKey); }
+      if (dotsWrap) dotsWrap.removeEventListener('click', onDotClick);
+      track.removeEventListener('pointerenter', onEnterTrack);
+      track.removeEventListener('pointerleave', onLeaveTrack);
+      track.removeEventListener('pointerdown', onDragDown);
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragUp);
+      window.removeEventListener('resize', onResize);
+    };
   }
 
   function renderCheckout(state) {
@@ -806,7 +1104,7 @@
   function openProduct(id,variantName,pushHistory=true){
     const p=window.Store.get().products.find((x)=>x.id===id);if(!p)return;
     ui.pdpVariant=variantName||p.variants?.[0]?.name||'Standard';ui.modalReturn=null;ui.pdpQty=1;ui.modal={type:'pdp',id};
-    if(pushHistory)history.pushState({solmelaModal:'pdp',id},'',`#shop?item=${encodeURIComponent(id)}`);
+    if(pushHistory)history.pushState({solmelaModal:'pdp',id},'',`#${ui.route==='catalog'?'catalog':'shop'}?item=${encodeURIComponent(id)}`);
     renderModal(window.Store.get());setBodyScrollLock(true);
     requestAnimationFrame(()=>modalRoot.querySelector('.modal')?.focus({preventScroll:true}));
   }
@@ -1113,7 +1411,7 @@
 
   function calcPageSig(state) {
     const s = state.settings;
-    return `${lang()}|${ui.route}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
+    return `${lang()}|${ui.route}|${(s.featuredIds || []).join(',')}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
   }
 
   function render() {
@@ -1123,17 +1421,20 @@
     let body = '';
     if (ui.route === 'app') body = renderAppPage();
     else if (ui.route === 'shop') body = renderShopLive(state);
+    else if (ui.route === 'catalog') body = renderCatalogRoute(state);
     else if (ui.route === 'checkout') body = renderCheckout(state);
     else if (ui.route === 'track') body = renderTrack(state);
     else if (['comic', 'events', 'about'].includes(ui.route)) body = renderSimplePage(ui.route);
     else body = renderHome();
+    unmountOrbit();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     if (window.Celestial) {
       const heroEl = document.getElementById('shop-nebula-hero');
       if (heroEl) window.Celestial.mount(heroEl);
       else window.Celestial.unmount();
     }
-    if(ui.route==='shop'&&queryParams().has('item')){const id=queryParams().get('item'),prod=state.products.find((x)=>x.id===id);if(prod&&ui.modal?.id!==id){ui.modal={type:'pdp',id,variantName:prod.variants[0]?.name};ui.pdpQty=1;}}
+    if (ui.route === 'shop') mountOrbit();
+    if((ui.route==='shop'||ui.route==='catalog')&&queryParams().has('item')){const id=queryParams().get('item'),prod=state.products.find((x)=>x.id===id);if(prod&&ui.modal?.id!==id){ui.modal={type:'pdp',id,variantName:prod.variants[0]?.name};ui.pdpQty=1;}}
     renderModal(state);
     syncHeaderOffsets();
     syncScrollVisuals();
@@ -1233,7 +1534,7 @@
     }
     else if(act==='clear-search'){ui.search='';ui.inStockOnly=false;ui.catalogPage=1;render();}
     else if(act==='share-product'){
-      const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id),url=new URL(`#shop?item=${encodeURIComponent(btn.dataset.id)}`,location.href).href;
+      const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id),url=new URL(`#${ui.route==='catalog'?'catalog':'shop'}?item=${encodeURIComponent(btn.dataset.id)}`,location.href).href;
       if(navigator.share)navigator.share({title:pTitle(prod),url}).catch(()=>{});else copyText(url,UX().copied);
     }
     else if(act==='copy-text'){copyText(btn.dataset.value,UX().copied);}

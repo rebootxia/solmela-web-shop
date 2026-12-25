@@ -42,6 +42,7 @@
     if (!data.settings) data.settings = seed.settings;
     const s = Object.assign({}, seed.settings, data.settings);
     if (!Array.isArray(s.enabledLocales) || !s.enabledLocales.length) s.enabledLocales = ['en', 'zh'];
+    if (!Array.isArray(s.featuredIds)) s.featuredIds = (seed.settings.featuredIds || []).slice(0, 8);
     if (!Array.isArray(s.carriers) || !s.carriers.length) s.carriers = ['USPS', 'UPS'];
     if (!Array.isArray(s.dispatchDays) || s.dispatchDays.length < 2) s.dispatchDays = [2, 3];
     if (!Array.isArray(s.transitDays) || s.transitDays.length < 2) s.transitDays = [2, 5];
@@ -612,6 +613,50 @@
       state = next;
       listeners.forEach(fn => fn(state));
       return true;
+    },
+
+    getFeaturedIds() {
+      return Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice(0, 8) : [];
+    },
+
+    getFeaturedProducts(st) {
+      const cur = st || state;
+      const ids = Array.isArray(cur.settings.featuredIds) ? cur.settings.featuredIds.slice(0, 8) : [];
+      const activeMap = new Map(cur.products.filter((p) => p.status === 'active').map((p) => [p.id, p]));
+      const resolved = ids.map((id) => activeMap.get(id)).filter(Boolean);
+      if (resolved.length) return resolved;
+      return cur.products.filter((p) => p.status === 'active').slice(0, 8);
+    },
+
+    toggleFeatured(id) {
+      const cur = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice() : [];
+      const idx = cur.indexOf(id);
+      if (idx >= 0) {
+        cur.splice(idx, 1);
+        state.settings.featuredIds = cur;
+        emit();
+        return { ok: true, featured: false, count: cur.length };
+      }
+      if (cur.length >= 8) {
+        return { ok: false, reason: 'max', max: 8 };
+      }
+      cur.push(id);
+      state.settings.featuredIds = cur;
+      emit();
+      return { ok: true, featured: true, count: cur.length };
+    },
+
+    moveFeatured(id, delta) {
+      const cur = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice() : [];
+      const idx = cur.indexOf(id);
+      const target = idx + Number(delta || 0);
+      if (idx < 0 || target < 0 || target >= cur.length) return { ok: false };
+      const tmp = cur[idx];
+      cur[idx] = cur[target];
+      cur[target] = tmp;
+      state.settings.featuredIds = cur;
+      emit();
+      return { ok: true };
     },
 
     toggleProductStatus(id) {
