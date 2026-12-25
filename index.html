@@ -158,9 +158,9 @@
     </div>
 
     <header class="portal-hero">
-      <span class="pill pill-cyan" id="portal-eyebrow">SOLMELA · WEB</span>
+      <span class="pill pill-gold" id="portal-eyebrow">SOLMELA · 设计评审入口</span>
       <h1 id="portal-title">选择访问入口</h1>
-      <p id="portal-sub">用户端与管理端将在新标签页独立打开，并共享同一浏览器状态实时同步。</p>
+      <p id="portal-sub">本双入口页仅用于设计评审，实际交付时用户端与管理端将独立部署。点击后将在新标签页打开，并共享同一浏览器状态实时同步。</p>
     </header>
 
     <section class="portal-grid">
@@ -192,8 +192,9 @@
       const LANG_KEY = 'solmela_lang_v2';
       const COPY = {
         zh: {
+          eyebrow: 'SOLMELA · 设计评审入口',
           title: '选择访问入口',
-          sub: '用户端与管理端将在新标签页独立打开，并共享同一浏览器状态实时同步。',
+          sub: '本双入口页仅用于设计评审，实际交付时用户端与管理端将独立部署。点击后将在新标签页打开，并共享同一浏览器状态实时同步。',
           c1Title: '用户端 · 主站与商城',
           c1Desc: '从 Solmela 主站进入 SHOP，浏览实物周边商品、体验加州配送校验、游客银行卡结账、订单查询与 iOS App 下载引导页。',
           c1Cta: '新标签页打开 ↗',
@@ -203,8 +204,9 @@
           note: '提示：保持两个标签页同时打开时，在管理端上架商品、修改库存或调整配送规则会实时同步至用户端商城。'
         },
         en: {
+          eyebrow: 'SOLMELA · DESIGN REVIEW',
           title: 'Choose a destination',
-          sub: 'Both the customer site and operations console open in separate tabs and stay synced in real time via your browser.',
+          sub: 'This dual-entry page is for design review only — in production, the customer site and admin console are deployed separately. Both open in new tabs and sync locally in your browser.',
           c1Title: 'Customer Site & Shop',
           c1Desc: 'Enter Shop from the Solmela main site to browse physical merch, check shipping regions, complete guest card checkout, track orders, and visit the iOS App download page.',
           c1Cta: 'Open in New Tab ↗',
@@ -227,6 +229,7 @@
           opt.classList.toggle('active', active);
           opt.setAttribute('aria-selected', String(active));
         });
+        document.getElementById('portal-eyebrow').textContent = c.eyebrow;
         document.getElementById('portal-title').textContent = c.title;
         document.getElementById('portal-sub').textContent = c.sub;
         document.getElementById('c1-title').textContent = c.c1Title;
