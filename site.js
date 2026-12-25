@@ -1138,8 +1138,8 @@
       if (it) window.Store.updateCartQty(idx, it.qty + Number(btn.dataset.delta));
     }
     else if (act === 'cart-rm') { window.Store.removeCartItem(Number(btn.dataset.idx)); }
-    else if (act === 'go-checkout') { ui.modal = null; ui.lastOrder = null; go('checkout'); }
-    else if (act === 'go-track') { ui.modal = null; go('track'); }
+    else if (act === 'go-checkout') { ui.modal = null; ui.lastOrder = null; if (location.hash === '#checkout') render(); else go('checkout'); }
+    else if (act === 'go-track') { ui.modal = null; if (location.hash === '#track') renderModal(window.Store.get()); else go('track'); }
     else if (act === 'switch-co-ca') { ui.checkoutForm.state = 'CA'; ui.checkoutForm.city = 'San Francisco'; ui.checkoutForm.zip = '94107'; render(); }
     else if (act === 'notify-state') {
       const r = window.Store.addWaitlist({ email: ui.checkoutForm.email, state: btn.dataset.state, source: 'out_of_state', note: 'Checkout waitlist' });
