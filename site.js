@@ -463,7 +463,6 @@
 
       <section class="orbit-section" id="catalog-anchor">
         <div class="orbit-head">
-          <span class="catalog-eyebrow" style="margin-bottom:6px;">${esc(t.orbitEyebrow)}</span>
           <h2 class="orbit-heading">${esc(t.orbitTitle)}</h2>
         </div>
 
@@ -477,7 +476,7 @@
         </div>
 
         <div class="orbit-controls-foot">
-          <div class="orbit-dots" id="orbit-dots" role="tablist" aria-label="${esc(t.orbitEyebrow)}">
+          <div class="orbit-dots" id="orbit-dots" role="tablist" aria-label="${esc(t.orbitTitle)}">
             ${featured.map((p, i) => `<button type="button" class="orbit-dot ${i === 0 ? 'active' : ''}" data-orbit-go="${i}" aria-label="${esc(pTitle(p))}"><span>0${i + 1}</span></button>`).join('')}
           </div>
           <p class="orbit-hint">${esc(t.orbitHint)}</p>
