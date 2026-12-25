@@ -76,6 +76,7 @@ window.I18N = {
       addToBag: 'Add to Bag', notifyShort: 'Notify Me',
       emptyCat: 'New items are being prepared for this collection.',
       oosTitle: 'Out of stock — Get a restock email',
+      restockBtn: 'Notify Me When In Stock',
       expandTag: (mode, states) => mode === 'all'
         ? 'International & Updates'
         : states.length === 1 ? `Outside ${states[0]}?`
@@ -342,6 +343,7 @@ window.I18N = {
       addToBag: '加入购物袋', notifyShort: '到货提醒',
       emptyCat: '该分类商品正在筹备上架中。',
       oosTitle: '暂时缺货 — 登记到货提醒',
+      restockBtn: '有库存通知我',
       expandTag: (mode, states) => mode === 'all'
         ? '国际配送与新品'
         : states.length === 1 ? `不在 ${states[0]}？`

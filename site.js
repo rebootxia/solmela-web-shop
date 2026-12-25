@@ -1000,12 +1000,7 @@
                   <h2 style="margin:0 0 6px;font-size:26px;font-weight:500;">${esc(pTitle(p))}</h2>
                   <div class="pdp-price-row"><div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;">${window.Store.fmtMoney(pdpTotal)}</div><span class="pdp-unit">${esc(unitNote)}</span></div>
                   <p style="font-size:14px;color:var(--text-muted);margin:0 0 18px;">${esc(pDesc(p))}</p>
-                  ${p.variants && p.variants.length ? `
-                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
-                     <div class="variant-row">
-                       ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
-                     </div>` : ''}
-                   ${(p.variants || []).length > 1 ? `
+                  ${(p.variants || []).length > 1 ? `
                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
                     <div class="variant-row">
                       ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
@@ -1022,7 +1017,7 @@
                   ${oos ? `
                     <form class="card" style="padding:14px;background:rgba(16,17,21,0.55);margin-bottom:14px;" data-form="restock-notify" data-prod="${esc(p.title)}">
                       <div style="font-size:13px;font-weight:500;margin-bottom:8px;">${esc(T().shop.oosTitle)}</div>
-                      <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.notifyBtn)}</button></div>
+                      <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.restockBtn)}</button></div>
                     </form>` : `
                     <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(pdpTotal)}</button>`}
                    <button class="pdp-share" data-action="share-product" data-id="${p.id}">${esc(UX().share)} ↗</button>
