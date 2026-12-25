@@ -194,9 +194,9 @@
             <button data-action="noop">${esc(t.more)} ▾</button>
           </nav>
           <div class="header-actions">
-            <div class="lang-toggle" role="group" aria-label="Language">
-              ${window.Store.getEnabledLocales(state.settings).map((loc) => `<button class="${lang() === loc.code ? 'active' : ''}" data-action="set-lang" data-lang="${esc(loc.code)}">${esc(loc.short)}</button>`).join('')}
-            </div>
+            <select class="lang-select" id="lang-select" aria-label="${esc(lang() === 'zh' ? '语言' : 'Language')}">
+              ${window.Store.getEnabledLocales(state.settings).map((loc) => `<option value="${esc(loc.code)}" ${lang() === loc.code ? 'selected' : ''}>${esc(loc.label)}</option>`).join('')}
+            </select>
             <button class="bag-btn" data-action="open-cart" aria-label="${esc(t.bag)}">
               ${BAG_SVG}
               ${cartCount ? `<span class="bag-count">${cartCount}</span>` : ''}
@@ -1198,8 +1198,7 @@
     if(act==='close-modal'||act==='close-modal-bg'){closeOverlay();return;}
     if(act==='back-to-product'){closeOverlay();return;}
 
-    if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
-    else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
+    if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
     else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; updateSortDropdown(); }
     else if (act === 'catalog-page') {
       ui.catalogPage = Number(btn.dataset.page);
@@ -1277,6 +1276,7 @@
 
   document.addEventListener('change',(e)=>{
     const el=e.target;
+    if(el.id==='lang-select'){window.Store.setLang(el.value);return;}
     if(el.id==='stock-only'){ui.inStockOnly=el.checked;ui.catalogPage=1;updateCatalogSlot(window.Store.get());return;}
     if (el.dataset.coField) {
       ui.checkoutForm[el.dataset.coField] = el.value;

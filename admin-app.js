@@ -47,10 +47,10 @@
             </span>
           </div>
           <div class="admin-topbar-right">
-            <div class="lang-toggle" role="group" aria-label="Admin Language">
-              <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
-              <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
-            </div>
+            <select class="lang-select" id="admin-lang-select" aria-label="${esc(L('Admin Language', '后台语言'))}">
+              <option value="en" ${lang() === 'en' ? 'selected' : ''}>English</option>
+              <option value="zh" ${lang() === 'zh' ? 'selected' : ''}>简体中文</option>
+            </select>
             <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(a.openSite)}</a>
           </div>
         </div>
@@ -930,7 +930,6 @@
     if (act === 'close-bg' && e.target !== btn) return;
     if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; ui.prodDraft = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
-    else if (act === 'set-lang') { window.Store.setAdminLang(btn.dataset.lang); toast(btn.dataset.lang === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); }
     else if (act === 'set-mode') { window.Store.updateSettings({ storefrontMode: btn.dataset.mode }); toast(btn.dataset.mode === 'live' ? A().modeLive : A().modeSoon); }
     else if (act === 'open-prod-form') {
       const st = window.Store.get();
@@ -1049,6 +1048,7 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.id === 'admin-lang-select') { window.Store.setAdminLang(el.value); toast(el.value === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); return; }
     if (el.id === 'product-files') return addPhotos(ui.prodDraft, Array.from(el.files));
     if (el.dataset.actionChange === 'add-locale' && el.value) {
       const code = el.value;
