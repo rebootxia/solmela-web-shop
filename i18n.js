@@ -100,7 +100,9 @@ window.I18N = {
       remove: 'Remove',
       subtotal: 'Subtotal',
       free: 'FREE',
-      checkoutBtn: 'Checkout →'
+      checkoutBtn: 'Checkout →',
+      trackBtn: 'Track Order →',
+      trackHint: 'Already ordered?'
     },
     checkout: {
       back: '← Back to Shop',
@@ -334,7 +336,9 @@ window.I18N = {
       remove: '移除',
       subtotal: '商品小计',
       free: '免运费',
-      checkoutBtn: '去结账 →'
+      checkoutBtn: '去结账 →',
+      trackBtn: '订单查询 →',
+      trackHint: '已下单？'
     },
     checkout: {
       back: '← 返回商城',

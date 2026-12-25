@@ -843,7 +843,7 @@
                   <span id="cart-progress-text">${esc(progressText)}</span>
                   <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
                 </div>` : ''}
-              ${state.cart.length === 0 ? `<p style="color:var(--text-muted);text-align:center;margin-top:48px;">${esc(ct.empty)}</p>` : state.cart.map((c, idx) => `
+              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
                   <img src="${esc(c.image)}" alt="" />
                   <div>
@@ -875,7 +875,8 @@
               foot.innerHTML = `
                 <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
                 <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
-                <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>`;
+                <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>
+                <div class="cart-track-row">${esc(ct.trackHint)}<button type="button" class="cart-track-link" data-action="go-track">${esc(ct.trackBtn)}</button></div>`;
             }
           } else if (foot) {
             foot.remove();
@@ -895,7 +896,7 @@
                   <span id="cart-progress-text">${esc(progressText)}</span>
                   <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
                 </div>` : ''}
-              ${state.cart.length === 0 ? `<p style="color:var(--text-muted);text-align:center;margin-top:48px;">${esc(ct.empty)}</p>` : state.cart.map((c, idx) => `
+              ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
                   <img src="${esc(c.image)}" alt="" />
                   <div>
@@ -914,6 +915,7 @@
                 <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
                 <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
                 <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>
+                <div class="cart-track-row">${esc(ct.trackHint)}<button type="button" class="cart-track-link" data-action="go-track">${esc(ct.trackBtn)}</button></div>
               </div>` : ''}
           </div>
         </div>`;
@@ -1137,6 +1139,7 @@
     }
     else if (act === 'cart-rm') { window.Store.removeCartItem(Number(btn.dataset.idx)); }
     else if (act === 'go-checkout') { ui.modal = null; ui.lastOrder = null; go('checkout'); }
+    else if (act === 'go-track') { ui.modal = null; go('track'); }
     else if (act === 'switch-co-ca') { ui.checkoutForm.state = 'CA'; ui.checkoutForm.city = 'San Francisco'; ui.checkoutForm.zip = '94107'; render(); }
     else if (act === 'notify-state') {
       const r = window.Store.addWaitlist({ email: ui.checkoutForm.email, state: btn.dataset.state, source: 'out_of_state', note: 'Checkout waitlist' });
