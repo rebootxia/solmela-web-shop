@@ -155,7 +155,6 @@
       <header class="site-header ${solid ? 'solid' : ''}" id="site-header">
         <div class="header-inner">
           <a href="#home" class="brand-s" aria-label="Solmela">
-            <span>S</span>
             <span class="brand-s-word">Solmela</span>
           </a>
           <nav class="nav-links" aria-label="Main">

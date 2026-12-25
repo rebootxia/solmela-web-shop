@@ -535,7 +535,7 @@
                   <div><span>Subject:</span> <strong id="em-prev-subject">${esc(prevSub)}</strong></div>
                 </div>
                 <div class="email-preview-body">
-                  <div class="email-preview-brand"><b>S</b> Solmela</div>
+                  <div class="email-preview-brand">Solmela</div>
                   <p class="email-preview-copy" id="em-prev-body">${esc(prevBody)}</p>
                   <div class="email-preview-box">${boxHtml}</div>
                   <div class="email-preview-foot">${esc(tpl.id === 'state_expansion'
