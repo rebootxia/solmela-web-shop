@@ -7,6 +7,7 @@
   const STAR_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`;
   const BAG_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>`;
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+  const SHARE_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
   const CHEV_SVG = `<svg class="sort-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const GLOBE_SVG = `<svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19z"/></svg>`;
   const LANG_CHEV_SVG = `<svg class="lang-chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -1274,7 +1275,10 @@
                   </div>` : ''}
                 </div>
                 <div>
-                  <h2 style="margin:0 0 6px;font-size:26px;font-weight:500;">${esc(pTitle(p))}</h2>
+                  <div class="pdp-title-row">
+                    <h2 class="pdp-title">${esc(pTitle(p))}</h2>
+                    <button type="button" class="pdp-share-icon" data-action="share-product" data-id="${p.id}" aria-label="${esc(UX().share)}" title="${esc(UX().share)}">${SHARE_SVG}</button>
+                  </div>
                   <div class="pdp-price-row"><div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;">${window.Store.fmtMoney(pdpTotal)}</div><span class="pdp-unit">${esc(unitNote)}</span></div>
                   <p style="font-size:14px;color:var(--text-muted);margin:0 0 18px;">${esc(pDesc(p))}</p>
                   ${(p.variants || []).length > 1 ? `
@@ -1294,7 +1298,6 @@
                   ${oos ? `
                     <button class="btn btn-ghost btn-block" style="padding:13px;margin-bottom:14px;" disabled>${esc(T().shop.outOfStock)}</button>` : `
                     <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(pdpTotal)}</button>`}
-                   <button class="pdp-share" data-action="share-product" data-id="${p.id}">${esc(UX().share)} ↗</button>
                   <div class="pdp-spec-table">
                     <div class="pdp-spec-row">
                       <span class="pdp-spec-label">${esc(pt.rowShipping)}</span>

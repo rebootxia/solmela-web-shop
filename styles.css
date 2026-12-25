@@ -2827,6 +2827,44 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.pdp-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.pdp-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.24;
+  min-width: 0;
+}
+.pdp-share-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+}
+.pdp-share-icon:hover {
+  color: var(--cyan);
+  border-color: rgba(140, 224, 240, 0.5);
+  background: rgba(140, 224, 240, 0.1);
+}
+.pdp-share-icon:active { transform: scale(0.94); }
+.pdp-share-icon:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 224, 240, 0.25);
+}
 .pdp-share {
   border: 0;
   background: none;
