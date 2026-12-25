@@ -327,12 +327,6 @@
             <button type="button" class="${!isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="selected">${esc(L('Selected States', '指定州 / 地区'))}</button>
             <button type="button" class="${isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="all">${esc(L('All U.S. (Unrestricted)', '全美开放（不限地区）'))}</button>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:11.5px;color:var(--text-dim);">${esc(L('Quick stages:', '阶段快捷切换：'))}</span>
-            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="ca_only">${esc(L('CA Only', '仅加州 (CA)'))}</button>
-            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="west_coast">${esc(L('West Coast (3)', '西海岸 3 州'))}</button>
-            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="three_states">${esc(L('CA · NY · WA', '核心 3 州 (CA·NY·WA)'))}</button>
-          </div>
         </div>
 
         ${!isAll ? `
@@ -1109,16 +1103,6 @@
     else if (act === 'open-label') { ui.modal = { type: 'label', id: btn.dataset.id }; renderModal(window.Store.get()); }
     else if (act === 'print') { window.print(); }
     else if (act === 'set-region-mode') { window.Store.setRegionMode(btn.dataset.mode); toast(btn.dataset.mode === 'all' ? L('Switched to All U.S. shipping', '已切换为全美不限地区') : L('Switched to selected states', '已切换为指定地区模式')); }
-    else if (act === 'region-preset') {
-      window.Store.applyRegionPreset(btn.dataset.preset);
-      const labels = {
-        ca_only: L('Coverage set: California (CA)', '配送范围已设为：加州 (CA)'),
-        west_coast: L('Coverage set: CA, OR, WA', '配送范围已设为：西海岸 3 州'),
-        three_states: L('Coverage set: CA, NY, WA', '配送范围已设为：CA、NY、WA'),
-        all_us: L('Coverage set: All U.S. states', '配送范围已设为：全美不限地区')
-      };
-      toast(labels[btn.dataset.preset] || L('Coverage updated', '配送范围已更新'));
-    }
     else if (act === 'toggle-zone') { if (!window.Store.toggleAllowedState(btn.dataset.state)) toast(L('Keep at least 1 state in selected mode', '指定地区模式下请至少保留 1 个州'), true); }
     else if (act === 'toggle-set') { const k = btn.dataset.key; window.Store.updateSettings({ [k]: !window.Store.get().settings[k] }); }
     else if (act === 'reset-all') { ui.policyDraft = null; ui.prodDraft = null; window.Store.resetAll(); ui.modal = null; toast(L('Reset complete', '已重置初始数据')); }
