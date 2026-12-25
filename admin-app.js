@@ -162,7 +162,7 @@
       dimensions: p?.dimensions || '6 × 4 × 1 in',
       onHand: p?.onHand ?? 20,
       status: p?.status || 'active',
-      image: p?.image || './assets/deck.jpg',
+      images: p ? [p.image, ...(p.extraImages || [])] : [],
       prop65: Boolean(p?.prop65),
       editLocale: isZh() ? 'zh' : 'en',
       locales,
@@ -642,6 +642,62 @@
     if (atTop || atBot) e.preventDefault();
   }
 
+  function photoEditor(d) {
+    return `<div class="photo-head"><strong>${L('Product photos', '商品图片')} · ${d.images.length}/8</strong>
+      <label class="btn btn-ghost btn-sm">${d.uploading ? L('Processing…', '处理中…') : L('Upload photos', '上传图片')}
+        <input type="file" id="product-files" multiple accept="image/jpeg,image/png,image/webp" ${d.uploading ? 'disabled' : ''}>
+      </label></div>
+      <small>${L('JPG, PNG, WebP · 10 MB each · Saved in this browser only', 'JPG、PNG、WebP · 每张最多 10 MB · 仅保存在当前浏览器')}</small>
+      <div class="photo-list">${d.images.map((src,i) => `<div>
+        <img src="${esc(src)}" alt="">
+        <button type="button" data-action="remove-photo" data-index="${i}" aria-label="${L('Remove photo','移除图片')} ${i+1}">×</button>
+        <button type="button" data-action="cover-photo" data-index="${i}" ${i ? '' : 'disabled'}>${i ? L('Set cover','设为首图') : L('Cover','首图')}</button>
+      </div>`).join('')}</div>
+      <div role="alert" style="color:var(--cyan)">${esc(d.photoError || '')}</div>`;
+  }
+
+  function refreshPhotos(d, error = '') {
+    if (ui.prodDraft !== d) return;
+    d.photoError = error;
+    document.querySelector('.photo-editor').innerHTML = photoEditor(d);
+  }
+
+  async function compressPhoto(file) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      throw new Error('Invalid photo');
+    }
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const src = canvas.toDataURL('image/webp', 0.84);
+      if (src === 'data:,') throw new Error('Image conversion failed');
+      return src;
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  async function addPhotos(d, files) {
+    if (!files.length || d.uploading) return;
+    if (files.length + d.images.length > 8) return refreshPhotos(d, L('Up to 8 photos per product', '每款商品最多 8 张图片'));
+    d.uploading = true;
+    refreshPhotos(d);
+    try {
+      const photos = [];
+      for (const file of files) photos.push(await compressPhoto(file));
+      d.images = [...new Set([...d.images, ...photos])];
+    } catch {
+      d.photoError = L('Upload failed. Choose valid JPG, PNG or WebP files up to 10 MB each.', '上传失败，请选择每张 10 MB 以内的有效 JPG、PNG 或 WebP 图片。');
+    } finally {
+      d.uploading = false;
+      refreshPhotos(d, d.photoError);
+    }
+  }
+
   function renderModal(state) {
     const m = ui.modal;
     const key = !m ? null : m.type === 'order' ? `order:${m.id}` : m.type === 'label' ? `label:${m.id}` : m.type === 'email' ? `email:${m.id}` : `prod:${m.id || 'new'}`;
@@ -721,8 +777,12 @@
           <div class="form-row-3">
             <div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" data-pd-field="priceUsd" value="${esc(d.priceUsd)}" required /></div>
             <div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" data-pd-field="onHand" value="${esc(d.onHand)}" required /></div>
-            <div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" data-pd-field="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${d.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div>
+            <div class="field"><label>${L('Add preset', '添加预设图')}</label><select class="select" id="art-preset">
+              <option value="">${L('Choose artwork', '选择预设图')}</option>
+              ${window.ART_PRESETS.map(ap => `<option value="${esc(ap.src)}">${esc(ap.label)}</option>`).join('')}
+            </select></div>
           </div>
+          <section class="photo-editor">${photoEditor(d)}</section>
           <div class="form-row">
             <div class="field"><label>${esc(L('Weight (oz)', '重量 (oz)'))}</label><input class="input" type="number" min="1" data-pd-field="weightOz" value="${esc(d.weightOz)}" required /></div>
             <div class="field"><label>${esc(L('Dimensions', '尺寸规格'))}</label><input class="input" data-pd-field="dimensions" value="${esc(d.dimensions)}" /></div>
@@ -918,6 +978,13 @@
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const act = btn.dataset.action;
+    if (act === 'remove-photo' || act === 'cover-photo') {
+      const d = ui.prodDraft;
+      const [photo] = d.images.splice(Number(btn.dataset.index), 1);
+      if (act === 'cover-photo') d.images.unshift(photo);
+      refreshPhotos(d);
+      return;
+    }
     if (act === 'close-bg' && e.target !== btn) return;
     if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; ui.prodDraft = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
@@ -1047,6 +1114,16 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.id === 'product-files') return addPhotos(ui.prodDraft, Array.from(el.files));
+    if (el.id === 'art-preset' && el.value) {
+      const d = ui.prodDraft;
+      const src = el.value;
+      el.value = '';
+      if (d.uploading) return;
+      if (d.images.length >= 8) return refreshPhotos(d, L('Up to 8 photos per product', '每款商品最多 8 张图片'));
+      if (!d.images.includes(src)) d.images.push(src);
+      return refreshPhotos(d);
+    }
     if (el.dataset.actionChange === 'add-locale' && el.value) {
       const code = el.value;
       if (window.Store.addLocale(code)) {
@@ -1168,7 +1245,9 @@
       });
       const dMin = Math.max(1, Number(d.dispatchMin || 2));
       const dMax = Math.max(dMin, Number(d.dispatchMax || dMin));
-      window.Store.upsertProduct({
+      if (d.uploading) return toast(L('Wait for upload to finish', '请等待图片处理完成'));
+      if (!d.images.length) return toast(L('Upload a photo or select a preset', '请上传图片或选择预设图'));
+      const saved = window.Store.upsertProduct({
         id: d.id || undefined,
         sku: String(d.sku || '').trim(),
         title: enTitle,
@@ -1180,7 +1259,8 @@
         dimensions: String(d.dimensions || '6 × 4 × 1 in').trim() || '6 × 4 × 1 in',
         onHand: Math.max(0, Number(d.onHand || 0)),
         status: d.status || 'active',
-        image: d.image || './assets/deck.jpg',
+        image: d.images[0],
+        extraImages: d.images.slice(1),
         description: cleanLocales.en?.description || '',
         descriptionZh: cleanLocales.zh?.description || cleanLocales.en?.description || '',
         prop65: Boolean(d.prop65),
@@ -1192,6 +1272,7 @@
         regionOverride: d.regionOverride === 'selected' && d.allowedStates.length ? 'selected' : 'inherit',
         allowedStates: d.regionOverride === 'selected' ? d.allowedStates.slice() : []
       });
+      if (!saved) return toast(L('Storage full. Remove photos or use smaller files.', '浏览器存储空间不足，请减少图片或上传更小的图片。'));
       ui.modal = null;
       ui.prodDraft = null;
       render();

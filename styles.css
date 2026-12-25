@@ -342,19 +342,25 @@ a { color: inherit; text-decoration: none; }
 /* ---------------- Shop Nebula Hero (Celestial Astrolabe Edition) ---------------- */
 .shop-nebula-hero {
   position: relative;
-  isolation: isolate;
   min-height: calc(100vh - var(--hero-offset, 102px));
   min-height: calc(100svh - var(--hero-offset, 102px));
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 44px 28px 118px;
+  overflow: hidden;
+}
+.celestial-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
   background:
     radial-gradient(ellipse 56% 58% at 72% 46%, rgba(162, 108, 255, 0.26), transparent 64%),
     radial-gradient(ellipse 46% 52% at 16% 64%, rgba(68, 48, 138, 0.34), transparent 68%),
     radial-gradient(ellipse 34% 38% at 73% 44%, rgba(229, 195, 122, 0.10), transparent 62%),
     linear-gradient(180deg, #0d0b17 0%, #151126 38%, #181428 72%, #1e1f22 100%);
-  overflow: hidden;
 }
 .shop-nebula-hero::before {
   content: '';
@@ -368,34 +374,12 @@ a { color: inherit; text-decoration: none; }
   z-index: 0;
   animation: nebulaBreath 11s ease-in-out infinite alternate;
 }
-.shop-nebula-hero::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 168px;
-  background: linear-gradient(
-    180deg,
-    rgba(30, 31, 34, 0) 0%,
-    rgba(30, 31, 34, 0.48) 44%,
-    rgba(30, 31, 34, 0.88) 80%,
-    var(--bg) 100%
-  );
-  pointer-events: none;
-  z-index: 1;
-}
 @keyframes nebulaBreath {
   0% { opacity: 0.68; transform: scale(1) translateY(0); }
   100% { opacity: 1; transform: scale(1.06) translateY(10px); }
 }
 
 /* Celestial Stage Layers */
-.celestial-stage {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
 .celestial-aurora {
   position: absolute;
   inset: -24%;
@@ -1626,7 +1610,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
     height: min(640px, 118vw);
     margin-top: calc(min(640px, 118vw) * -0.5);
     margin-left: calc(min(640px, 118vw) * -0.5);
-    opacity: 0.68;
+    --dial-opacity: 0.68;
   }
   .celestial-vignette {
     background:
@@ -1650,7 +1634,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shop-announce { padding: 7px 14px; font-size: 11px; line-height: 1.4; }
   .shop-announce button { font-size: 11px; margin-left: 6px; }
   .shop-nebula-hero { padding: 22px 20px 88px; }
-  .shop-nebula-hero::after { height: 104px; }
+
   .shop-nebula-inner { gap: 22px; }
   .shop-hero-pill { margin-bottom: 10px; font-size: 10px; padding: 4px 10px; }
   .shop-hero-title { margin-bottom: 10px; font-size: clamp(28px, 7.6vw, 34px); line-height: 1.08; }
@@ -1666,7 +1650,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
     height: 470px;
     margin-top: -235px;
     margin-left: -235px;
-    opacity: 0.56;
+    --dial-opacity: 0.56;
   }
   .hero-scroll-cue { bottom: 14px; font-size: 10px; letter-spacing: 0.18em; gap: 6px; padding: 6px 12px 2px; }
   .hero-scroll-track { height: 22px; }
@@ -2307,3 +2291,21 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* PDP price row with quantity note */
 .pdp-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .pdp-unit { font-size: 12px; color: var(--text-dim); }
+
+.photo-editor { margin: 0 0 18px; }
+.photo-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.photo-head label { position:relative; }
+.photo-head input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.photo-head label:focus-within { outline:2px solid var(--cyan); }
+.photo-editor small { color:var(--text-muted); }
+.photo-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:10px; }
+.photo-list > div { position:relative; }
+.photo-list img, .photo-strip img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:9px; }
+.photo-list button { color:inherit; background:transparent; border:0; font-size:12px; padding:6px; width:100%; cursor:pointer; }
+.photo-list button:disabled { color:var(--cyan); cursor:default; }
+.photo-list [data-action="remove-photo"] { position:absolute; top:4px; right:4px; width:26px; height:26px; padding:0; background:#101018dd; color:white; border-radius:50%; font-size:18px; }
+.pdp-gallery { min-width:0; }
+.pdp-gallery .pdp-img img { object-fit:contain; }
+.photo-strip { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+.photo-strip button { width:56px; padding:2px; border:1px solid var(--border); border-radius:12px; background:transparent; cursor:pointer; }
+.photo-strip button[aria-pressed="true"] { border-color:var(--cyan); }

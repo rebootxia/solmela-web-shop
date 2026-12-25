@@ -550,7 +550,7 @@
             <h3 style="margin:0 0 14px;font-size:16px;font-weight:500;">${esc(t.summaryTitle)}</h3>
             ${state.cart.map((c) => `
               <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
-                <img src="${esc(c.image)}" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;border:1px solid var(--border);" />
+                <img src="${esc(window.Store.get().products.find(product => product.id === c.productId)?.image || c.image)}" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;border:1px solid var(--border);" />
                 <div style="flex:1;min-width:0;">
                   <button class="bag-product-link" data-action="open-pdp" data-id="${c.productId}">${esc(lang()==='zh'?(c.titleZh||c.title):c.title)}</button>
                   <div style="font-size:11.5px;color:var(--text-dim);">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} × ${c.qty}</div>${unavailableItems.includes(c)?`<button class="summary-remove" data-action="checkout-remove" data-index="${state.cart.indexOf(c)}">${esc(ux.removeItem)}</button>`:''}
@@ -868,7 +868,7 @@
                 </div>` : ''}
               ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
-                  <img src="${esc(c.image)}" alt="" />
+                  <img src="${esc(window.Store.get().products.find(product => product.id === c.productId)?.image || c.image)}" alt="" />
                   <div>
                     <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
@@ -925,7 +925,7 @@
                 </div>` : ''}
               ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
-                  <img src="${esc(c.image)}" alt="" />
+                  <img src="${esc(window.Store.get().products.find(product => product.id === c.productId)?.image || c.image)}" alt="" />
                   <div>
                     <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
@@ -995,7 +995,12 @@
             <div class="modal-head"><span class="pill pill-cyan">${esc(catLabel(p.category))}</span><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
             <div class="modal-body">
               <div class="pdp-grid">
-                <div class="pdp-img"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></div>
+                <div class="pdp-gallery">
+                  <div class="pdp-img"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></div>
+                  ${p.extraImages?.length ? `<div class="photo-strip">
+                    ${[p.image, ...p.extraImages].map((src,i) => `<button type="button" data-action="show-photo" aria-pressed="${i === 0}" aria-label="${lang() === 'zh' ? '查看图片' : 'View photo'} ${i+1} / ${p.extraImages.length+1}"><img src="${esc(src)}" alt=""></button>`).join('')}
+                  </div>` : ''}
+                </div>
                 <div>
                   <h2 style="margin:0 0 6px;font-size:26px;font-weight:500;">${esc(pTitle(p))}</h2>
                   <div class="pdp-price-row"><div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;">${window.Store.fmtMoney(pdpTotal)}</div><span class="pdp-unit">${esc(unitNote)}</span></div>
@@ -1203,6 +1208,12 @@
     else if (act === 'scroll-catalog') { document.getElementById('catalog-anchor')?.scrollIntoView({ behavior: 'smooth' }); }
     else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'open-cart') { ui.modal = { type: 'cart' }; renderModal(window.Store.get()); }
+    else if (act === 'show-photo') {
+      const gallery = btn.closest('.pdp-gallery');
+      const main = gallery.querySelector('.pdp-img img');
+      main.src = btn.querySelector('img').src;
+      gallery.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
+    }
     else if(act==='open-pdp'){openProduct(btn.dataset.id,btn.dataset.variant||null);}
     else if(act==='quick-add'){
       const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id);if(!prod)return;

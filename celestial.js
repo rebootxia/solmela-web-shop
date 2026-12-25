@@ -305,9 +305,10 @@
   function mount(heroEl) {
     unmount();
     if (!heroEl) return;
+    const stage = heroEl.querySelector('.celestial-stage');
     const canvas = heroEl.querySelector('#celestial-canvas');
     const astroWrap = heroEl.querySelector('#celestial-astrolabe-wrap');
-    const astroTilt = heroEl.querySelector('#celestial-astrolabe-tilt');
+    const mosaic = heroEl.querySelector('.shop-hero-mosaic');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
 
@@ -343,8 +344,20 @@
         focalScale = Math.min(W, H) / 760;
         return;
       }
-      focalX = astroWrap.offsetLeft + astroWrap.offsetWidth * 0.5;
-      focalY = astroWrap.offsetTop + astroWrap.offsetHeight * 0.5;
+      if (mosaic) {
+        const grid = mosaic.getBoundingClientRect();
+        const progress = Math.min(1, Math.max(0, window.scrollY / H));
+        const centerX = grid.left + grid.width / 2;
+        const centerY = grid.top + grid.height / 2 + window.scrollY;
+        focalX = centerX + (W / 2 - centerX) * progress;
+        focalY = centerY + (H / 2 - centerY) * progress;
+        astroWrap.style.opacity = 'calc(var(--dial-opacity, 0.92) * ' + (1 - progress * 0.48) + ')';
+        astroWrap.style.left = focalX + 'px';
+        astroWrap.style.top = focalY + 'px';
+      } else {
+        focalX = astroWrap.offsetLeft + astroWrap.offsetWidth / 2;
+        focalY = astroWrap.offsetTop + astroWrap.offsetHeight / 2;
+      }
       focalScale = astroWrap.offsetWidth / 980;
     }
 
@@ -389,7 +402,7 @@
     }
 
     function resize() {
-      const rect = heroEl.getBoundingClientRect();
+      const rect = stage.getBoundingClientRect();
       W = Math.max(1, Math.round(rect.width));
       H = Math.max(1, Math.round(rect.height));
       DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -429,9 +442,9 @@
       ctx.restore();
     }
 
-    function drawTiltedOrbits(t, pxShift, pyShift, backPass) {
-      const cx = focalX + pxShift * 8;
-      const cy = focalY + pyShift * 8;
+    function drawTiltedOrbits(t, backPass) {
+      const cx = focalX;
+      const cy = focalY;
       const tracks = [
         { rx: 410 * focalScale, ry: 138 * focalScale, tilt: -0.40, speed: 0.22, p0: 0.4, hue: 'gold', size: 3.1, tail: 0.65 },
         { rx: 356 * focalScale, ry: 112 * focalScale, tilt: 0.49, speed: -0.29, p0: 2.3, hue: 'cyan', size: 2.5, tail: 0.56 },
@@ -601,18 +614,12 @@
       ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 4.2);
 
       // Gentle 3D tilt & parallax on SVG astrolabe
-      if (astroTilt && finePointer && !reducedMotion) {
-        const tx = (ptr.x * -16).toFixed(2);
-        const ty = (ptr.y * -12).toFixed(2);
-        const rx = (ptr.y * -4.2).toFixed(2);
-        const ry = (ptr.x * 5.2).toFixed(2);
-        astroTilt.style.transform = `translate3d(${tx}px, ${ty}px, 0) perspective(980px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-      }
+
 
       ctx.clearRect(0, 0, W, H);
 
       // 1. Back-half of 3D tilted armillary orbits
-      drawTiltedOrbits(t, ptr.x, ptr.y, true);
+      drawTiltedOrbits(t, true);
 
       // 2. Parallax Starfield (3 depth planes)
       for (let i = 0; i < stars.length; i++) {
@@ -635,7 +642,7 @@
       const conNodes = drawConstellations(t, ptr.x * -1, ptr.y * -1);
 
       // 4. Front-half of 3D tilted armillary orbits
-      drawTiltedOrbits(t, ptr.x, ptr.y, false);
+      drawTiltedOrbits(t, false);
 
       // 5. Rising ritual stardust embers (星尘)
       for (let i = 0; i < dust.length; i++) {
@@ -730,6 +737,10 @@
       resize();
       if (reducedMotion) drawFrame(performance.now());
     }
+    function onScroll() {
+      updateFocalCenter();
+      if (reducedMotion) drawFrame(startTime + 2400);
+    }
     function onVis() {
       if (document.hidden && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       else ensureLoop();
@@ -742,14 +753,20 @@
         if (inView) ensureLoop();
         else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       }, { threshold: 0.01 });
-      io.observe(heroEl);
+      io.observe(stage);
     }
 
     resize();
+    const observer = new ResizeObserver(onResize);
+    observer.observe(stage);
+    observer.observe(heroEl);
+    observer.observe(heroEl.querySelector('.shop-nebula-inner'));
+    if (mosaic) observer.observe(mosaic);
     if (finePointer && !reducedMotion) {
       heroEl.addEventListener('pointermove', onMove, { passive: true });
       heroEl.addEventListener('pointerleave', onLeave, { passive: true });
     }
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVis);
 
@@ -762,9 +779,11 @@
     activeCleanup = function () {
       running = false;
       if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
       if (io) io.disconnect();
       heroEl.removeEventListener('pointermove', onMove);
       heroEl.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis);
     };

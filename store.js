@@ -92,8 +92,16 @@
     return seed;
   }
 
-  function save(data) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  function save(data, reserveSpace = false) {
+    try {
+      const json = JSON.stringify(data);
+      // Reserve space for future orders and cart updates.
+      if (reserveSpace && json.length > 4 * 1024 * 1024) return false;
+      localStorage.setItem(STORAGE_KEY, json);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   let state = load();
@@ -573,6 +581,7 @@
     },
 
     upsertProduct(prod) {
+      const products = state.products.slice();
       const idx = state.products.findIndex((p) => p.id === prod.id);
       if (idx >= 0) {
         const merged = Object.assign({}, state.products[idx], prod);
@@ -583,11 +592,11 @@
           if (merged.locales.en?.description !== undefined) merged.description = merged.locales.en.description;
           if (merged.locales.zh?.description !== undefined) merged.descriptionZh = merged.locales.zh.description;
         }
-        state.products[idx] = merged;
+        products[idx] = merged;
       } else {
         const enTitle = prod.locales?.en?.title || prod.title || 'New Item';
         const zhTitle = prod.locales?.zh?.title || prod.titleZh || enTitle;
-        state.products.unshift(Object.assign({
+        products.unshift(Object.assign({
           id: 'prod_' + Date.now(),
           reserved: 0,
           variants: [{ name: 'Standard', nameZh: '标准版', delta: 0 }],
@@ -599,7 +608,11 @@
           allowedStates: []
         }, prod, { title: enTitle, titleZh: zhTitle }));
       }
-      emit();
+      const next = { ...state, products };
+      if (!save(next, true)) return false;
+      state = next;
+      listeners.forEach(fn => fn(state));
+      return true;
     },
 
     toggleProductStatus(id) {
@@ -627,7 +640,7 @@
       const used = state.cart.filter((c) => c.productId === productId).reduce((s, c) => s + c.qty, 0);
       if (used + qty > avail) return { ok: false, key: 'errLimit', avail };
       if (existing) existing.qty += qty;
-      else state.cart.push({ productId, sku: p.sku, title: productTitle(p, 'en'), titleZh: productTitle(p, 'zh'), variant: vObj.name, variantZh: vObj.nameZh || vObj.name, unitPrice, qty, image: p.image });
+      else state.cart.push({ productId, sku: p.sku, title: productTitle(p, 'en'), titleZh: productTitle(p, 'zh'), variant: vObj.name, variantZh: vObj.nameZh || vObj.name, unitPrice, qty, image: p.image.startsWith('data:') ? './assets/deck.jpg' : p.image });
       emit();
       return { ok: true };
     },
