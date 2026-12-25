@@ -486,7 +486,6 @@
       return {ok:true};
     },
     validatePayment(form) {
-      if(form.paymentMethod==='apple_pay') return {ok:!!form.applePayAuthorized,code:'applePay'};
       const card=String(form.cardNumber||'').replace(/[\s-]/g,''),expiry=String(form.cardExpiry||'').replace(/\s/g,''),cvc=String(form.cardCvc||'').trim();
       if(!/^\d{13,19}$/.test(card)) return {ok:false,field:'cardNumber',code:'cardNumber'};
       let sum=0;for(let i=0;i<card.length;i++){let n=Number(card[card.length-1-i]);if(i%2){n*=2;if(n>9)n-=9;}sum+=n;}
@@ -659,10 +658,10 @@
 
     removeCartItem(index) { state.cart.splice(index, 1); emit(); },
 
-    placeOrder({ email, address, paymentMethod, cardNumber, cardExpiry, cardCvc, applePayAuthorized }) {
+    placeOrder({ email, address, cardNumber, cardExpiry, cardCvc }) {
       if(!/^\S+@\S+\.\S+$/.test(String(email||'').trim())) return {ok:false,code:'EMAIL',field:'email'};
       const addressCheck=this.validateCustomerAddress(address);if(!addressCheck.ok)return addressCheck;
-      const paymentCheck=this.validatePayment({paymentMethod,cardNumber,cardExpiry,cardCvc,applePayAuthorized});if(!paymentCheck.ok)return paymentCheck;
+      const paymentCheck=this.validatePayment({cardNumber,cardExpiry,cardCvc});if(!paymentCheck.ok)return paymentCheck;
       const region = effectiveCartRegion(state.cart, state.settings);
       if (!isStateAllowed(region, address.state)) return { ok: false, code: 'OUT_OF_REGION' };
       if (!state.cart.length) return { ok: false, code: 'EMPTY' };
@@ -694,7 +693,7 @@
         taxAmount: totals.taxAmount,
         total: totals.total,
         paymentRef: 'pi_' + Date.now().toString(36),
-        paymentMethod: paymentMethod || 'card',
+        paymentMethod: 'card',
         paymentStatus: 'paid',
         status: 'paid',
         shipment: null,

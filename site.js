@@ -104,10 +104,11 @@
     trackQuery: { id: '', email: '' },
     trackOrderId: null,
     trackNotFound: false,
-    checkoutForm: { email: '', name: '', line1: '', city: '', state: 'CA', zip: '', paymentMethod: 'card', cardNumber: '', cardExpiry: '', cardCvc: '' },
+    checkoutForm: { email: '', name: '', line1: '', city: '', state: 'CA', zip: '', cardNumber: '', cardExpiry: '', cardCvc: '' },
     checkoutErrors: {},
     search: '',
     inStockOnly: false,
+    catalogPage: 1,
     pdpQty: 1,
     modalReturn: null,
     focusSelector: null,
@@ -382,6 +383,30 @@
     }).join('')}</div>`;
   }
 
+  const CATALOG_PAGE_SIZE = 8;
+
+  function renderCatalogPage(list, state, t) {
+    const pages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
+    ui.catalogPage = Math.min(Math.max(1, ui.catalogPage), pages);
+    const start = (ui.catalogPage - 1) * CATALOG_PAGE_SIZE;
+    const grid = renderCatalogGridHtml(list.slice(start, start + CATALOG_PAGE_SIZE), state, t);
+    if (pages === 1) return grid;
+    const ux = UX();
+    return grid + `<nav class="catalog-pagination" aria-label="${esc(ux.pagination)}">
+      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage - 1}" ${ui.catalogPage === 1 ? 'disabled' : ''}>${esc(ux.previousPage)}</button>
+      <span data-page-status tabindex="-1" aria-live="polite">${esc(ux.pageStatus(ui.catalogPage, pages))}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="catalog-page" data-page="${ui.catalogPage + 1}" ${ui.catalogPage === pages ? 'disabled' : ''}>${esc(ux.nextPage)}</button>
+    </nav>`;
+  }
+
+  function scrollToCatalogGrid() {
+    const grid = document.getElementById('catalog-grid-slot');
+    if (!grid) return;
+    const controlsHeight = document.querySelector('.catalog-controls')?.offsetHeight || 0;
+    const headerHeight = document.getElementById('site-header')?.offsetHeight || 0;
+    window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - controlsHeight - headerHeight - 16, behavior: 'instant' });
+  }
+
   function renderShopLive(state) {
     const { t, active, list } = getFilteredCatalog(state);
     const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
@@ -419,6 +444,7 @@
 
       <div class="container main-content catalog-section" id="catalog-anchor">
         <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
+        <div class="catalog-controls">
         <div class="catalog-discovery">
           <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" value="${esc(ui.search)}" placeholder="${esc(UX().search)}" aria-label="${esc(UX().searchLabel)}" autocomplete="off" /></label>
           <label class="stock-filter"><input id="stock-only" type="checkbox" ${ui.inStockOnly?'checked':''} /><span>${esc(UX().inStockOnly)}</span></label>
@@ -435,8 +461,10 @@
           </div>
         </div>
 
+        </div>
+
         <div id="catalog-grid-slot">
-          ${renderCatalogGridHtml(list, state, t)}
+          ${renderCatalogPage(list, state, t)}
         </div>
 
         ${renderAppBanner()}
@@ -535,10 +563,8 @@
             <h3 style="margin:22px 0 10px;font-size:16px;font-weight:500;">${esc(t.payTitle)}</h3>
             <div class="pay-box"><div class="payment-heading"><span>${esc(t.payMethods)}</span><span>${esc(t.paySecure)}</span></div>
               <p class="demo-payment-label">${esc(ux.demoPayment)}</p>
-              <div class="payment-methods" role="group" aria-label="${esc(t.payTitle)}"><button type="button" class="${f.paymentMethod!=='apple_pay'?'active':''}" data-action="payment-method" data-method="card">${esc(ux.card)}</button><button type="button" class="${f.paymentMethod==='apple_pay'?'active':''}" data-action="payment-method" data-method="apple_pay">${esc(ux.applePay)}</button></div>
-              ${f.paymentMethod==='apple_pay'?`<div class="apple-pay-note"><strong> Pay</strong><p>${esc(ux.applePayUnavailable)}</p></div>`:''}
-              <div class="form-row"><div class="field"><label for="card-number">${esc(lang()==='zh'?'银行卡号':'Card number')}</label><input id="card-number" class="${fc('cardNumber')} mono" name="cardNumber" data-co-field="cardNumber" inputmode="numeric" maxlength="23" value="${esc(f.cardNumber||'')}" placeholder="${esc(lang()==='zh'?'卡号':'Card number')}" autocomplete="cc-number" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div><div class="field"><label for="card-expiry">${esc(lang()==='zh'?'有效期':'Expiration')}</label><input id="card-expiry" class="${fc('cardExpiry')} mono" name="cardExpiry" data-co-field="cardExpiry" inputmode="numeric" maxlength="7" value="${esc(f.cardExpiry||'')}" placeholder="MM / YY" autocomplete="cc-exp" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div></div>
-              <div class="field checkout-cvc"><label for="card-cvc">${esc(ux.cardCvc)}</label><input id="card-cvc" class="${fc('cardCvc')} mono" name="cardCvc" data-co-field="cardCvc" inputmode="numeric" maxlength="4" value="${esc(f.cardCvc||'')}" placeholder="${esc(ux.cardCvcPh)}" autocomplete="cc-csc" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div>
+              <div class="form-row"><div class="field"><label for="card-number">${esc(lang()==='zh'?'银行卡号':'Card number')}</label><input id="card-number" class="${fc('cardNumber')} mono" name="cardNumber" data-co-field="cardNumber" inputmode="numeric" maxlength="23" value="${esc(f.cardNumber||'')}" placeholder="${esc(lang()==='zh'?'卡号':'Card number')}" autocomplete="cc-number" /></div><div class="field"><label for="card-expiry">${esc(lang()==='zh'?'有效期':'Expiration')}</label><input id="card-expiry" class="${fc('cardExpiry')} mono" name="cardExpiry" data-co-field="cardExpiry" inputmode="numeric" maxlength="7" value="${esc(f.cardExpiry||'')}" placeholder="MM / YY" autocomplete="cc-exp" /></div></div>
+              <div class="field checkout-cvc"><label for="card-cvc">${esc(ux.cardCvc)}</label><input id="card-cvc" class="${fc('cardCvc')} mono" name="cardCvc" data-co-field="cardCvc" inputmode="numeric" maxlength="4" value="${esc(f.cardCvc||'')}" placeholder="${esc(ux.cardCvcPh)}" autocomplete="cc-csc" /></div>
               <p class="field-hint">${esc(t.payNote)} ${esc(retTxt)}</p></div>
             ${Object.keys(ui.checkoutErrors||{}).length?`<div class="checkout-errors" role="alert">${[...new Set(Object.values(ui.checkoutErrors))].map((e)=>`<div>${esc(e)}</div>`).join('')}</div>`:''}
             <button class="btn btn-primary btn-block" style="margin-top:18px;padding:13px;" type="submit" ${!isAllowed ? 'disabled' : ''}>
@@ -744,7 +770,7 @@
     const cnt = document.getElementById('cat-count');
     if (cnt) cnt.textContent = t.itemsCount(list.length);
     updateSortDropdown();
-    slot.innerHTML = renderCatalogGridHtml(list, state, t, allowed);
+    slot.innerHTML = renderCatalogPage(list, state, t);
     syncScrollVisuals();
   }
 
@@ -1204,9 +1230,15 @@
     if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
     else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
     else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; updateSortDropdown(); }
-    else if (act === 'pick-sort') { ui.sort = btn.dataset.sort; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
+    else if (act === 'catalog-page') {
+      ui.catalogPage = Number(btn.dataset.page);
+      updateCatalogSlot(window.Store.get());
+      document.querySelector('[data-page-status]')?.focus({ preventScroll: true });
+      scrollToCatalogGrid();
+    }
+    else if (act === 'pick-sort') { ui.sort = btn.dataset.sort; ui.catalogPage = 1; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'scroll-catalog') { document.getElementById('catalog-anchor')?.scrollIntoView({ behavior: 'smooth' }); }
-    else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
+    else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.catalogPage = 1; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'open-cart') { ui.modal = { type: 'cart' }; renderModal(window.Store.get()); }
     else if (act === 'show-photo') {
       const gallery = btn.closest('.pdp-gallery');
@@ -1220,7 +1252,7 @@
       const res=window.Store.addToCart(prod.id,prod.variants?.[0]?.name||'Standard',1);
       toast(res.ok?`${pTitle(prod)} · ${UX().quickAdded}`:T().toasts.errLimit(window.Store.availableOf(prod)),!res.ok);
     }
-    else if(act==='clear-search'){ui.search='';ui.inStockOnly=false;render();}
+    else if(act==='clear-search'){ui.search='';ui.inStockOnly=false;ui.catalogPage=1;render();}
     else if(act==='share-product'){
       const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id),url=new URL(`#shop?item=${encodeURIComponent(btn.dataset.id)}`,location.href).href;
       if(navigator.share)navigator.share({title:pTitle(prod),url}).catch(()=>{});else copyText(url,UX().copied);
@@ -1261,7 +1293,6 @@
     }
     else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
     else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
-    else if(act==='payment-method'){ui.checkoutForm.paymentMethod=btn.dataset.method;render();}
     else if(act==='notify-state'){
       const email=String(document.getElementById('notify-email')?.value||ui.checkoutForm.email).trim();ui.checkoutForm.email=email;
       const r=window.Store.addWaitlist({email,state:btn.dataset.state,source:'out_of_state',note:'Checkout waitlist'});
@@ -1280,7 +1311,7 @@
 
   document.addEventListener('change',(e)=>{
     const el=e.target;
-    if(el.id==='stock-only'){ui.inStockOnly=el.checked;updateCatalogSlot(window.Store.get());return;}
+    if(el.id==='stock-only'){ui.inStockOnly=el.checked;ui.catalogPage=1;updateCatalogSlot(window.Store.get());return;}
     if (el.dataset.coField) {
       ui.checkoutForm[el.dataset.coField] = el.value;
       delete ui.checkoutErrors[el.dataset.coField];
@@ -1289,7 +1320,7 @@
   });
   document.addEventListener('input',(e)=>{
     const el=e.target;
-    if(el.id==='catalog-search'){ui.search=el.value;updateCatalogSlot(window.Store.get());return;}
+    if(el.id==='catalog-search'){ui.search=el.value;ui.catalogPage=1;updateCatalogSlot(window.Store.get());return;}
     if(el.dataset.coField==='cardNumber'){const digits=el.value.replace(/\D/g,'').slice(0,19);el.value=digits.replace(/(.{4})/g,'$1 ').trim();}
     if(el.dataset.coField==='cardExpiry'){const digits=el.value.replace(/\D/g,'').slice(0,4);el.value=digits.length>2?digits.slice(0,2)+' / '+digits.slice(2):digits;}
     if(el.dataset.coField==='cardCvc')el.value=el.value.replace(/\D/g,'').slice(0,4);
@@ -1312,9 +1343,9 @@
       const address = { name: String(fd.get('name') || '').trim(), line1: String(fd.get('line1') || '').trim(), city: String(fd.get('city') || '').trim(), state: String(fd.get('state') || 'CA'), zip: String(fd.get('zip') || '').trim() };
       const email = String(fd.get('email') || '').trim();
       ui.checkoutForm = Object.assign(ui.checkoutForm,{email},address);
-      const res=window.Store.placeOrder({email,address,paymentMethod:ui.checkoutForm.paymentMethod,cardNumber:fd.get('cardNumber'),cardExpiry:fd.get('cardExpiry'),cardCvc:fd.get('cardCvc')});
+      const res=window.Store.placeOrder({email,address,cardNumber:fd.get('cardNumber'),cardExpiry:fd.get('cardExpiry'),cardCvc:fd.get('cardCvc')});
       if(!res.ok){
-        const ux=UX(),map={EMAIL:'errEmail',name:'errName',address:'errAddress',zipFormat:'errZipFormat',zipState:'errZipState',cardNumber:'errCard',cardExpiry:'errExpiry',cardExpired:'errExpired',cardCvc:'errCvc',applePay:'applePayUnavailable'};
+        const ux=UX(),map={EMAIL:'errEmail',name:'errName',address:'errAddress',zipFormat:'errZipFormat',zipState:'errZipState',cardNumber:'errCard',cardExpiry:'errExpiry',cardExpired:'errExpired',cardCvc:'errCvc'};
         ui.checkoutErrors={};const field=res.field||'form',message=ux[map[res.code]]||T().checkout.blockedTitle(address.state);ui.checkoutErrors[field]=message;render();
         requestAnimationFrame(()=>{const target=document.querySelector(`[data-co-field="${field}"]`)||document.querySelector('.checkout-errors');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus?.({preventScroll:true});});toast(message,true);return;
       }
