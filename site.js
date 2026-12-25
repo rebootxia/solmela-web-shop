@@ -8,6 +8,8 @@
   const BAG_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 1 1 6 0"/></svg>`;
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
   const CHEV_SVG = `<svg class="sort-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const GLOBE_SVG = `<svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19z"/></svg>`;
+  const LANG_CHEV_SVG = `<svg class="lang-chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const APPLE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.36 12.76c0-2.1 1.72-3.11 1.8-3.16-0.98-1.43-2.51-1.63-3.05-1.65-1.3-.13-2.54.76-3.2.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.37 1.06 8.45.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.8-1.17 1.14-2.31 1.16-2.37-.03-.01-2.25-.86-2.25-3.45zM14.27 6.59c.59-.71.98-1.7.87-2.69-.84.03-1.86.56-2.46 1.27-.54.62-1.01 1.62-.89 2.58.94.07 1.9-.47 2.48-1.16z"/></svg>`;
 
@@ -107,6 +109,7 @@
     checkoutForm: { email: '', name: '', line1: '', city: '', state: 'CA', zip: '', cardNumber: '', cardExpiry: '', cardCvc: '' },
     checkoutErrors: {},
     search: '',
+    langOpen: false,
     inStockOnly: false,
     catalogPage: 1,
     pdpQty: 1,
@@ -194,9 +197,26 @@
             <button data-action="noop">${esc(t.more)} ▾</button>
           </nav>
           <div class="header-actions">
-            <select class="lang-select" id="lang-select" aria-label="${esc(lang() === 'zh' ? '语言' : 'Language')}">
-              ${window.Store.getEnabledLocales(state.settings).map((loc) => `<option value="${esc(loc.code)}" ${lang() === loc.code ? 'selected' : ''}>${esc(loc.label)}</option>`).join('')}
-            </select>
+            ${(() => {
+              const locales = window.Store.getEnabledLocales(state.settings);
+              const cur = locales.find((loc) => loc.code === lang()) || locales[0];
+              const ariaLab = lang() === 'zh' ? '语言' : 'Language';
+              return `
+                <div class="lang-dd ${ui.langOpen ? 'open' : ''}" id="lang-dropdown">
+                  <button type="button" class="lang-trigger" id="lang-select" data-action="toggle-lang" data-lang-value="${esc(cur.code)}" aria-haspopup="listbox" aria-expanded="${Boolean(ui.langOpen)}" aria-label="${esc(ariaLab)}">
+                    ${GLOBE_SVG}
+                    <span class="lang-label">${esc(cur.label)}</span>
+                    ${LANG_CHEV_SVG}
+                  </button>
+                  <div class="lang-menu" role="listbox" aria-label="${esc(ariaLab)}">
+                    ${locales.map((loc) => {
+                      const active = cur.code === loc.code;
+                      return `<button type="button" class="lang-option ${active ? 'active' : ''}" role="option" data-action="pick-lang" data-lang="${esc(loc.code)}" aria-selected="${active}"><span class="lang-code">${esc(loc.short || loc.code.toUpperCase())}</span><span class="lang-opt-label">${esc(loc.label)}</span>${active ? `<span class="lang-check">${CHECK_SVG}</span>` : ''}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
             <button class="bag-btn" data-action="open-cart" aria-label="${esc(t.bag)}">
               ${BAG_SVG}
               ${cartCount ? `<span class="bag-count">${cartCount}</span>` : ''}
@@ -706,6 +726,14 @@
     dd.innerHTML = renderSortDropdownInner(T().shop);
   }
 
+  function syncLangDropdown() {
+    const dd = document.getElementById('lang-dropdown');
+    if (!dd) return;
+    dd.classList.toggle('open', Boolean(ui.langOpen));
+    const btn = dd.querySelector('.lang-trigger');
+    if (btn) btn.setAttribute('aria-expanded', String(Boolean(ui.langOpen)));
+  }
+
   function updateCatalogSlot(state) {
     const slot = document.getElementById('catalog-grid-slot');
     if (!slot) { render(); return; }
@@ -1148,7 +1176,7 @@
       if(focusable.length){const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
     }
     if(e.key==='Enter'&&e.target.matches('[role="button"][data-action="open-pdp"]')){e.preventDefault();e.target.click();return;}
-    if(e.key==='Escape'&&(ui.sortOpen||ui.moreOpen)){ui.sortOpen=false;ui.moreOpen=false;updateSortDropdown();const m=document.getElementById('nav-more-menu');if(m)m.innerHTML=renderMoreMenu();}
+    if(e.key==='Escape'&&(ui.sortOpen||ui.moreOpen||ui.langOpen)){const wasLang=ui.langOpen;ui.sortOpen=false;ui.moreOpen=false;ui.langOpen=false;updateSortDropdown();syncLangDropdown();const m=document.getElementById('nav-more-menu');if(m)m.innerHTML=renderMoreMenu();if(wasLang)document.getElementById('lang-select')?.focus();}
   });
   document.addEventListener('click',(e)=>{
     if(e.target.closest('[data-stop]'))e.stopPropagation();
@@ -1157,6 +1185,10 @@
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn) {
+      if (ui.langOpen && !e.target.closest('#lang-dropdown')) {
+        ui.langOpen = false;
+        syncLangDropdown();
+      }
       if (ui.sortOpen && !e.target.closest('.sort-dropdown')) {
         ui.sortOpen = false;
         updateSortDropdown();
@@ -1173,8 +1205,10 @@
     if(act==='close-modal'||act==='close-modal-bg'){closeOverlay();return;}
     if(act==='back-to-product'){closeOverlay();return;}
 
-    if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
-    else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; updateSortDropdown(); }
+    if (act === 'toggle-lang') { ui.langOpen = !ui.langOpen; ui.sortOpen = false; ui.moreOpen = false; syncLangDropdown(); updateSortDropdown(); }
+    else if (act === 'pick-lang') { const next = btn.dataset.lang; ui.langOpen = false; syncLangDropdown(); if (next && next !== lang()) window.Store.setLang(next); }
+    else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; ui.langOpen = false; render(); }
+    else if (act === 'toggle-sort') { ui.sortOpen = !ui.sortOpen; ui.moreOpen = false; ui.langOpen = false; syncLangDropdown(); updateSortDropdown(); }
     else if (act === 'catalog-page') {
       ui.catalogPage = Number(btn.dataset.page);
       updateCatalogSlot(window.Store.get());
@@ -1251,7 +1285,6 @@
 
   document.addEventListener('change',(e)=>{
     const el=e.target;
-    if(el.id==='lang-select'){window.Store.setLang(el.value);return;}
     if(el.id==='stock-only'){ui.inStockOnly=el.checked;ui.catalogPage=1;updateCatalogSlot(window.Store.get());return;}
     if (el.dataset.coField) {
       ui.checkoutForm[el.dataset.coField] = el.value;

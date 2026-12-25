@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=39" />
+  <link rel="stylesheet" href="./styles.css?v=40" />
   <style>
     .portal-wrap {
       min-height: 100vh;
@@ -23,6 +23,8 @@
         var(--bg);
     }
     .portal-top {
+      position: relative;
+      z-index: 20;
       width: min(860px, 100%);
       display: flex;
       align-items: center;
@@ -134,10 +136,25 @@
       <div class="brand-s">
         <span class="brand-s-word">Solmela</span>
       </div>
-      <select class="lang-select" id="lang-select" aria-label="Language">
-        <option value="zh">简体中文</option>
-        <option value="en">English</option>
-      </select>
+      <div class="lang-dd" id="lang-dd">
+        <button type="button" class="lang-trigger" id="lang-select" data-lang-value="zh" aria-haspopup="listbox" aria-expanded="false" aria-label="语言">
+          <svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19z"/></svg>
+          <span class="lang-label" id="lang-label">简体中文</span>
+          <svg class="lang-chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="lang-menu" role="listbox" aria-label="语言">
+          <button type="button" class="lang-option active" role="option" data-lang="zh" aria-selected="true">
+            <span class="lang-code">中文</span>
+            <span class="lang-opt-label">简体中文</span>
+            <svg class="lang-check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="lang-option" role="option" data-lang="en" aria-selected="false">
+            <span class="lang-code">EN</span>
+            <span class="lang-opt-label">English</span>
+            <svg class="lang-check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <header class="portal-hero">
@@ -201,9 +218,15 @@
       function apply(lang) {
         const c = COPY[lang] || COPY.zh;
         document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
-        const langSelect = document.getElementById('lang-select');
-        langSelect.value = lang;
-        langSelect.setAttribute('aria-label', lang === 'zh' ? '语言' : 'Language');
+        const trigger = document.getElementById('lang-select');
+        trigger.dataset.langValue = lang;
+        trigger.setAttribute('aria-label', lang === 'zh' ? '语言' : 'Language');
+        document.getElementById('lang-label').textContent = lang === 'zh' ? '简体中文' : 'English';
+        document.querySelectorAll('#lang-dd .lang-option').forEach((opt) => {
+          const active = opt.dataset.lang === lang;
+          opt.classList.toggle('active', active);
+          opt.setAttribute('aria-selected', String(active));
+        });
         document.getElementById('portal-title').textContent = c.title;
         document.getElementById('portal-sub').textContent = c.sub;
         document.getElementById('c1-title').textContent = c.c1Title;
@@ -216,6 +239,13 @@
         try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
       }
 
+      const dd = document.getElementById('lang-dd');
+      const trigger = document.getElementById('lang-select');
+      function setOpen(open) {
+        dd.classList.toggle('open', open);
+        trigger.setAttribute('aria-expanded', String(open));
+      }
+
       let init = 'zh';
       try {
         const saved = localStorage.getItem(LANG_KEY);
@@ -223,7 +253,26 @@
       } catch (e) {}
       apply(init);
 
-      document.getElementById('lang-select').addEventListener('change', (e) => apply(e.target.value));
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!dd.classList.contains('open'));
+      });
+      dd.querySelectorAll('.lang-option').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          apply(opt.dataset.lang);
+          setOpen(false);
+          trigger.focus();
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (dd.classList.contains('open') && !e.target.closest('#lang-dd')) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dd.classList.contains('open')) {
+          setOpen(false);
+          trigger.focus();
+        }
+      });
     })();
   </script>
 </body>

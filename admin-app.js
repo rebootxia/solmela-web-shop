@@ -2,8 +2,11 @@
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+  const GLOBE_SVG = `<svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19z"/></svg>`;
+  const LANG_CHEV_SVG = `<svg class="lang-chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  const ui = { tab: 'overview', orderFilter: 'all', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null };
+  const ui = { tab: 'overview', orderFilter: 'all', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null, langOpen: false };
   const root = document.getElementById('admin-app');
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
@@ -43,10 +46,29 @@
             </span>
           </div>
           <div class="admin-topbar-right">
-            <select class="lang-select" id="admin-lang-select" aria-label="${esc(L('Admin Language', '后台语言'))}">
-              <option value="en" ${lang() === 'en' ? 'selected' : ''}>English</option>
-              <option value="zh" ${lang() === 'zh' ? 'selected' : ''}>简体中文</option>
-            </select>
+            ${(() => {
+              const adminOpts = [
+                { code: 'en', short: 'EN', label: 'English' },
+                { code: 'zh', short: '中文', label: '简体中文' }
+              ];
+              const cur = adminOpts.find((o) => o.code === lang()) || adminOpts[0];
+              const ariaLab = L('Admin Language', '后台语言');
+              return `
+                <div class="lang-dd ${ui.langOpen ? 'open' : ''}" id="admin-lang-dropdown">
+                  <button type="button" class="lang-trigger" id="admin-lang-select" data-action="toggle-admin-lang" data-lang-value="${esc(cur.code)}" aria-haspopup="listbox" aria-expanded="${Boolean(ui.langOpen)}" aria-label="${esc(ariaLab)}">
+                    ${GLOBE_SVG}
+                    <span class="lang-label">${esc(cur.label)}</span>
+                    ${LANG_CHEV_SVG}
+                  </button>
+                  <div class="lang-menu" role="listbox" aria-label="${esc(ariaLab)}">
+                    ${adminOpts.map((opt) => {
+                      const active = opt.code === cur.code;
+                      return `<button type="button" class="lang-option ${active ? 'active' : ''}" role="option" data-action="pick-admin-lang" data-lang="${esc(opt.code)}" aria-selected="${active}"><span class="lang-code">${esc(opt.short)}</span><span class="lang-opt-label">${esc(opt.label)}</span>${active ? `<span class="lang-check">${CHECK_SVG}</span>` : ''}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
             <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(a.openSite)}</a>
           </div>
         </div>
@@ -897,10 +919,43 @@
     renderModal(state);
   }
 
+  function syncAdminLangDropdown() {
+    const dd = document.getElementById('admin-lang-dropdown');
+    if (!dd) return;
+    dd.classList.toggle('open', Boolean(ui.langOpen));
+    const btn = dd.querySelector('.lang-trigger');
+    if (btn) btn.setAttribute('aria-expanded', String(Boolean(ui.langOpen)));
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.langOpen) {
+      ui.langOpen = false;
+      syncAdminLangDropdown();
+      document.getElementById('admin-lang-select')?.focus();
+    }
+  });
+
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
-    if (!btn) return;
+    if (!btn) {
+      if (ui.langOpen && !e.target.closest('#admin-lang-dropdown')) {
+        ui.langOpen = false;
+        syncAdminLangDropdown();
+      }
+      return;
+    }
     const act = btn.dataset.action;
+    if (act === 'toggle-admin-lang') { ui.langOpen = !ui.langOpen; syncAdminLangDropdown(); return; }
+    if (act === 'pick-admin-lang') {
+      const next = btn.dataset.lang;
+      ui.langOpen = false;
+      syncAdminLangDropdown();
+      if (next && next !== lang()) {
+        window.Store.setAdminLang(next);
+        toast(next === 'zh' ? '后台已切换为中文' : 'Admin switched to English');
+      }
+      return;
+    }
     if (act === 'remove-photo' || act === 'cover-photo') {
       const d = ui.prodDraft;
       const [photo] = d.images.splice(Number(btn.dataset.index), 1);
@@ -1028,7 +1083,6 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.id === 'admin-lang-select') { window.Store.setAdminLang(el.value); toast(el.value === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); return; }
     if (el.id === 'product-files') return addPhotos(ui.prodDraft, Array.from(el.files));
     if (el.dataset.actionChange === 'add-locale' && el.value) {
       const code = el.value;
