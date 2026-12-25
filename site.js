@@ -331,13 +331,6 @@
           <span class="pill pill-gold">${STAR_SVG} ${esc(t.soonBadge(badgeRegion))}</span>
           <h1>${esc(t.soonTitle)}</h1>
           <p>${esc(t.soonDesc)}</p>
-          <form class="waitlist-form" data-form="waitlist-main">
-            <input class="input" type="email" name="email" placeholder="${esc(t.emailPh)}" required />
-            <select class="select" name="state" aria-label="${esc(lang() === 'zh' ? '州 / 地区' : 'State')}">
-              ${window.SOLMELA_STATES.map(([code, name]) => `<option value="${code}" ${code === 'CA' ? 'selected' : ''}>${code} — ${name}</option>`).join('')}
-            </select>
-            <button class="btn btn-primary" type="submit">${esc(t.notifyBtn)}</button>
-          </form>
           <div style="margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;text-align:left;">
             <div>
               <div style="font-size:14px;font-weight:500;color:#fff;">${esc(t.soonAppBanner)}</div>
@@ -378,7 +371,7 @@
       return `<article class="product-card ${oos?'is-soldout':''}" data-tilt="5.5" data-product-id="${p.id}">
         <button type="button" class="product-img-wrap product-open" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />${tagHtml?`<span class="product-tags">${tagHtml}</span>`:''}</button>
         <div class="product-body"><button type="button" class="product-open product-title-button" data-action="open-pdp" data-id="${p.id}"><span class="product-cat">${esc(catLabel(p.category))}</span><span class="product-title">${esc(pTitle(p))}</span></button><span class="product-lead">${esc(sm.leadTime)}</span>
-          <div class="product-foot"><span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span><button type="button" class="btn btn-sm ${oos?'btn-ghost':'btn-cyan'}" data-action="${oos||multi?'open-pdp':'quick-add'}" data-id="${p.id}">${oos?esc(t.notifyShort):multi?esc(UX().selectVariant):esc(t.addToBag)}</button></div>
+          <div class="product-foot"><span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span><button type="button" class="btn btn-sm ${oos?'btn-ghost':'btn-cyan'}" data-action="${oos||multi?'open-pdp':'quick-add'}" data-id="${p.id}">${oos?esc(t.outOfStock):multi?esc(UX().selectVariant):esc(t.addToBag)}</button></div>
         </div></article>`;
     }).join('')}</div>`;
   }
@@ -410,9 +403,6 @@
   function renderShopLive(state) {
     const { t, active, list } = getFilteredCatalog(state);
     const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
-    const rMode = state.settings.shippingRegionMode === 'all' ? 'all' : 'selected';
-    const rStates = state.settings.allowedStates || ['CA'];
-    const defaultWaitState = (window.SOLMELA_STATES.find(([c]) => rMode === 'all' || !rStates.includes(c)) || ['NY'])[0];
 
     return `
       <div class="shop-announce">
@@ -468,21 +458,6 @@
         </div>
 
         ${renderAppBanner()}
-
-        <div class="card card-pad" style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
-          <div>
-            <span class="pill pill-gold" style="margin-bottom:8px;">${esc(t.expandTag(rMode, rStates))}</span>
-            <h3 style="margin:0 0 4px;font-size:17px;font-weight:500;">${esc(t.expandTitle(rMode))}</h3>
-            <p style="margin:0;font-size:13px;color:var(--text-muted);">${esc(t.expandDesc(rMode))}</p>
-          </div>
-          <form style="display:flex;gap:8px;flex-wrap:wrap;" data-form="waitlist-footer">
-            <input class="input" style="width:210px;" type="email" name="email" placeholder="${esc(t.emailPh)}" required />
-            <select class="select" style="width:94px;" name="state">
-              ${window.SOLMELA_STATES.map(([code]) => `<option value="${code}" ${code === defaultWaitState ? 'selected' : ''}>${code}</option>`).join('')}
-            </select>
-            <button class="btn btn-primary btn-sm" type="submit">${esc(t.expandBtn)}</button>
-          </form>
-        </div>
       </div>
     `;
   }
@@ -557,7 +532,6 @@
 
             ${!isAllowed?`<div class="callout callout-coral checkout-region-warning"><strong>${esc(ux.unavailableItems)}</strong><p>${esc(unavailableItems.length?ux.unavailableNamed(unavailableNames,stateStr(f.state)):t.blockedBody(regionText,region.restrictedBySku))}</p>
               ${unavailableItems.length?`<button type="button" class="btn btn-primary btn-sm" data-action="remove-restricted">${esc(ux.removeUnavailable)}</button>`:''}
-              <div class="inline-notify"><label for="notify-email">${esc(ux.notifyEmail)}</label><div><input id="notify-email" class="input" type="email" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" /><button type="button" class="btn btn-ghost btn-sm" data-action="notify-state" data-state="${esc(f.state)}">${esc(t.notifyState(f.state))}</button></div><small>${esc(ux.notifyEmailHint)}</small></div>
             </div>`:`<div class="callout callout-cyan">${esc(t.eligible(f.state,eta,carriers))}</div>`}
 
             <h3 style="margin:22px 0 10px;font-size:16px;font-weight:500;">${esc(t.payTitle)}</h3>
@@ -1046,10 +1020,7 @@
                     <span style="color:var(--text-dim);">${esc(p.weightOz)} oz · ${esc(p.dimensions)}</span>
                   </div>
                   ${oos ? `
-                    <form class="card" style="padding:14px;background:rgba(16,17,21,0.55);margin-bottom:14px;" data-form="restock-notify" data-prod="${esc(p.title)}">
-                      <div style="font-size:13px;font-weight:500;margin-bottom:8px;">${esc(T().shop.oosTitle)}</div>
-                      <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.restockBtn)}</button></div>
-                    </form>` : `
+                    <button class="btn btn-ghost btn-block" style="padding:13px;margin-bottom:14px;" disabled>${esc(T().shop.outOfStock)}</button>` : `
                     <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(pdpTotal)}</button>`}
                    <button class="pdp-share" data-action="share-product" data-id="${p.id}">${esc(UX().share)} ↗</button>
                   <div class="pdp-spec-table">
@@ -1293,11 +1264,6 @@
     }
     else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
     else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
-    else if(act==='notify-state'){
-      const email=String(document.getElementById('notify-email')?.value||ui.checkoutForm.email).trim();ui.checkoutForm.email=email;
-      const r=window.Store.addWaitlist({email,state:btn.dataset.state,source:'out_of_state',note:'Checkout waitlist'});
-      toast(r.ok?UX().notifySuccess(btn.dataset.state):UX().errEmail,!r.ok);if(!r.ok)document.getElementById('notify-email')?.focus();
-    }
     else if(act==='open-compliance'){ui.moreOpen=false;ui.modalReturn=ui.modal?.type==='pdp'?{type:'pdp',id:ui.modal.id}:null;ui.modal={type:'compliance',doc:btn.dataset.doc};renderModal(window.Store.get());}
     else if(act==='track-specific'){ui.trackQuery={id:btn.dataset.id,email:btn.dataset.email};ui.trackOrderId=btn.dataset.id;ui.trackNotFound=false;window.Store.rememberOrder({id:btn.dataset.id,email:btn.dataset.email});go('track');}
     else if(act==='customer-cancel'){ui.modal={type:'confirm_cancel',orderId:btn.dataset.id};renderModal(window.Store.get());}
@@ -1332,14 +1298,7 @@
     const form = e.target;
     const type = form.dataset.form;
     const fd = new FormData(form);
-    if (type === 'waitlist-main' || type === 'waitlist-footer') {
-      const r = window.Store.addWaitlist({ email: fd.get('email'), state: fd.get('state'), source: type === 'waitlist-main' ? 'coming_soon' : 'out_of_state', note: type === 'waitlist-main' ? 'Opening alert' : 'Expansion alert' });
-      if (r.ok) { form.reset(); toast(T().toasts.waitlistOk); } else toast(T().toasts.invalidEmail, true);
-    } else if (type === 'restock-notify') {
-      const stFallback = ui.checkoutForm.state || firstAllowedState(window.Store.effectiveCartRegion([], window.Store.get().settings));
-      const r = window.Store.addWaitlist({ email: fd.get('email'), state: stFallback, source: 'restock', note: form.dataset.prod });
-      if (r.ok) { form.reset(); toast(T().toasts.restockOk); } else toast(T().toasts.invalidEmail, true);
-    } else if (type === 'checkout') {
+    if (type === 'checkout') {
       const address = { name: String(fd.get('name') || '').trim(), line1: String(fd.get('line1') || '').trim(), city: String(fd.get('city') || '').trim(), state: String(fd.get('state') || 'CA'), zip: String(fd.get('zip') || '').trim() };
       const email = String(fd.get('email') || '').trim();
       ui.checkoutForm = Object.assign(ui.checkoutForm,{email},address);

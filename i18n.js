@@ -55,10 +55,8 @@ window.I18N = {
       policyLink: 'Shipping policy',
       soonBadge: (regionBadge) => regionBadge ? `Opening Soon · ${regionBadge}` : 'Opening Soon · U.S. Shipping',
       soonTitle: 'Our shop is preparing to open.',
-      soonDesc: 'We are crafting small-batch star decks, journals, and tactile objects inspired by the Solmela universe. Leave your email to receive early access—and tell us your state for upcoming launches.',
+      soonDesc: 'We are crafting small-batch star decks, journals, and tactile objects inspired by the Solmela universe. Stay tuned for our opening.',
       emailPh: 'name@email.com',
-      notifyBtn: 'Notify Me',
-      expandBtn: 'Notify Me',
       soonAppBanner: 'Looking for Stardust or Solmela Premium ($14.99/mo)?',
       soonAppSub: 'Digital items and memberships are available exclusively inside the Solmela iOS App.',
       soonAppBtn: 'Download iOS App',
@@ -73,19 +71,8 @@ window.I18N = {
       itemsCount: (n) => `${n} items`,
       sortFeatured: 'Featured', sortLow: 'Price: Low to High', sortHigh: 'Price: High to Low',
       outOfStock: 'Out of Stock', lowStock: (n) => `Only ${n} left`,
-      addToBag: 'Add to Bag', notifyShort: 'Notify Me',
+      addToBag: 'Add to Bag',
       emptyCat: 'New items are being prepared for this collection.',
-      oosTitle: 'Out of stock — Get a restock email',
-      restockBtn: 'Notify Me When In Stock',
-      expandTag: (mode, states) => mode === 'all'
-        ? 'International & Updates'
-        : states.length === 1 ? `Outside ${states[0]}?`
-        : states.length <= 3 ? `Outside ${states.join(', ')}?`
-        : 'Outside our current states?',
-      expandTitle: (mode) => mode === 'all' ? 'Get new drop & international alerts.' : 'Tell us where to ship next.',
-      expandDesc: (mode) => mode === 'all'
-        ? 'Leave your email for limited physical releases and future international shipping updates.'
-        : 'Join the expansion list and we’ll let you know as soon as shipping opens in your state.',
       appCardEyebrow: 'APP EXCLUSIVE',
       appCardTitle: 'Stardust & Solmela Premium ($14.99/mo)',
       appCardDesc: 'This web shop offers physical merchandise only. To top up Stardust, unlock tomorrow’s reading, ask Ora unlimited questions, or subscribe to Premium, open the Solmela iOS App.',
@@ -125,9 +112,8 @@ window.I18N = {
       email: 'Email', name: 'Full Name', line1: 'Street Address', city: 'City', state: 'State', zip: 'ZIP Code',
       blockedTitle: (st) => `Shipping isn’t available for ${st} yet.`,
       blockedBody: (regionText, bySku) => bySku
-        ? `One or more items in your bag only ship to ${regionText}. Remove them or leave your email for expansion updates.`
-        : `Orders currently ship to ${regionText}. Leave your email to hear when we expand to your state.`,
-      notifyState: (st) => `Notify me when ${st} opens`,
+        ? `One or more items in your bag only ship to ${regionText}. Remove them to continue.`
+        : `Orders currently ship to ${regionText} addresses only.`,
       switchAllowed: (st) => `Use ${st} address`,
       eligible: (st, eta, carriers) => `${st} address eligible · Est. ${eta} via ${carriers}.`,
       payTitle: 'Payment',
@@ -186,7 +172,6 @@ window.I18N = {
       unavailableItems: 'Unavailable for this address', unavailableNamed: (names,state) => `${names} cannot be shipped to ${state}. Remove unavailable items to continue.`, removeUnavailable: 'Remove unavailable items', removeItem: 'Remove', removedUnavailable: 'Unavailable items removed. Totals have been updated.',
       demoPayment: 'Preview payment form · No real charge is made.', cardCvc: 'CVC', cardCvcPh: '123', payError: 'Please review the highlighted payment details.',
       errZipFormat: 'Enter a valid 5-digit US ZIP code.', errZipState: 'This ZIP code does not match the selected state.', errCard: 'Enter a valid card number.', errExpiry: 'Use a valid expiry date in MM / YY format.', errExpired: 'This card has expired.', errCvc: 'Enter the 3 or 4-digit security code.', errEmail: 'Enter a valid email address.', errName: 'Enter the recipient name.', errAddress: 'Enter a complete street address and city.',
-      notifyEmail: 'Email for the opening notice', notifyEmailHint: 'Enter your email here; no need to scroll back to checkout.', notifySuccess: (state) => `You are on the ${state} opening notice list.`,
       shippingTo: 'Shipping to', deliveredItems: 'Order summary', cancelTitle: 'Cancel this order?', cancelBody: 'This releases the reserved items and records a full refund. This action cannot be undone.', confirmCancel: 'Yes, cancel order', keepOrder: 'Keep order', returnTitle: 'Request a return', returnReason: 'Reason', reasonDamaged: 'Arrived damaged', reasonWrong: 'Wrong item received', reasonNotDescribed: 'Not as described', reasonOther: 'Other', returnDetail: 'Details (optional)', returnDetailPh: 'Tell us what happened so support can help.', submitReturn: 'Submit return request', returnNext: 'Support will review your request and email return instructions within 1–2 business days. Please keep the item and packaging; do not mail it back before receiving instructions.', finalSaleApplied: 'This order is not eligible for return under the current final-sale policy.', policyLink: 'View policy', requestFailed: 'This request cannot be completed for the current order status.', cancelDone: 'Order cancelled and inventory released.', returnDone: 'Return request submitted. Next steps are shown below.'
     },
     compliance: {
@@ -208,9 +193,6 @@ window.I18N = {
     },
     toasts: {
       added: 'Added to Bag',
-      waitlistOk: 'You’re on the list.',
-      restockOk: 'Restock alert saved.',
-      stateSaved: (st) => `We’ll notify you when ${st} opens.`,
       orderPlaced: (id) => `Order ${id} confirmed.`,
       cancelled: 'Order cancelled and refunded.',
       returnReq: 'Return request submitted.',
@@ -223,7 +205,7 @@ window.I18N = {
       brand: 'Solmela Commerce',
       sub: 'Operations Console',
       openSite: 'Open Customer Site ↗',
-      nav: { overview: 'Overview', products: 'Products', orders: 'Orders', shipping: 'Shipping & Rules', waitlist: 'Waitlist', settings: 'Store Mode & Emails' },
+      nav: { overview: 'Overview', products: 'Products', orders: 'Orders', shipping: 'Shipping & Rules', settings: 'Store Mode & Emails' },
       modeLabel: 'Shop Status',
       modeSoon: 'Waiting to Open',
       modeLive: 'Open (Live)',
@@ -232,9 +214,7 @@ window.I18N = {
       kpiSales: 'Net Sales (USD)',
       kpiFulfill: 'To Fulfill',
       kpiSkus: 'Active SKUs',
-      kpiWaitlist: 'Waitlist Leads',
       recentOrders: 'Recent Orders',
-      demandByState: 'Expansion Demand by State',
       viewAll: 'View all',
       prodTitle: 'Products & Listings',
       colProd: 'Product / SKU', colCat: 'Category', colPrice: 'Price', colWeight: 'Weight', colStock: 'Available', colStatus: 'Status', colAct: 'Actions',
@@ -255,12 +235,10 @@ window.I18N = {
       taxShip: 'Tax Shipping Fee', taxShipSub: 'Enable if flat rate exceeds actual postage cost',
       prop65: 'Safety & Material Notice', prop65Sub: 'Show a subtle collapsible note on flagged product detail pages',
       finalSale: 'All Sales Final Policy', finalSaleSub: 'Display no-return notice clearly before checkout',
-      wlTitle: 'Waitlist & State Demand',
-      exportCsv: 'Export CSV',
       setTitle: 'Store Mode & Email Templates',
       resetBtn: 'Reset Initial Data',
       modeCardTitle: 'Customer Shop Availability',
-      modeCardSub: 'When set to Waiting to Open, visitors entering Shop from the main site see the opening waitlist.',
+      modeCardSub: 'When set to Waiting to Open, visitors entering Shop from the main site see the opening announcement page.',
       statuses: {
         paid: 'Paid', ready_to_ship: 'Ready to Ship', label_error: 'Label Error',
         shipped: 'Shipped', delivered: 'Delivered', delivery_issue: 'Issue',
@@ -323,10 +301,8 @@ window.I18N = {
       policyLink: '配送说明',
       soonBadge: (regionBadge) => regionBadge ? `即将开业 · ${regionBadge}` : '即将开业 · 全美配送',
       soonTitle: '实物商城即将开启。',
-      soonDesc: '我们正在打磨源自 Solmela 宇宙的小批量星曜卡组、手账与日常器物。留下邮箱获取抢先开售通知，也欢迎告知你所在的州，帮助我们规划后续开放地区。',
+      soonDesc: '我们正在打磨源自 Solmela 宇宙的小批量星曜卡组、手账与日常器物，敬请期待开业。',
       emailPh: 'name@email.com',
-      notifyBtn: '开业提醒我',
-      expandBtn: '通知我',
       soonAppBanner: '想购买星尘或 Solmela 高级会员（$14.99/月）？',
       soonAppSub: '数字星尘与会员订阅仅在 Solmela iOS App 内提供。',
       soonAppBtn: '前往下载 iOS App',
@@ -341,19 +317,8 @@ window.I18N = {
       itemsCount: (n) => `共 ${n} 件`,
       sortFeatured: '默认推荐', sortLow: '价格从低到高', sortHigh: '价格从高到低',
       outOfStock: '暂时缺货', lowStock: (n) => `仅剩 ${n} 件`,
-      addToBag: '加入购物袋', notifyShort: '到货提醒',
+      addToBag: '加入购物袋',
       emptyCat: '该分类商品正在筹备上架中。',
-      oosTitle: '暂时缺货 — 登记到货提醒',
-      restockBtn: '有库存通知我',
-      expandTag: (mode, states) => mode === 'all'
-        ? '国际配送与新品'
-        : states.length === 1 ? `不在 ${states[0]}？`
-        : states.length <= 3 ? `不在 ${states.join('、')}？`
-        : '不在当前已开放地区？',
-      expandTitle: (mode) => mode === 'all' ? '获取新品发售与国际配送通知。' : '告诉我们下一个想开放的州。',
-      expandDesc: (mode) => mode === 'all'
-        ? '留下邮箱，第一时间获取限定周边上新与后续国际配送动态。'
-        : '登记所在州与邮箱，当地配送开放后我们将第一时间通知你。',
       appCardEyebrow: 'APP 专享',
       appCardTitle: '星尘充值与 Solmela 高级会员（$14.99/月）',
       appCardDesc: '本网页商城仅售实物周边。如需购买星尘、解锁明日解读、无限次向 Ora 提问或订阅高级会员，请打开 Solmela iOS App。',
@@ -393,9 +358,8 @@ window.I18N = {
       email: '电子邮箱', name: '收件人姓名', line1: '街道地址', city: '城市', state: '州 / 地区', zip: '邮编',
       blockedTitle: (st) => `暂不支持配送至 ${st}。`,
       blockedBody: (regionText, bySku) => bySku
-        ? `购物袋中存在仅限 ${regionText} 配送的商品。请移除相关商品，或登记邮箱等待地区开放。`
-        : `目前仅开放 ${regionText} 地址下单。留下邮箱，当地开放后我们会第一时间通知你。`,
-      notifyState: (st) => `${st} 开放时通知我`,
+        ? `购物袋中存在仅限 ${regionText} 配送的商品，请移除后再继续结算。`
+        : `目前仅开放 ${regionText} 地址下单。`,
       switchAllowed: (st) => `改填 ${st} 地址`,
       eligible: (st, eta, carriers) => `${st} 地址可配送 · 预计通过 ${carriers} 在 ${eta} 内送达。`,
       payTitle: '支付方式',
@@ -454,7 +418,6 @@ window.I18N = {
       unavailableItems: '部分商品无法寄到该地址', unavailableNamed: (names,state) => `${names} 暂不可配送至 ${state}。移除后可继续结算其余商品。`, removeUnavailable: '移除不可配送商品', removeItem: '移除', removedUnavailable: '已移除不可配送商品，订单金额已更新。',
       demoPayment: '演示支付表单 · 不会发生真实扣款。', cardCvc: '安全码', cardCvcPh: '123', payError: '请检查标出的支付信息。',
       errZipFormat: '请输入有效的 5 位美国邮编。', errZipState: '邮编与所选州不匹配，请核对。', errCard: '请输入有效的银行卡号。', errExpiry: '请按 MM / YY 输入有效有效期。', errExpired: '该银行卡已过期。', errCvc: '请输入 3 或 4 位安全码。', errEmail: '请输入有效的邮箱地址。', errName: '请输入收件人姓名。', errAddress: '请填写完整街道地址与城市。',
-      notifyEmail: '接收开放通知的邮箱', notifyEmailHint: '可在这里直接填写邮箱，无需返回上方结账表单。', notifySuccess: (state) => `已登记 ${state} 开放通知。`,
       shippingTo: '收货地址', deliveredItems: '订单商品', cancelTitle: '确认取消这笔订单？', cancelBody: '取消后将释放预留库存，并记录全额退款；此操作无法撤销。', confirmCancel: '确认取消订单', keepOrder: '保留订单', returnTitle: '申请退货', returnReason: '退货原因', reasonDamaged: '收到时已破损', reasonWrong: '收到错误商品', reasonNotDescribed: '与商品描述不符', reasonOther: '其他原因', returnDetail: '补充说明（选填）', returnDetailPh: '请描述具体情况，便于客服处理。', submitReturn: '提交退货申请', returnNext: '客服将在 1–2 个工作日内审核并通过邮件发送寄回指引。请保留商品与包装，收到指引前请勿自行寄回。', finalSaleApplied: '根据当前最终销售政策，此订单不支持退货。', policyLink: '查看政策', requestFailed: '当前订单状态无法完成此操作。', cancelDone: '订单已取消，库存已释放。', returnDone: '退货申请已提交，后续指引见下方说明。'
     },
     compliance: {
@@ -476,9 +439,6 @@ window.I18N = {
     },
     toasts: {
       added: '已加入购物袋',
-      waitlistOk: '登记成功，开放后会第一时间通知你。',
-      restockOk: '已登记到货提醒。',
-      stateSaved: (st) => `已记录 ${st} 开放通知。`,
       orderPlaced: (id) => `订单 ${id} 已确认。`,
       cancelled: '订单已取消并原路退款。',
       returnReq: '退货申请已提交。',
@@ -491,7 +451,7 @@ window.I18N = {
       brand: 'Solmela 商城后台',
       sub: '内部运营控制台',
       openSite: '打开前台网站 ↗',
-      nav: { overview: '总览看板', products: '商品与上架', orders: '订单与售后', shipping: '物流与配送规则', waitlist: '预约与扩州', settings: '营业开关与邮件' },
+      nav: { overview: '总览看板', products: '商品与上架', orders: '订单与售后', shipping: '物流与配送规则', settings: '营业开关与邮件' },
       modeLabel: '前台商城状态',
       modeSoon: '等待营业',
       modeLive: '正常营业',
@@ -500,9 +460,7 @@ window.I18N = {
       kpiSales: '净成交额（美元）',
       kpiFulfill: '待履约订单',
       kpiSkus: '在架 SKU',
-      kpiWaitlist: '预约与扩州线索',
       recentOrders: '最新订单',
-      demandByState: '各州扩州需求热度',
       viewAll: '查看全部',
       prodTitle: '商品管理与上下架',
       colProd: '商品 / SKU', colCat: '分类', colPrice: '售价', colWeight: '重量', colStock: '可用库存', colStatus: '状态', colAct: '操作',
@@ -523,12 +481,10 @@ window.I18N = {
       taxShip: '运费计入应税额', taxShipSub: '当固定运费高于实际邮费成本时开启',
       prop65: '商品安全与材质说明', prop65Sub: '在已勾选的商品详情页内以折叠栏低调展示',
       finalSale: '售出概不退换政策', finalSaleSub: '开启后在详情页与结账前明确提示不退换',
-      wlTitle: '预约 / 扩州需求 / 到货提醒',
-      exportCsv: '导出 CSV',
       setTitle: '营业开关与邮件模板',
       resetBtn: '重置初始数据',
       modeCardTitle: '前台商城营业开关',
-      modeCardSub: '设为「等待营业」时，用户从主站点击 SHOP 将看到开业预告与预约登记页；设为「正常营业」即开放全部在架商品购买。',
+      modeCardSub: '设为「等待营业」时，用户从主站点击 SHOP 将看到开业预告页；设为「正常营业」即开放全部在架商品购买。',
       statuses: {
         paid: '待配货', ready_to_ship: '待打单', label_error: '地址异常',
         shipped: '已发货', delivered: '已签收', delivery_issue: '物流异常',

@@ -792,21 +792,6 @@
       return { ok: true, order: o };
     },
 
-    addWaitlist({ email, state: stCode, source, note }) {
-      const clean = String(email || '').trim().toLowerCase();
-      if (!clean || !clean.includes('@')) return { ok: false };
-      state.waitlist.unshift({
-        id: 'wl_' + Date.now(),
-        email: clean,
-        state: stCode || 'CA',
-        source: source || 'coming_soon',
-        note: note || '',
-        createdAt: new Date().toISOString()
-      });
-      emit();
-      return { ok: true };
-    },
-
     updateEmailTemplate(id, patch) {
       const tpl = (state.emailTemplates || []).find((t) => t.id === id);
       if (!tpl) return { ok: false };

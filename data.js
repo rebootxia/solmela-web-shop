@@ -746,14 +746,6 @@ window.SOLMELA_SEED = function () {
         ]
       }
     ],
-    waitlist: [
-      { id: 'wl_1', email: 'sara.kim@example.com', state: 'CA', source: 'restock', note: 'Brass Armillary Bookmark', createdAt: isoAgo(12) },
-      { id: 'wl_2', email: 'alex.r@example.com', state: 'NY', source: 'out_of_state', note: 'Checkout waitlist', createdAt: isoAgo(24) },
-      { id: 'wl_3', email: 'jordan.w@example.com', state: 'NY', source: 'coming_soon', note: 'Opening alert', createdAt: isoAgo(38) },
-      { id: 'wl_4', email: 'hannah.t@example.com', state: 'WA', source: 'out_of_state', note: 'Checkout waitlist', createdAt: isoAgo(46) },
-      { id: 'wl_5', email: 'lucas.m@example.com', state: 'TX', source: 'coming_soon', note: 'Opening alert', createdAt: isoAgo(64) },
-      { id: 'wl_6', email: 'priya.n@example.com', state: 'CA', source: 'coming_soon', note: 'Opening alert', createdAt: isoAgo(72) }
-    ],
     emailTemplates: [
       {
         id: 'order_confirmed',
@@ -803,23 +795,6 @@ window.SOLMELA_SEED = function () {
         body: {
           en: 'Hi {{customer_name}},\n\nWe have issued a refund of {{refund_amount}} for order #{{order_no}} (reference: {{refund_ref}}).\n\nDepending on your bank or card issuer, funds typically appear back on your original payment method within 5–10 business days.\n\nWarmly,\nSolmela',
           zh: '{{customer_name}} 你好，\n\n我们已为你的订单 #{{order_no}} 发起 {{refund_amount}} 原路退款（参考号：{{refund_ref}}）。\n\n具体到账时间取决于发卡行或支付机构处理速度，通常需 5–10 个工作日。\n\nSolmela 团队'
-        },
-        updatedAt: null
-      },
-      {
-        id: 'state_expansion',
-        enabled: true,
-        order: 4,
-        name: { en: 'State Expansion Alert', zh: '新开放州通知' },
-        trigger: { en: 'Sent to waitlist users when a new state opens', zh: '将新州加入可配送白名单后发送给预约用户' },
-        vars: ['state', 'free_over', 'shop_url'],
-        subject: {
-          en: 'Solmela Shop now ships to {{state}}',
-          zh: 'Solmela 商城现已开放 {{state}} 配送'
-        },
-        body: {
-          en: 'Hello,\n\nYou asked us to let you know when shipping opened in {{state}} — it is live today.\n\nExplore our decks, journals, and courtyard companions at {{shop_url}}. Orders over {{free_over}} ship free.\n\nYou are receiving this one-time alert because you joined our waitlist. Reply or use the link below to unsubscribe anytime.\n\nSolmela',
-          zh: '你好，\n\n你预约通知的 {{state}} 地区现已正式开放实物配送。\n\n欢迎访问 {{shop_url}} 浏览星曜卡组、手账与萌宠周边，满 {{free_over}} 免运费。\n\n本邮件为一次性预约开放通知，如需退订请点击下方链接。\n\nSolmela 团队'
         },
         updatedAt: null
       }
