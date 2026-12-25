@@ -326,7 +326,8 @@
         ${esc(announceText(state.settings))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
-      <section class="shop-soon-band">
+      <section class="shop-soon-band" id="shop-soon-band">
+        ${window.Celestial ? window.Celestial.renderStage() : ''}
         <div class="soon-card">
           <span class="pill pill-gold">${STAR_SVG} ${esc(t.soonBadge(badgeRegion))}</span>
           <h1>${esc(t.soonTitle)}</h1>
@@ -1126,7 +1127,7 @@
     else body = renderHome();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     if (window.Celestial) {
-      const heroEl = document.getElementById('shop-nebula-hero');
+      const heroEl = document.getElementById('shop-nebula-hero') || document.getElementById('shop-soon-band');
       if (heroEl) window.Celestial.mount(heroEl);
       else window.Celestial.unmount();
     }

@@ -309,6 +309,7 @@
     const canvas = heroEl.querySelector('#celestial-canvas');
     const astroWrap = heroEl.querySelector('#celestial-astrolabe-wrap');
     const mosaic = heroEl.querySelector('.shop-hero-mosaic');
+    const soonCard = heroEl.querySelector('.soon-card');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
 
@@ -345,6 +346,8 @@
         return;
       }
       const stageTop = stage.getBoundingClientRect().top;
+      const announce = document.querySelector('.shop-announce');
+      const barBottom = announce ? announce.getBoundingClientRect().bottom : stageTop;
       if (mosaic) {
         const grid = mosaic.getBoundingClientRect();
         const progress = Math.min(1, Math.max(0, window.scrollY / H));
@@ -355,15 +358,20 @@
         astroWrap.style.opacity = 'calc(var(--dial-opacity, 0.92) * ' + (1 - progress * 0.48) + ')';
         astroWrap.style.left = focalX + 'px';
         astroWrap.style.top = focalY + 'px';
-        // Keep the astrolabe clear of the frosted announcement bar
-        const announce = document.querySelector('.shop-announce');
-        const barBottom = announce ? announce.getBoundingClientRect().bottom : stageTop;
-        const clipTop = Math.max(0, barBottom + 18 - stageTop - (focalY - astroWrap.offsetHeight / 2));
-        astroWrap.style.clipPath = clipTop > 0 ? `inset(${clipTop.toFixed(1)}px 0 0 0)` : 'none';
+      } else if (soonCard) {
+        const card = soonCard.getBoundingClientRect();
+        focalX = card.left + card.width / 2;
+        focalY = card.top + card.height / 2 - stageTop;
+        astroWrap.style.opacity = 'var(--dial-opacity, 0.88)';
+        astroWrap.style.left = focalX + 'px';
+        astroWrap.style.top = focalY + 'px';
       } else {
         focalX = astroWrap.offsetLeft + astroWrap.offsetWidth / 2;
         focalY = astroWrap.offsetTop + astroWrap.offsetHeight / 2;
       }
+      // Keep the astrolabe clear of the frosted announcement bar
+      const clipTop = Math.max(0, barBottom + 18 - stageTop - (focalY - astroWrap.offsetHeight / 2));
+      astroWrap.style.clipPath = clipTop > 0 ? `inset(${clipTop.toFixed(1)}px 0 0 0)` : 'none';
       focalScale = astroWrap.offsetWidth / 980;
     }
 
@@ -766,7 +774,8 @@
     const observer = new ResizeObserver(onResize);
     observer.observe(stage);
     observer.observe(heroEl);
-    observer.observe(heroEl.querySelector('.shop-nebula-inner'));
+    const innerEl = heroEl.querySelector('.shop-nebula-inner') || soonCard;
+    if (innerEl) observer.observe(innerEl);
     if (mosaic) observer.observe(mosaic);
     if (finePointer && !reducedMotion) {
       heroEl.addEventListener('pointermove', onMove, { passive: true });
