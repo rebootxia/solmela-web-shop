@@ -431,8 +431,8 @@
                 <span class="field-hint">${esc(a.lineHint)}</span>
               </div>
               ${handlingWarn ? `<div class="callout callout-coral" style="margin-bottom:10px;">${esc(a.handlingWarn(s.shippingLineLabel))}</div>` : ''}
-              <div class="toggle-row" style="padding:8px 0;">
-                <div><div style="font-size:13px;font-weight:500;">${esc(a.taxShip)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.taxShipSub)}</div></div>
+              <div class="toggle-row">
+                <div><div style="font-size:13px;font-weight:500;">${esc(a.taxShip)}</div><div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">${esc(a.taxShipSub)}</div></div>
                 <button type="button" class="switch ${s.shippingTaxable ? 'on' : ''}" data-action="toggle-set" data-key="shippingTaxable"></button>
               </div>
               <div style="font-size:11.5px;color:var(--text-dim);line-height:1.55;margin-top:6px;">
@@ -441,7 +441,7 @@
             </div>
           </details>
 
-          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+          <div class="form-save-row">
             <button class="btn btn-primary btn-sm" type="submit">${esc(L('Save Rates & Fulfillment', '保存运费与履约参数'))}</button>
           </div>
         </form>
@@ -484,32 +484,32 @@
 
           <div class="field">
             <label>${esc(L('Custom Shipping Addendum', '补充配送说明'))} (${esc(pLoc)})</label>
-            <textarea class="textarea" style="min-height:62px;" data-pol-field="shippingAddendum" placeholder="${esc(L('Optional extra paragraph appended to Shipping Information modal (leave blank to use auto summary only)', '可选：追加在配送说明弹窗第二段；留空则仅展示上方自动生成的标准说明'))}">${esc(curPol.shippingAddendum || '')}</textarea>
+            <textarea class="textarea" style="min-height:84px;" data-pol-field="shippingAddendum" placeholder="${esc(L('Optional extra paragraph appended to Shipping Information modal (leave blank to use auto summary only)', '可选：追加在配送说明弹窗第二段；留空则仅展示上方自动生成的标准说明'))}">${esc(curPol.shippingAddendum || '')}</textarea>
           </div>
 
-          <div class="toggle-row" style="padding:8px 0;">
-            <div><div style="font-size:13px;font-weight:500;">${esc(a.finalSale)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.finalSaleSub)}</div></div>
+          <div class="toggle-row">
+            <div><div style="font-size:13px;font-weight:500;">${esc(a.finalSale)}</div><div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">${esc(a.finalSaleSub)}</div></div>
             <button type="button" class="switch ${s.returnPolicyFinalSale ? 'on' : ''}" data-action="toggle-set" data-key="returnPolicyFinalSale"></button>
           </div>
           ${!s.returnPolicyFinalSale ? `
             <div class="field" style="margin-top:6px;">
               <label>${esc(L('Standard Return Policy', '标准退换货文案'))} (${esc(pLoc)})</label>
-              <textarea class="textarea" style="min-height:58px;" data-pol-field="returnPolicy" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.returnPolicy || '')}</textarea>
+              <textarea class="textarea" style="min-height:86px;" data-pol-field="returnPolicy" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.returnPolicy || '')}</textarea>
             </div>
           ` : ''}
 
-          <div class="toggle-row" style="padding:8px 0;">
-            <div><div style="font-size:13px;font-weight:500;">${esc(a.prop65)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.prop65Sub)}</div></div>
+          <div class="toggle-row">
+            <div><div style="font-size:13px;font-weight:500;">${esc(a.prop65)}</div><div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">${esc(a.prop65Sub)}</div></div>
             <button type="button" class="switch ${s.prop65Enabled ? 'on' : ''}" data-action="toggle-set" data-key="prop65Enabled"></button>
           </div>
           ${s.prop65Enabled ? `
             <div class="field" style="margin-top:6px;margin-bottom:0;">
               <label>${esc(L('Safety & Material Notice Text', '安全与材质折叠说明文案'))} (${esc(pLoc)})</label>
-              <textarea class="textarea" style="min-height:58px;" data-pol-field="safetyNotice" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.safetyNotice || '')}</textarea>
+              <textarea class="textarea" style="min-height:112px;" data-pol-field="safetyNotice" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.safetyNotice || '')}</textarea>
             </div>
           ` : ''}
 
-          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+          <div class="form-save-row">
             <button class="btn btn-primary btn-sm" type="submit">${esc(L('Save Multi-Language Copy', '保存多语言政策文案'))}</button>
           </div>
         </form>
@@ -792,7 +792,7 @@
               </div>
             </div>
             <div class="field"><label>${esc(L('Product Title', '商品名称'))} (${esc(d.editLocale)})${d.editLocale === 'en' ? ' *' : ''}</label><input class="input" data-pd-loc="title" value="${esc(curL.title)}" placeholder="${esc(d.editLocale === 'en' ? 'Required default title' : L('Optional — falls back to English if blank', '可选，留空时回退默认英文'))}" ${d.editLocale === 'en' ? 'required' : ''} /></div>
-            <div class="field"><label>${esc(L('Description', '商品描述'))} (${esc(d.editLocale)})</label><textarea class="textarea" style="min-height:64px;" data-pd-loc="description">${esc(curL.description)}</textarea></div>
+            <div class="field"><label>${esc(L('Description', '商品描述'))} (${esc(d.editLocale)})</label><textarea class="textarea" style="min-height:92px;" data-pd-loc="description">${esc(curL.description)}</textarea></div>
             <div class="field" style="margin-bottom:0;"><label>${esc(L('Special Delivery Note (Optional)', '单品配送补充提示（可选，展示在详情页运费行下）'))} (${esc(d.editLocale)})</label><input class="input" data-pd-loc="shippingNote" value="${esc(curL.shippingNote)}" placeholder="${esc(L('e.g. Fragile double-boxed / Ships Mon–Wed in summer', '如：易碎双层防震包装 / 夏季周一至周三寄出'))}" /></div>
           </div>
 
