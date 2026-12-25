@@ -89,7 +89,6 @@ window.SOLMELA_SEED = function () {
 
   return {
     settings: {
-      storefrontMode: 'coming_soon', // Default opens Waiting-to-Open state; switched to 'live' in admin.html
       enabledLocales: ['en', 'zh'],
       shippingRegionMode: 'selected', // 'selected' | 'all'
       allowedStates: ['CA'],

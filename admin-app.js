@@ -34,15 +34,11 @@
 
   function renderTopbar(state) {
     const a = A();
-    const isLive = state.settings.storefrontMode === 'live';
     return `
       <div class="admin-topbar">
         <div class="admin-topbar-inner">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span class="pill ${isLive ? 'pill-green' : 'pill-gold'}">
-              ${esc(a.modeLabel)}${isZh() ? '：' : ': '}${esc(isLive ? a.modeLive : a.modeSoon)}
-            </span>
-            <span style="font-size:12px;color:var(--text-dim);">
+            <span class="pill pill-cyan">
               ${esc(L('Shipping:', '配送范围：'))} ${esc(window.Store.regionSummaryText(state.settings, lang()))}
             </span>
           </div>
@@ -86,7 +82,6 @@
 
   function renderOverview(state) {
     const a = A();
-    const isLive = state.settings.storefrontMode === 'live';
     const gross = state.orders.filter((o) => !['cancelled', 'refunded'].includes(o.status)).reduce((s, o) => s + o.total, 0);
     const toShip = state.orders.filter((o) => ['paid', 'ready_to_ship', 'label_error'].includes(o.status)).length;
     const activeSkus = state.products.filter((p) => p.status === 'active').length;
@@ -96,10 +91,6 @@
       <div class="admin-head">
         <div><h1>${esc(a.ovTitle)}</h1></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <div class="seg">
-            <button class="${!isLive ? 'active' : ''}" data-action="set-mode" data-mode="coming_soon">${esc(a.modeSoon)}</button>
-            <button class="${isLive ? 'active' : ''}" data-action="set-mode" data-mode="live">${esc(a.modeLive)}</button>
-          </div>
           <button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button>
         </div>
       </div>
@@ -513,20 +504,10 @@
 
   function renderSettings(state) {
     const a = A();
-    const isLive = state.settings.storefrontMode === 'live';
     const curLang = isZh() ? 'zh' : 'en';
     const tpls = state.emailTemplates || [];
     return `
       <div class="admin-head"><div><h1>${esc(a.setTitle)}</h1></div><button class="btn btn-danger btn-sm" data-action="reset-all">${esc(a.resetBtn)}</button></div>
-      <div class="card card-pad" style="margin-bottom:20px;">
-        <div class="toggle-row" style="margin:0;">
-          <div><div style="font-size:15px;font-weight:500;">${esc(a.modeCardTitle)}</div><div style="font-size:12.5px;color:var(--text-muted);">${esc(a.modeCardSub)}</div></div>
-          <div class="seg">
-            <button class="${!isLive ? 'active' : ''}" data-action="set-mode" data-mode="coming_soon">${esc(a.modeSoon)}</button>
-            <button class="${isLive ? 'active' : ''}" data-action="set-mode" data-mode="live">${esc(a.modeLive)}</button>
-          </div>
-        </div>
-      </div>
       <div class="grid-2">
         ${tpls.map((t, i) => `
           <div class="card card-pad email-tpl-card">
@@ -930,7 +911,6 @@
     if (act === 'close-bg' && e.target !== btn) return;
     if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; ui.prodDraft = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
-    else if (act === 'set-mode') { window.Store.updateSettings({ storefrontMode: btn.dataset.mode }); toast(btn.dataset.mode === 'live' ? A().modeLive : A().modeSoon); }
     else if (act === 'open-prod-form') {
       const st = window.Store.get();
       const ex = btn.dataset.id ? st.products.find((p) => p.id === btn.dataset.id) : null;

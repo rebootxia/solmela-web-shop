@@ -318,32 +318,6 @@
     `;
   }
 
-  function renderShopSoon(state) {
-    const t = T().shop;
-    const badgeRegion = window.Store.regionBadgeText(state.settings, lang());
-    return `
-      <div class="shop-announce">
-        ${esc(announceText(state.settings))}
-        <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
-      </div>
-      <section class="shop-soon-band" id="shop-soon-band">
-        ${window.Celestial ? window.Celestial.renderStage() : ''}
-        <div class="soon-card">
-          <span class="pill pill-gold">${STAR_SVG} ${esc(t.soonBadge(badgeRegion))}</span>
-          <h1>${esc(t.soonTitle)}</h1>
-          <p>${esc(t.soonDesc)}</p>
-          <div style="margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;text-align:left;">
-            <div>
-              <div style="font-size:14px;font-weight:500;color:#fff;">${esc(t.soonAppBanner)}</div>
-              <div style="font-size:12.5px;color:rgba(255,255,255,0.72);">${esc(t.soonAppSub)}</div>
-            </div>
-            <a href="#app" class="btn btn-cyan btn-sm">${esc(t.soonAppBtn)}</a>
-          </div>
-        </div>
-      </section>
-    `;
-  }
-
   function getFilteredCatalog(state) {
     const t = T().shop;
     const allowed = allowedStr(state.settings);
@@ -1111,7 +1085,7 @@
 
   function calcPageSig(state) {
     const s = state.settings;
-    return `${lang()}|${ui.route}|${s.storefrontMode}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
+    return `${lang()}|${ui.route}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
   }
 
   function render() {
@@ -1120,14 +1094,14 @@
     document.documentElement.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
     let body = '';
     if (ui.route === 'app') body = renderAppPage();
-    else if (ui.route === 'shop') body = state.settings.storefrontMode === 'live' ? renderShopLive(state) : renderShopSoon(state);
+    else if (ui.route === 'shop') body = renderShopLive(state);
     else if (ui.route === 'checkout') body = renderCheckout(state);
     else if (ui.route === 'track') body = renderTrack(state);
     else if (['comic', 'events', 'about'].includes(ui.route)) body = renderSimplePage(ui.route);
     else body = renderHome();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     if (window.Celestial) {
-      const heroEl = document.getElementById('shop-nebula-hero') || document.getElementById('shop-soon-band');
+      const heroEl = document.getElementById('shop-nebula-hero');
       if (heroEl) window.Celestial.mount(heroEl);
       else window.Celestial.unmount();
     }

@@ -309,7 +309,6 @@
     const canvas = heroEl.querySelector('#celestial-canvas');
     const astroWrap = heroEl.querySelector('#celestial-astrolabe-wrap');
     const mosaic = heroEl.querySelector('.shop-hero-mosaic');
-    const soonCard = heroEl.querySelector('.soon-card');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
 
@@ -356,13 +355,6 @@
         focalX = centerX + (W / 2 - centerX) * progress;
         focalY = centerY + (H / 2 - centerY) * progress;
         astroWrap.style.opacity = 'calc(var(--dial-opacity, 0.92) * ' + (1 - progress * 0.48) + ')';
-        astroWrap.style.left = focalX + 'px';
-        astroWrap.style.top = focalY + 'px';
-      } else if (soonCard) {
-        const card = soonCard.getBoundingClientRect();
-        focalX = card.left + card.width / 2;
-        focalY = card.top + card.height / 2 - stageTop;
-        astroWrap.style.opacity = 'var(--dial-opacity, 0.88)';
         astroWrap.style.left = focalX + 'px';
         astroWrap.style.top = focalY + 'px';
       } else {
@@ -774,7 +766,7 @@
     const observer = new ResizeObserver(onResize);
     observer.observe(stage);
     observer.observe(heroEl);
-    const innerEl = heroEl.querySelector('.shop-nebula-inner') || soonCard;
+    const innerEl = heroEl.querySelector('.shop-nebula-inner');
     if (innerEl) observer.observe(innerEl);
     if (mosaic) observer.observe(mosaic);
     if (finePointer && !reducedMotion) {
