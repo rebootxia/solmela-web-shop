@@ -570,10 +570,15 @@
 
     function layout() {
       const w = stage.clientWidth || window.innerWidth;
-      const h = stage.clientHeight || 420;
-      const isNarrow = w < 680;
-      const rx = isNarrow ? Math.min(w * 0.42, 185) : Math.min(w * 0.39, 495);
-      const ry = isNarrow ? 20 : Math.min(h * 0.08, 34);
+      const trackW = track.clientWidth || w;
+      const h = track.clientHeight || stage.clientHeight || 420;
+      const isNarrow = window.innerWidth <= 720 || trackW < 540;
+      const cardW = cards[0]?.offsetWidth || (isNarrow ? 196 : 248);
+      // Keep the outermost orbiting cards clear of the side arrow gutters
+      const maxEdge = isNarrow ? cardW * 0.43 : cardW * 0.42;
+      const maxRx = Math.max(88, trackW / 2 - maxEdge - 8);
+      const rx = isNarrow ? Math.min(trackW * 0.40, 155, maxRx) : Math.min(trackW * 0.41, 460, maxRx);
+      const ry = isNarrow ? 16 : Math.min(h * 0.08, 34);
       const rotRange = isNarrow ? 16 : 22;
 
       let bestIdx = 0;

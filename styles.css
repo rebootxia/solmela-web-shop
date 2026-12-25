@@ -2367,8 +2367,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .orbit-stage {
   position: relative;
-  width: min(1240px, 100%);
+  width: min(1360px, 100%);
   height: clamp(390px, 50vh, 460px);
+  padding: 0 74px;
+  box-sizing: border-box;
   margin: 6px auto 4px;
   display: flex;
   align-items: center;
@@ -2638,13 +2640,20 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 @media (max-width: 720px) {
   .orbit-section { min-height: auto; padding: 34px 12px 42px; }
-  .orbit-stage { height: 356px; }
+  .orbit-stage { height: 382px; padding: 0 0 58px; }
   .orbit-card { width: 196px; border-radius: 15px; }
   .orbit-body { padding: 10px 11px 11px; gap: 8px; }
   .orbit-title { font-size: 13px; }
-  .orbit-arrow { width: 36px; height: 36px; }
-  .orbit-arrow.is-left { left: 2px; }
-  .orbit-arrow.is-right { right: 2px; }
+  .orbit-arrow {
+    top: auto;
+    bottom: 0;
+    transform: none;
+    width: 40px;
+    height: 40px;
+  }
+  .orbit-arrow:active { transform: scale(0.94); }
+  .orbit-arrow.is-left { left: calc(50% - 54px); }
+  .orbit-arrow.is-right { right: calc(50% - 54px); }
   .featured-slot-grid { grid-template-columns: 1fr; }
 }
 
