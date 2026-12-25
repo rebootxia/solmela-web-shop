@@ -104,7 +104,14 @@
     trackQuery: { id: '', email: '' },
     trackOrderId: null,
     trackNotFound: false,
-    checkoutForm: { email: '', name: '', line1: '', city: '', state: 'CA', zip: '' }
+    checkoutForm: { email: '', name: '', line1: '', city: '', state: 'CA', zip: '', paymentMethod: 'card', cardNumber: '', cardExpiry: '', cardCvc: '' },
+    checkoutErrors: {},
+    search: '',
+    inStockOnly: false,
+    pdpQty: 1,
+    modalReturn: null,
+    focusSelector: null,
+    suppressNextStoreRender: false
   };
 
   const appRoot = document.getElementById('app');
@@ -115,6 +122,7 @@
   const uiLang = () => window.Store.baseLang(lang());
   const T = () => window.I18N[uiLang()];
   const pTitle = (p) => window.Store.productTitle(p, lang());
+  const UX = () => T().ux;
   const pDesc = (p) => window.Store.productDesc(p, lang());
   const pLead = (p, settings) => window.Store.fmtDispatchText(p, settings || window.Store.get().settings, lang());
   const vLabel = (v) => uiLang() === 'zh' ? (v.nameZh || v.name) : v.name;
@@ -124,6 +132,12 @@
   };
   const allowedStr = (s) => window.Store.regionSummaryText(s, lang());
   const announceText = (settings) => window.Store.formatStoreAnnouncement(settings, lang());
+  const stateStr = (code) => {
+    const f = (window.SOLMELA_STATES || []).find(([c]) => c === code);
+    if (lang() === 'zh') return code === 'CA' ? '加州（CA）' : (f ? `${code}（${f[1]}）` : code);
+    return f ? `${f[1]} (${code})` : code;
+  };
+
   const firstAllowedState = (region) => {
     if (region.mode === 'all') return 'CA';
     return region.states[0] || 'CA';
@@ -138,15 +152,21 @@
   }
 
   function parseHash() {
-    const h = (location.hash || '#home').replace(/^#\/?/, '').trim().toLowerCase();
+    const raw = (location.hash || '#home').replace(/^#\/?/, '').trim();
+    const h = raw.split('?')[0].toLowerCase();
     const valid = ['home', 'horoscope', 'app', 'shop', 'checkout', 'track', 'comic', 'events', 'about'];
     ui.route = valid.includes(h) ? h : 'home';
+    if (ui.route === 'track' && !ui.trackOrderId) {
+      const remembered = window.Store && window.Store.restoreOrder ? window.Store.restoreOrder() : null;
+      if (remembered && remembered.email) { ui.trackQuery = { id: remembered.id, email: remembered.email }; ui.trackOrderId = remembered.id; ui.trackNotFound = false; }
+    }
   }
 
   function go(route) {
     ui.moreOpen = false;
     ui.modal = null;
     if (route !== 'checkout') ui.lastOrder = null;
+    ui.checkoutErrors = {};
     location.hash = '#' + route;
   }
 
@@ -333,68 +353,33 @@
     const t = T().shop;
     const allowed = allowedStr(state.settings);
     const active = state.products.filter((p) => p.status === 'active');
+    const needle=ui.search.trim().toLowerCase();
     let list = active.filter((p) => ui.category === 'All' || p.category === ui.category);
+    if(needle)list=list.filter((p)=>[p.sku,p.category,p.title,p.titleZh,p.desc,p.descZh,p.material,p.materialZh,...p.variants.flatMap((v)=>[v.name,v.nameZh,v.sku])].filter(Boolean).join(' ').toLowerCase().includes(needle));
+    if(ui.inStockOnly)list=list.filter((p)=>window.Store.availableOf(p)>0);
     if (ui.sort === 'low') list = [...list].sort((a, b) => a.priceUsd - b.priceUsd);
     if (ui.sort === 'high') list = [...list].sort((a, b) => b.priceUsd - a.priceUsd);
     return { t, allowed, active, list };
   }
 
   function renderSortDropdownInner(t) {
-    const opts = [
-      ['featured', t.sortFeatured],
-      ['low', t.sortLow],
-      ['high', t.sortHigh]
-    ];
+    const opts = [['featured', t.sortFeatured], ['low', t.sortLow], ['high', t.sortHigh]];
     const cur = opts.find(([k]) => k === ui.sort)?.[1] || t.sortFeatured;
-    return `
-      <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="${esc(lang() === 'zh' ? '排序' : 'Sort')}">
-        <span>${esc(cur)}</span>
-        ${CHEV_SVG}
-      </button>
-      ${ui.sortOpen ? `
-        <div class="sort-menu" role="listbox" aria-label="${esc(lang() === 'zh' ? '排序选项' : 'Sort options')}">
-          ${opts.map(([val, label]) => `
-            <button type="button" role="option" aria-selected="${ui.sort === val ? 'true' : 'false'}" class="sort-option ${ui.sort === val ? 'active' : ''}" data-action="pick-sort" data-sort="${val}">
-              <span>${esc(label)}</span>
-              ${ui.sort === val ? CHECK_SVG : ''}
-            </button>
-          `).join('')}
-        </div>
-      ` : ''}
-    `;
+    return `<button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen}" aria-label="${esc(uiLang()==='zh'?'排序':'Sort')}"><span>${esc(cur)}</span>${CHEV_SVG}</button>${ui.sortOpen ? `<div class="sort-menu" role="listbox">${opts.map(([val,label])=>`<button type="button" role="option" aria-selected="${ui.sort===val}" class="sort-option ${ui.sort===val?'active':''}" data-action="pick-sort" data-sort="${val}"><span>${esc(label)}</span>${ui.sort===val?CHECK_SVG:''}</button>`).join('')}</div>`:''}`;
   }
 
   function renderCatalogGridHtml(list, state, t) {
-    if (list.length === 0) {
-      return `<div class="card card-pad" style="text-align:center;color:var(--text-muted);padding:48px;">${esc(t.emptyCat)}</div>`;
-    }
-    return `
-      <div class="product-grid">
-        ${list.map((p) => {
-          const avail = window.Store.availableOf(p);
-          const oos = avail <= 0;
-          const sm = window.Store.skuShippingMeta(p, state.settings, lang());
-          const tagHtml = sm.badges.map((b) => `<span class="pill ${b.cls}">${esc(b.text)}</span>`).join('');
-          return `
-            <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
-              <div class="product-img-wrap">
-                <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
-                ${tagHtml ? `<div class="product-tags">${tagHtml}</div>` : ''}
-              </div>
-              <div class="product-body">
-                <span class="product-cat">${esc(catLabel(p.category))}</span>
-                <h3 class="product-title">${esc(pTitle(p))}</h3>
-                <span style="font-size:12.5px;color:var(--text-dim);">${esc(sm.leadTime)}</span>
-                <div class="product-foot">
-                  <span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span>
-                  <span class="btn btn-sm ${oos ? 'btn-ghost' : 'btn-cyan'}">${oos ? esc(t.notifyShort) : esc(t.addToBag)}</span>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </div>
-    `;
+    if (!list.length) return `<div class="card card-pad catalog-empty"><h3>${esc(UX().noResults)}</h3><p>${esc(UX().noResultsHint)}</p><button class="btn btn-ghost btn-sm" data-action="clear-search">${esc(UX().clearSearch)}</button></div>`;
+    return `<div class="product-grid">${list.map((p) => {
+      const avail=window.Store.availableOf(p),oos=avail<=0,sm=window.Store.skuShippingMeta(p,state.settings,lang());
+      const tagHtml=sm.badges.map((b)=>`<span class="pill ${b.cls}">${esc(b.text)}</span>`).join('');
+      const multi=p.variants.length>1;
+      return `<article class="product-card ${oos?'is-soldout':''}" data-tilt="5.5" data-product-id="${p.id}">
+        <button type="button" class="product-img-wrap product-open" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />${tagHtml?`<span class="product-tags">${tagHtml}</span>`:''}</button>
+        <div class="product-body"><button type="button" class="product-open product-title-button" data-action="open-pdp" data-id="${p.id}"><span class="product-cat">${esc(catLabel(p.category))}</span><span class="product-title">${esc(pTitle(p))}</span></button><span class="product-lead">${esc(sm.leadTime)}</span>
+          <div class="product-foot"><span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span><button type="button" class="btn btn-sm ${oos?'btn-ghost':'btn-cyan'}" data-action="${oos||multi?'open-pdp':'quick-add'}" data-id="${p.id}">${oos?esc(t.notifyShort):multi?esc(UX().selectVariant):esc(t.addToBag)}</button></div>
+        </div></article>`;
+    }).join('')}</div>`;
   }
 
   function renderShopLive(state) {
@@ -434,6 +419,10 @@
 
       <div class="container main-content catalog-section" id="catalog-anchor">
         <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
+        <div class="catalog-discovery">
+          <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" value="${esc(ui.search)}" placeholder="${esc(UX().search)}" aria-label="${esc(UX().searchLabel)}" autocomplete="off" /></label>
+          <label class="stock-filter"><input id="stock-only" type="checkbox" ${ui.inStockOnly?'checked':''} /><span>${esc(UX().inStockOnly)}</span></label>
+        </div>
         <div class="section-bar">
           <div class="seg" id="cat-seg">
             ${cats.map((c) => `<button class="${ui.category === c ? 'active' : ''}" data-action="set-cat" data-cat="${c}">${esc(catLabel(c))}</button>`).join('')}
@@ -477,35 +466,28 @@
     const f = ui.checkoutForm;
     const isAllowed = window.Store.isStateAllowed(region, f.state);
     const fallbackAllowed = firstAllowedState(region);
+    const ux=UX();
+    const unavailableItems=state.cart.filter((item)=>{const prod=state.products.find((x)=>x.id===item.productId);return prod&&!window.Store.isStateAllowed(window.Store.effectiveAllowedMode(state.settings,prod),f.state);});
+    const unavailableNames=unavailableItems.map((item)=>{const prod=state.products.find((x)=>x.id===item.productId);return prod?pTitle(prod):item.sku;}).filter((x,i,a)=>a.indexOf(x)===i).join(lang()==='zh'?'、':', ');
+    const fc=(key)=>`input ${ui.checkoutErrors?.[key]?'input-error':''}`;
     const totals = window.Store.calcCartTotals(state.cart, f.zip, f.state);
     const shipLabel = state.settings.shippingLineLabel || 'Shipping';
     const eta = window.Store.fmtDayRange(state.settings.transitDays || [2, 5], lang());
     const carriers = window.Store.fmtCarriers(state.settings);
     const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : window.Store.policyText(state.settings, 'returnPolicy', lang());
 
-    if (ui.lastOrder) {
-      const o = ui.lastOrder;
-      return `
-        <div class="page-spacer"></div>
-        <div class="container main-content" style="max-width:660px;margin-top:44px;">
-          <div class="card card-pad" style="text-align:center;padding:44px 32px;">
-            <span class="pill pill-green" style="margin-bottom:12px;">${STAR_SVG} ${esc(t.confirmedPill)}</span>
-            <h1 style="margin:0 0 8px;font-size:30px;font-weight:500;">${esc(t.thankYou(o.shippingAddress.name))}</h1>
-            <p style="color:var(--text-muted);margin:0 0 22px;">${esc(t.confirmedSub(o.id))}</p>
-            <div class="card" style="padding:16px 20px;text-align:left;background:rgba(16,17,21,0.6);margin-bottom:22px;">
-              <div class="summary-line"><span>${esc(t.shipTo)}</span><span style="color:#fff;">${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</span></div>
-              <div class="summary-line"><span>${esc(T().cart.subtotal)}</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div>
-              <div class="summary-line"><span>${esc(o.shippingLabel)}</span><span>${o.shippingFee === 0 ? T().cart.free : window.Store.fmtMoney(o.shippingFee)}</span></div>
-              <div class="summary-line"><span>${esc(t.salesTax)}</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
-              <div class="summary-line summary-total"><span>${esc(t.total)}</span><span>${window.Store.fmtMoney(o.total)}</span></div>
-            </div>
-            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-              <button class="btn btn-primary" data-action="track-specific" data-id="${o.id}" data-email="${esc(o.email)}">${esc(t.trackBtn)}</button>
-              <a href="#shop" class="btn btn-ghost">${esc(t.continueBtn)}</a>
-            </div>
-          </div>
-        </div>
-      `;
+    const restoredId=queryParams().get('order');
+    const restoredOrder=(restoredId?window.Store.findOrder(restoredId):null)||ui.lastOrder||window.Store.restoreOrder();
+    if(restoredOrder){
+      const o=restoredOrder;ui.lastOrder=o;window.Store.rememberOrder(o);
+      return `<div class="page-spacer"></div><div class="container main-content checkout-success"><div class="card card-pad">
+        <span class="pill pill-green">${STAR_SVG} ${esc(t.confirmedPill)}</span><h1>${esc(t.thankYou(o.shippingAddress.name))}</h1>
+        <div class="success-order-no"><strong>${esc(o.id)}</strong><button class="pdp-share" data-action="copy-text" data-value="${esc(o.id)}" aria-label="${esc(ux.copyOrder)}">${esc(ux.copyOrder)}</button></div>
+        <p class="success-email">${esc(ux.confirmationSentTo(o.email))}</p><p class="success-recover">${esc(ux.recoverOrder)}</p>
+        <div class="success-order-detail"><h3>${esc(ux.orderItems)}</h3>${orderItemsHtml(o,state)}<div class="success-address"><strong>${esc(ux.shippingTo)}</strong><span>${esc(o.shippingAddress.name)} · ${esc(o.shippingAddress.line1)}<br />${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</span></div>
+          <div class="summary-line"><span>${esc(T().cart.subtotal)}</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div><div class="summary-line"><span>${esc(o.shippingLabel)}</span><span>${o.shippingFee===0?T().cart.free:window.Store.fmtMoney(o.shippingFee)}</span></div><div class="summary-line"><span>${esc(t.salesTax)}</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div><div class="summary-line summary-total"><span>${esc(t.total)}</span><span>${window.Store.fmtMoney(o.total)}</span></div>
+        </div><div class="success-actions"><button class="btn btn-primary" data-action="track-specific" data-id="${o.id}" data-email="${esc(o.email)}">${esc(t.trackBtn)}</button><a href="#shop" class="btn btn-ghost">${esc(t.continueBtn)}</a></div>
+      </div></div>`;
     }
 
     if (!state.cart.length) {
@@ -528,45 +510,37 @@
           <span class="pill pill-cyan">${esc(t.guestPill)}</span>
         </div>
         <div class="checkout-grid">
-          <form class="card card-pad" data-form="checkout">
+          <form class="card card-pad" data-form="checkout" novalidate>
             <h2 style="margin:0 0 6px;font-size:21px;font-weight:500;">${esc(t.title)}</h2>
             <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">${esc(t.sub(regionText, region.mode === 'selected'))}</p>
 
-            <div class="field"><label>${esc(t.email)}</label><input class="input" type="email" name="email" data-co-field="email" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
-            <div class="field"><label>${esc(t.name)}</label><input class="input" type="text" name="name" data-co-field="name" value="${esc(f.name)}" placeholder="${esc(lang() === 'zh' ? '收件人姓名' : 'Full name')}" required /></div>
-            <div class="field"><label>${esc(t.line1)}</label><input class="input" type="text" name="line1" data-co-field="line1" value="${esc(f.line1)}" placeholder="${esc(lang() === 'zh' ? '街道门牌与公寓号' : 'Street address, apt or suite')}" required /></div>
+            <div class="field"><label>${esc(t.email)}</label><input class="${fc('email')}" type="email" name="email" data-co-field="email" aria-invalid="${Boolean(ui.checkoutErrors?.['email'])}" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
+            <div class="field"><label>${esc(t.name)}</label><input class="${fc('name')}" type="text" name="name" data-co-field="name" aria-invalid="${Boolean(ui.checkoutErrors?.['name'])}" value="${esc(f.name)}" placeholder="${esc(lang() === 'zh' ? '收件人姓名' : 'Full name')}" required /></div>
+            <div class="field"><label>${esc(t.line1)}</label><input class="${fc('line1')}" type="text" name="line1" data-co-field="line1" aria-invalid="${Boolean(ui.checkoutErrors?.['line1'])}" value="${esc(f.line1)}" placeholder="${esc(lang() === 'zh' ? '街道门牌与公寓号' : 'Street address, apt or suite')}" required /></div>
             <div class="form-row-3">
-              <div class="field"><label>${esc(t.city)}</label><input class="input" type="text" name="city" data-co-field="city" value="${esc(f.city)}" placeholder="${esc(lang() === 'zh' ? '如 San Francisco' : 'San Francisco')}" required /></div>
+              <div class="field"><label>${esc(t.city)}</label><input class="${fc('city')}" type="text" name="city" data-co-field="city" aria-invalid="${Boolean(ui.checkoutErrors?.['city'])}" value="${esc(f.city)}" placeholder="${esc(lang() === 'zh' ? '如 San Francisco' : 'San Francisco')}" required /></div>
               <div class="field"><label>${esc(t.state)}</label>
                 <select class="select" name="state" data-co-field="state">
                   ${window.SOLMELA_STATES.map(([code, name]) => `<option value="${code}" ${f.state === code ? 'selected' : ''}>${code} — ${name}</option>`).join('')}
                 </select>
               </div>
-              <div class="field"><label>${esc(t.zip)}</label><input class="input" type="text" name="zip" data-co-field="zip" value="${esc(f.zip)}" placeholder="94107" maxlength="10" required /></div>
+              <div class="field"><label>${esc(t.zip)}</label><input class="${fc('zip')}" type="text" name="zip" data-co-field="zip" aria-invalid="${Boolean(ui.checkoutErrors?.['zip'])}" value="${esc(f.zip)}" placeholder="94107" maxlength="10" required /></div>
             </div>
 
-            ${!isAllowed ? `
-              <div class="callout callout-coral">
-                <strong>${esc(t.blockedTitle(f.state))}</strong><br/>${esc(t.blockedBody(regionText, region.restrictedBySku))}
-                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-primary btn-xs" data-action="notify-state" data-state="${esc(f.state)}">${esc(t.notifyState(f.state))}</button>
-                  ${region.states.length ? `<button type="button" class="btn btn-ghost btn-xs" data-action="switch-co-allowed" data-state="${esc(fallbackAllowed)}">${esc(t.switchAllowed(fallbackAllowed))}</button>` : ''}
-                </div>
-              </div>
-            ` : `<div class="callout callout-cyan">${esc(t.eligible(f.state, eta, carriers))}</div>`}
+            ${!isAllowed?`<div class="callout callout-coral checkout-region-warning"><strong>${esc(ux.unavailableItems)}</strong><p>${esc(unavailableItems.length?ux.unavailableNamed(unavailableNames,stateStr(f.state)):t.blockedBody(regionText,region.restrictedBySku))}</p>
+              ${unavailableItems.length?`<button type="button" class="btn btn-primary btn-sm" data-action="remove-restricted">${esc(ux.removeUnavailable)}</button>`:''}
+              <div class="inline-notify"><label for="notify-email">${esc(ux.notifyEmail)}</label><div><input id="notify-email" class="input" type="email" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" /><button type="button" class="btn btn-ghost btn-sm" data-action="notify-state" data-state="${esc(f.state)}">${esc(t.notifyState(f.state))}</button></div><small>${esc(ux.notifyEmailHint)}</small></div>
+            </div>`:`<div class="callout callout-cyan">${esc(t.eligible(f.state,eta,carriers))}</div>`}
 
             <h3 style="margin:22px 0 10px;font-size:16px;font-weight:500;">${esc(t.payTitle)}</h3>
-            <div class="pay-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-                <span style="font-size:13px;">${esc(t.payMethods)}</span>
-                <span style="font-size:11.5px;color:var(--text-dim);">${esc(t.paySecure)}</span>
-              </div>
-              <div class="form-row">
-                <input class="input mono" inputmode="numeric" maxlength="19" placeholder="${esc(lang() === 'zh' ? '卡号（如 4532 •••• ••••）' : 'Card number')}" aria-label="${esc(lang() === 'zh' ? '银行卡号' : 'Card number')}" autocomplete="cc-number" />
-                <input class="input mono" inputmode="numeric" maxlength="7" placeholder="MM / YY" aria-label="${esc(lang() === 'zh' ? '有效期' : 'Expiration')}" autocomplete="cc-exp" />
-              </div>
-              <p class="field-hint" style="margin:8px 0 0;">${esc(t.payNote)} ${esc(retTxt)}</p>
-            </div>
+            <div class="pay-box"><div class="payment-heading"><span>${esc(t.payMethods)}</span><span>${esc(t.paySecure)}</span></div>
+              <p class="demo-payment-label">${esc(ux.demoPayment)}</p>
+              <div class="payment-methods" role="group" aria-label="${esc(t.payTitle)}"><button type="button" class="${f.paymentMethod!=='apple_pay'?'active':''}" data-action="payment-method" data-method="card">${esc(ux.card)}</button><button type="button" class="${f.paymentMethod==='apple_pay'?'active':''}" data-action="payment-method" data-method="apple_pay">${esc(ux.applePay)}</button></div>
+              ${f.paymentMethod==='apple_pay'?`<div class="apple-pay-note"><strong> Pay</strong><p>${esc(ux.applePayUnavailable)}</p></div>`:''}
+              <div class="form-row"><div class="field"><label for="card-number">${esc(lang()==='zh'?'银行卡号':'Card number')}</label><input id="card-number" class="${fc('cardNumber')} mono" name="cardNumber" data-co-field="cardNumber" inputmode="numeric" maxlength="23" value="${esc(f.cardNumber||'')}" placeholder="${esc(lang()==='zh'?'卡号':'Card number')}" autocomplete="cc-number" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div><div class="field"><label for="card-expiry">${esc(lang()==='zh'?'有效期':'Expiration')}</label><input id="card-expiry" class="${fc('cardExpiry')} mono" name="cardExpiry" data-co-field="cardExpiry" inputmode="numeric" maxlength="7" value="${esc(f.cardExpiry||'')}" placeholder="MM / YY" autocomplete="cc-exp" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div></div>
+              <div class="field checkout-cvc"><label for="card-cvc">${esc(ux.cardCvc)}</label><input id="card-cvc" class="${fc('cardCvc')} mono" name="cardCvc" data-co-field="cardCvc" inputmode="numeric" maxlength="4" value="${esc(f.cardCvc||'')}" placeholder="${esc(ux.cardCvcPh)}" autocomplete="cc-csc" ${f.paymentMethod==='apple_pay'?'disabled':''} /></div>
+              <p class="field-hint">${esc(t.payNote)} ${esc(retTxt)}</p></div>
+            ${Object.keys(ui.checkoutErrors||{}).length?`<div class="checkout-errors" role="alert">${[...new Set(Object.values(ui.checkoutErrors))].map((e)=>`<div>${esc(e)}</div>`).join('')}</div>`:''}
             <button class="btn btn-primary btn-block" style="margin-top:18px;padding:13px;" type="submit" ${!isAllowed ? 'disabled' : ''}>
               ${!isAllowed ? esc(t.payDisabled(f.state)) : esc(t.payBtn(window.Store.fmtMoney(totals.total)))}
             </button>
@@ -578,8 +552,8 @@
               <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
                 <img src="${esc(c.image)}" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;border:1px solid var(--border);" />
                 <div style="flex:1;min-width:0;">
-                  <div style="font-size:13px;">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</div>
-                  <div style="font-size:11.5px;color:var(--text-dim);">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} × ${c.qty}</div>
+                  <button class="bag-product-link" data-action="open-pdp" data-id="${c.productId}">${esc(lang()==='zh'?(c.titleZh||c.title):c.title)}</button>
+                  <div style="font-size:11.5px;color:var(--text-dim);">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} × ${c.qty}</div>${unavailableItems.includes(c)?`<button class="summary-remove" data-action="checkout-remove" data-index="${state.cart.indexOf(c)}">${esc(ux.removeItem)}</button>`:''}
                 </div>
                 <span style="font-size:13px;">${window.Store.fmtMoney(c.unitPrice * c.qty)}</span>
               </div>
@@ -624,6 +598,7 @@
 
   function renderTrack(state) {
     const t = T().track;
+    const ux = UX();
     const matched = ui.trackOrderId ? state.orders.find((o) => o.id === ui.trackOrderId) : null;
     return `
       <div class="page-spacer"></div>
@@ -642,19 +617,34 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
               <div>
                 <span class="mono" style="font-size:13px;color:var(--text-dim);">${esc(matched.id)}</span>
+                <button class="pdp-share" data-action="copy-text" data-value="${esc(matched.id)}" aria-label="${esc(ux.copyOrder)}">${esc(ux.copyOrder)}</button>
                 <h2 style="margin:4px 0 0;font-size:20px;font-weight:500;">${esc(t.statuses[matched.status] || matched.status)}</h2>
               </div>
               <span class="pill pill-cyan">${esc(t.statuses[matched.status] || matched.status)}</span>
             </div>
-            ${matched.shipment ? `<div class="callout callout-cyan" style="margin-top:14px;"><strong>${esc(matched.shipment.carrier)} ${esc(matched.shipment.service)}</strong> · <span class="mono">${esc(matched.shipment.trackingNo)}</span></div>` : ''}
+            ${matched.shipment ? `<div class="callout callout-cyan" style="margin-top:14px;"><strong>${esc(matched.shipment.carrier)} ${esc(matched.shipment.service)}</strong> · <span class="mono">${esc(matched.shipment.trackingNo)}</span><button class="pdp-share" data-action="copy-text" data-value="${esc(matched.shipment.trackingNo)}" aria-label="${esc(ux.copyTracking)}">${esc(ux.copyTracking)}</button></div>` : ''}
+            <div class="order-summary-block">
+              <h3>${esc(ux.deliveredItems)}</h3>
+              ${orderItemsHtml(matched, state)}
+              <div class="success-address">
+                <strong>${esc(ux.shippingTo)}</strong>
+                <span>${esc(matched.shippingAddress.name)} · ${esc(matched.shippingAddress.line1)}${matched.shippingAddress.line2 ? ' ' + esc(matched.shippingAddress.line2) : ''}, ${esc(matched.shippingAddress.city)} ${esc(matched.shippingAddress.state)} ${esc(matched.shippingAddress.zip)}</span>
+              </div>
+            </div>
             <div class="timeline">
               ${matched.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(formatTrackLog(l.msg))}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}
             </div>
+            ${matched.returnRequest ? `<div class="callout callout-gold track-return-note">
+              <strong>${esc(ux.returnTitle)}</strong>
+              <p>${esc(ux.returnNext)}</p>
+              <span>${esc(reasonLabels[matched.returnRequest.reason] || matched.returnRequest.reason)}${matched.returnRequest.detail ? ' · ' + esc(matched.returnRequest.detail) : ''}</span>
+            </div>` : ''}
+            ${state.settings.returnPolicyFinalSale ? `<p class="track-final-sale">${esc(ux.finalSaleApplied)}</p>` : ''}
             <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
               <span style="font-size:13px;color:var(--text-muted);">${esc(t.total)}: <strong style="color:#fff;">${window.Store.fmtMoney(matched.total)}</strong></span>
               <div style="display:flex;gap:8px;">
                 ${matched.status === 'paid' ? `<button class="btn btn-danger btn-xs" data-action="customer-cancel" data-id="${matched.id}">${esc(t.cancelBtn)}</button>` : ''}
-                ${matched.status === 'delivered' ? `<button class="btn btn-ghost btn-xs" data-action="customer-return" data-id="${matched.id}">${esc(t.returnBtn)}</button>` : ''}
+                ${matched.status === 'delivered' && !state.settings.returnPolicyFinalSale ? `<button class="btn btn-ghost btn-xs" data-action="customer-return" data-id="${matched.id}">${esc(t.returnBtn)}</button>` : ''}
               </div>
             </div>
           </div>
@@ -803,6 +793,27 @@
     if (atTop || atBot) e.preventDefault();
   }
 
+  const reasonLabels = { get damaged(){return UX().reasonDamaged;}, get wrong_item(){return UX().reasonWrong;}, get not_as_described(){return UX().reasonNotDescribed;}, get other(){return UX().reasonOther;} };
+
+  function orderItemsHtml(order,state) {
+    return `<div class="order-item-list">${order.items.map((item)=>{const prod=state.products.find((x)=>x.id===item.productId),variant=prod?.variants.find((x)=>x.name===item.variantName||x.nameZh===item.variantName);return `<div class="order-item-row"><img src="${esc(prod?.image||'')}" alt="" /><div><strong>${esc(prod?pTitle(prod):item.sku)}</strong><span>${esc(variant?vLabel(variant):item.variantName)} · ${item.qty} × ${window.Store.fmtMoney(item.unitPrice)}</span></div><b>${window.Store.fmtMoney(item.unitPrice*item.qty)}</b></div>`;}).join('')}</div>`;
+  }
+
+  function queryParams(){return new URLSearchParams(location.hash.split('?')[1]||'');}
+  function openProduct(id,variantName,pushHistory=true){
+    const p=window.Store.get().products.find((x)=>x.id===id);if(!p)return;
+    ui.pdpVariant=variantName||p.variants?.[0]?.name||'Standard';ui.modalReturn=null;ui.pdpQty=1;ui.modal={type:'pdp',id};
+    if(pushHistory)history.pushState({solmelaModal:'pdp',id},'',`#shop?item=${encodeURIComponent(id)}`);
+    renderModal(window.Store.get());setBodyScrollLock(true);
+    requestAnimationFrame(()=>modalRoot.querySelector('.modal')?.focus({preventScroll:true}));
+  }
+  function closeOverlay(fromHistory=false){
+    if(ui.modalReturn){ui.modal=ui.modalReturn;ui.modalReturn=null;}
+    else{ui.modal=null;ui.pdpVariant=null;}
+    if(!fromHistory&&ui.route==='shop'&&queryParams().has('item'))history.pushState({solmelaPage:true},'','#shop');
+    renderModal(window.Store.get());setBodyScrollLock(Boolean(ui.modal));
+  }
+
   function renderModal(state) {
     const m = ui.modal;
     const key = !m ? null : m.type === 'pdp' ? `pdp:${m.id}` : m.type === 'compliance' ? `comp:${m.doc}` : m.type;
@@ -859,7 +870,7 @@
                 <div class="cart-item">
                   <img src="${esc(c.image)}" alt="" />
                   <div>
-                    <div style="font-size:14px;font-weight:500;">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</div>
+                    <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
                     <div style="display:flex;align-items:center;gap:10px;">
                       <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
@@ -916,7 +927,7 @@
                 <div class="cart-item">
                   <img src="${esc(c.image)}" alt="" />
                   <div>
-                    <div style="font-size:14px;font-weight:500;">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</div>
+                    <button type="button" class="bag-product-link" style="font-size:14px;font-weight:500;" data-action="open-pdp" data-id="${esc(c.productId)}">${esc(lang() === 'zh' ? (c.titleZh || c.title) : c.title)}</button>
                     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${esc(lang() === 'zh' ? (c.variantZh || c.variant) : c.variant)} · ${window.Store.fmtMoney(c.unitPrice)}</div>
                     <div style="display:flex;align-items:center;gap:10px;">
                       <div class="qty-ctrl"><button data-action="cart-qty" data-idx="${idx}" data-delta="-1">−</button><span class="cart-qty-val">${c.qty}</span><button data-action="cart-qty" data-idx="${idx}" data-delta="1">+</button></div>
@@ -945,6 +956,9 @@
       const price = Number(p.priceUsd) + Number(vObj.delta || 0);
       const avail = window.Store.availableOf(p);
       const oos = avail <= 0;
+      const pdpQty = Math.max(1, Math.min(avail > 0 ? avail : 1, ui.pdpQty || 1));
+      const pdpTotal = price * pdpQty;
+      const unitNote = pdpQty > 1 ? `${window.Store.fmtMoney(price)} × ${pdpQty}` : '';
       const sm = window.Store.skuShippingMeta(p, state.settings, lang());
 
       /* In-place variant update: keeps modal, backdrop & product image untouched */
@@ -952,15 +966,23 @@
         const modal = modalRoot.querySelector('.modal');
         if (modal) {
           const priceEl = modal.querySelector('.pdp-price');
-          if (priceEl) priceEl.textContent = window.Store.fmtMoney(price);
+          if (priceEl) priceEl.textContent = window.Store.fmtMoney(pdpTotal);
+          const unitEl = modal.querySelector('.pdp-unit');
+          if (unitEl) unitEl.textContent = unitNote;
+          const qtyEl = modal.querySelector('#pdp-qty');
+          if (qtyEl) qtyEl.textContent = String(pdpQty);
           modal.querySelectorAll('.variant-btn').forEach((vb) => {
             vb.classList.toggle('active', vb.dataset.variant === vName);
           });
           const addBtn = modal.querySelector('[data-action="pdp-add"]');
           if (addBtn) {
             addBtn.dataset.variant = vName;
-            addBtn.textContent = `${T().shop.addToBag} — ${window.Store.fmtMoney(price)}`;
+            addBtn.textContent = `${T().shop.addToBag} — ${window.Store.fmtMoney(pdpTotal)}`;
           }
+          modal.querySelectorAll('[data-action="pdp-qty"]').forEach((qb) => {
+            const delta = Number(qb.dataset.delta);
+            qb.disabled = oos || (delta < 0 ? pdpQty <= 1 : pdpQty >= avail);
+          });
           return;
         }
       }
@@ -969,20 +991,26 @@
       modalRoot.dataset.pdpLang = lang();
       modalRoot.innerHTML = `
         <div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg">
-          <div class="modal${isSame ? ' no-anim' : ''}" role="dialog">
+          <div class="modal${isSame ? ' no-anim' : ''}" role="dialog" aria-modal="true" aria-label="${esc(pTitle(p))}" tabindex="-1" data-stop>
             <div class="modal-head"><span class="pill pill-cyan">${esc(catLabel(p.category))}</span><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
             <div class="modal-body">
               <div class="pdp-grid">
                 <div class="pdp-img"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></div>
                 <div>
                   <h2 style="margin:0 0 6px;font-size:26px;font-weight:500;">${esc(pTitle(p))}</h2>
-                  <div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;margin-bottom:14px;">${window.Store.fmtMoney(price)}</div>
+                  <div class="pdp-price-row"><div class="pdp-price" style="font-size:20px;color:var(--cyan);font-weight:500;">${window.Store.fmtMoney(pdpTotal)}</div><span class="pdp-unit">${esc(unitNote)}</span></div>
                   <p style="font-size:14px;color:var(--text-muted);margin:0 0 18px;">${esc(pDesc(p))}</p>
-                  ${(p.variants || []).length > 1 ? `
+                  ${p.variants && p.variants.length ? `
+                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
+                     <div class="variant-row">
+                       ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
+                     </div>` : ''}
+                   ${(p.variants || []).length > 1 ? `
                     <div style="font-size:12px;color:var(--text-dim);">${esc(pt.variant)}</div>
                     <div class="variant-row">
                       ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
                     </div>` : ''}
+                  <div class="pdp-purchase-row"><div class="pdp-quantity"><span>${esc(UX().quantity)}</span><div class="qty-ctrl"><button data-action="pdp-qty" data-delta="-1" ${(ui.pdpQty||1)<=1||oos?'disabled':''} aria-label="−">−</button><span id="pdp-qty">${Math.min(ui.pdpQty||1,Math.max(1,avail))}</span><button data-action="pdp-qty" data-delta="1" ${(ui.pdpQty||1)>=avail||oos?'disabled':''} aria-label="+">+</button></div></div></div>
                   <div class="pdp-status-row">
                     <span class="pdp-dot ${oos ? 'is-oos' : avail <= 5 ? 'is-low' : 'is-ok'}"></span>
                     <span>${oos ? esc(T().shop.outOfStock) : avail <= 5 ? esc(T().shop.lowStock(avail)) : esc(pt.inStock(avail))}</span>
@@ -996,13 +1024,14 @@
                       <div style="font-size:13px;font-weight:500;margin-bottom:8px;">${esc(T().shop.oosTitle)}</div>
                       <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.notifyBtn)}</button></div>
                     </form>` : `
-                    <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(price)}</button>`}
+                    <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(pdpTotal)}</button>`}
+                   <button class="pdp-share" data-action="share-product" data-id="${p.id}">${esc(UX().share)} ↗</button>
                   <div class="pdp-spec-table">
                     <div class="pdp-spec-row">
                       <span class="pdp-spec-label">${esc(pt.rowShipping)}</span>
                       <div class="pdp-spec-val">
                         <span class="${sm.rule === 'free' ? 'pdp-val-free' : ''}">${esc(sm.rateSummary)}</span>
-                        ${sm.note ? `<div class="pdp-spec-sub">${esc(sm.note)}</div>` : ''}
+                        ${sm.note ? `<div class="pdp-spec-sub">${esc(sm.note)}</div>` : ''}<button type="button" class="pdp-inline-link" data-action="open-compliance" data-doc="shipping">${esc(pt.detailsLink)}</button>
                       </div>
                     </div>
                     <div class="pdp-spec-row">
@@ -1032,6 +1061,9 @@
             </div>
           </div>
         </div>`;
+    } else if(m.type==='confirm_cancel'||m.type==='return_request'){
+      const ux=UX(),isCancel=m.type==='confirm_cancel';lastModalKey=key;
+      modalRoot.innerHTML=`<div class="overlay" data-action="close-modal-bg"><div class="modal modal-sm" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(isCancel?ux.cancelTitle:ux.returnTitle)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">${isCancel?`<p class="confirm-copy">${esc(ux.cancelBody)}</p><div class="confirm-actions"><button class="btn btn-ghost" data-action="close-modal">${esc(ux.keepOrder)}</button><button class="btn btn-primary" data-action="confirm-cancel" data-id="${m.orderId}">${esc(ux.confirmCancel)}</button></div>`:`<div class="form-field"><label for="return-reason">${esc(ux.returnReason)}</label><select id="return-reason" class="input"><option value="damaged">${esc(ux.reasonDamaged)}</option><option value="wrong_item">${esc(ux.reasonWrong)}</option><option value="not_as_described">${esc(ux.reasonNotDescribed)}</option><option value="other">${esc(ux.reasonOther)}</option></select></div><div class="form-field"><label for="return-detail">${esc(ux.returnDetail)}</label><textarea id="return-detail" class="input" maxlength="500" placeholder="${esc(ux.returnDetailPh)}"></textarea></div><p class="return-next">${esc(ux.returnNext)}</p><button class="btn btn-primary btn-block" data-action="submit-return" data-id="${m.orderId}">${esc(ux.submitReturn)}</button>`}</div></div></div>`;
     } else if (m.type === 'compliance') {
       const c = T().compliance;
       const st = state.settings;
@@ -1047,7 +1079,8 @@
       };
       const [title, body] = map[m.doc] || map.shipping;
       lastModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
+      const backProduct=ui.modalReturn?state.products.find((x)=>x.id===ui.modalReturn.id):null;
+      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">${backProduct?`<button class="pdp-share" data-action="back-to-product">← ${esc(pTitle(backProduct))}</button>`:''}<p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
     }
   }
 
@@ -1100,6 +1133,7 @@
       if (heroEl) window.Celestial.mount(heroEl);
       else window.Celestial.unmount();
     }
+    if(ui.route==='shop'&&queryParams().has('item')){const id=queryParams().get('item'),prod=state.products.find((x)=>x.id===id);if(prod&&ui.modal?.id!==id){ui.modal={type:'pdp',id,variantName:prod.variants[0]?.name};ui.pdpQty=1;}}
     renderModal(state);
     syncHeaderOffsets();
     syncScrollVisuals();
@@ -1126,15 +1160,26 @@
     if (!e.target.closest('textarea, .modal, .drawer-body')) e.preventDefault();
   }, { passive: false });
 
-  window.addEventListener('hashchange', () => { parseHash(); ui.moreOpen = false; ui.sortOpen = false; ui.modal = null; render(); window.scrollTo(0, 0); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (ui.sortOpen || ui.moreOpen)) {
-      const hadSort = ui.sortOpen;
-      const hadMore = ui.moreOpen;
-      ui.sortOpen = false; ui.moreOpen = false;
-      if (hadSort && !hadMore) updateSortDropdown();
-      else render();
+  function handleLocationChange(){
+    const previousRoute=ui.route;parseHash();ui.moreOpen=false;ui.sortOpen=false;ui.modalReturn=null;
+    const item=queryParams().get('item');
+    if(ui.route==='shop'&&item){const prod=window.Store.get().products.find((x)=>x.id===item);ui.modal=prod?{type:'pdp',id:item}:null;ui.pdpVariant=prod?.variants?.[0]?.name||'Standard';ui.pdpQty=1;}
+    else ui.modal=null;
+    render();if(previousRoute!==ui.route)window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',handleLocationChange);
+  window.addEventListener('popstate',handleLocationChange);
+  document.addEventListener('keydown',(e)=>{
+    if(e.key==='Escape'&&ui.modal){e.preventDefault();closeOverlay();return;}
+    if(e.key==='Tab'&&ui.modal){
+      const focusable=[...modalRoot.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter((x)=>x.offsetParent!==null);
+      if(focusable.length){const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
     }
+    if(e.key==='Enter'&&e.target.matches('[role="button"][data-action="open-pdp"]')){e.preventDefault();e.target.click();return;}
+    if(e.key==='Escape'&&(ui.sortOpen||ui.moreOpen)){ui.sortOpen=false;ui.moreOpen=false;updateSortDropdown();const m=document.getElementById('nav-more-menu');if(m)m.innerHTML=renderMoreMenu();}
+  });
+  document.addEventListener('click',(e)=>{
+    if(e.target.closest('[data-stop]'))e.stopPropagation();
   });
 
   document.addEventListener('click', (e) => {
@@ -1153,7 +1198,8 @@
     const act = btn.dataset.action;
     if (act === 'noop') { e.preventDefault(); return; }
     if (act === 'close-modal-bg' && e.target !== btn) return;
-    if (act === 'close-modal' || act === 'close-modal-bg') { ui.modal = null; ui.pdpVariant = null; renderModal(window.Store.get()); return; }
+    if(act==='close-modal'||act==='close-modal-bg'){closeOverlay();return;}
+    if(act==='back-to-product'){closeOverlay();return;}
 
     if (act === 'set-lang') { window.Store.setLang(btn.dataset.lang); }
     else if (act === 'toggle-more') { ui.moreOpen = !ui.moreOpen; ui.sortOpen = false; render(); }
@@ -1162,27 +1208,34 @@
     else if (act === 'scroll-catalog') { document.getElementById('catalog-anchor')?.scrollIntoView({ behavior: 'smooth' }); }
     else if (act === 'set-cat') { ui.category = btn.dataset.cat; ui.sortOpen = false; updateCatalogSlot(window.Store.get()); }
     else if (act === 'open-cart') { ui.modal = { type: 'cart' }; renderModal(window.Store.get()); }
-    else if (act === 'open-pdp') {
-      const p = window.Store.get().products.find((x) => x.id === btn.dataset.id);
-      ui.pdpVariant = p?.variants?.[0]?.name || 'Standard';
-      ui.modal = { type: 'pdp', id: btn.dataset.id };
-      renderModal(window.Store.get());
+    else if(act==='open-pdp'){openProduct(btn.dataset.id,btn.dataset.variant||null);}
+    else if(act==='quick-add'){
+      const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id);if(!prod)return;
+      const res=window.Store.addToCart(prod.id,prod.variants?.[0]?.name||'Standard',1);
+      toast(res.ok?`${pTitle(prod)} · ${UX().quickAdded}`:T().toasts.errLimit(window.Store.availableOf(prod)),!res.ok);
     }
-    else if (act === 'set-pdp-variant') { ui.pdpVariant = btn.dataset.variant; renderModal(window.Store.get()); }
+    else if(act==='clear-search'){ui.search='';ui.inStockOnly=false;render();}
+    else if(act==='share-product'){
+      const prod=window.Store.get().products.find((x)=>x.id===btn.dataset.id),url=new URL(`#shop?item=${encodeURIComponent(btn.dataset.id)}`,location.href).href;
+      if(navigator.share)navigator.share({title:pTitle(prod),url}).catch(()=>{});else copyText(url,UX().copied);
+    }
+    else if(act==='copy-text'){copyText(btn.dataset.value,UX().copied);}
+    else if(act==='pdp-qty'){
+      const prod=window.Store.get().products.find((x)=>x.id===ui.modal?.id),max=prod?window.Store.availableOf(prod):1;
+      ui.pdpQty=Math.max(1,Math.min(max,(ui.pdpQty||1)+Number(btn.dataset.delta)));renderModal(window.Store.get());
+      requestAnimationFrame(()=>document.querySelector(`[data-action="pdp-qty"][data-delta="${btn.dataset.delta}"]`)?.focus());
+    }
+    else if(act==='set-pdp-variant'){ui.pdpVariant=btn.dataset.variant;ui.pdpQty=1;renderModal(window.Store.get());}
     else if (act === 'pdp-add') {
       suppressNextStoreRender = true;
-      const res = window.Store.addToCart(btn.dataset.id, btn.dataset.variant, 1);
+      const res=window.Store.addToCart(btn.dataset.id,btn.dataset.variant,ui.pdpQty||1);
       suppressNextStoreRender = false;
       if (!res.ok) {
         const tm = T().toasts;
         toast(res.key === 'errLimit' ? tm.errLimit(res.avail) : tm[res.key], true);
         return;
       }
-      const st = window.Store.get();
-      ui.modal = { type: 'cart' };
-      updateBagBadge(st);
-      renderModal(st);
-      toast(T().toasts.added);
+      const st=window.Store.get();updateBagBadge(st);renderModal(st);toast(UX().addedKeepBrowsing);
     }
     else if (act === 'cart-qty') {
       const idx = Number(btn.dataset.idx);
@@ -1200,27 +1253,41 @@
       ui.checkoutForm.zip = sample.zip;
       render();
     }
-    else if (act === 'notify-state') {
-      const r = window.Store.addWaitlist({ email: ui.checkoutForm.email, state: btn.dataset.state, source: 'out_of_state', note: 'Checkout waitlist' });
-      toast(r.ok ? T().toasts.stateSaved(btn.dataset.state) : T().toasts.invalidEmail, !r.ok);
+    else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
+    else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
+    else if(act==='payment-method'){ui.checkoutForm.paymentMethod=btn.dataset.method;render();}
+    else if(act==='notify-state'){
+      const email=String(document.getElementById('notify-email')?.value||ui.checkoutForm.email).trim();ui.checkoutForm.email=email;
+      const r=window.Store.addWaitlist({email,state:btn.dataset.state,source:'out_of_state',note:'Checkout waitlist'});
+      toast(r.ok?UX().notifySuccess(btn.dataset.state):UX().errEmail,!r.ok);if(!r.ok)document.getElementById('notify-email')?.focus();
     }
-    else if (act === 'open-compliance') { ui.moreOpen = false; ui.modal = { type: 'compliance', doc: btn.dataset.doc }; renderModal(window.Store.get()); }
-    else if (act === 'track-specific') { ui.trackQuery = { id: btn.dataset.id, email: btn.dataset.email }; ui.trackOrderId = btn.dataset.id; ui.trackNotFound = false; go('track'); }
-    else if (act === 'customer-cancel') { window.Store.transitionOrder(btn.dataset.id, 'cancel_refund'); toast(T().toasts.cancelled); }
-    else if (act === 'customer-return') { window.Store.transitionOrder(btn.dataset.id, 'request_return'); toast(T().toasts.returnReq); }
+    else if(act==='open-compliance'){ui.moreOpen=false;ui.modalReturn=ui.modal?.type==='pdp'?{type:'pdp',id:ui.modal.id}:null;ui.modal={type:'compliance',doc:btn.dataset.doc};renderModal(window.Store.get());}
+    else if(act==='track-specific'){ui.trackQuery={id:btn.dataset.id,email:btn.dataset.email};ui.trackOrderId=btn.dataset.id;ui.trackNotFound=false;window.Store.rememberOrder({id:btn.dataset.id,email:btn.dataset.email});go('track');}
+    else if(act==='customer-cancel'){ui.modal={type:'confirm_cancel',orderId:btn.dataset.id};renderModal(window.Store.get());}
+    else if(act==='confirm-cancel'){const r=window.Store.requestOrderCancel(btn.dataset.id,ui.trackQuery.email);ui.modal=null;render();toast(r.ok?UX().cancelDone:UX().requestFailed,!r.ok);}
+    else if(act==='customer-return'){ui.modal={type:'return_request',orderId:btn.dataset.id};renderModal(window.Store.get());}
+    else if(act==='submit-return'){const r=window.Store.requestOrderReturn(btn.dataset.id,ui.trackQuery.email,document.getElementById('return-reason')?.value,document.getElementById('return-detail')?.value);ui.modal=null;render();toast(r.ok?UX().returnDone:UX().requestFailed,!r.ok);}
     else if (act === 'toast') { toast(btn.dataset.msg); }
   });
 
-  document.addEventListener('change', (e) => {
-    const el = e.target;
+  async function copyText(text,message){try{await navigator.clipboard.writeText(text);toast(message);}catch(e){const input=document.createElement('textarea');input.value=text;document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();toast(message);}}
+
+  document.addEventListener('change',(e)=>{
+    const el=e.target;
+    if(el.id==='stock-only'){ui.inStockOnly=el.checked;updateCatalogSlot(window.Store.get());return;}
     if (el.dataset.coField) {
       ui.checkoutForm[el.dataset.coField] = el.value;
-      if (el.dataset.coField === 'state' || el.dataset.coField === 'zip') render();
+      delete ui.checkoutErrors[el.dataset.coField];
+      if(el.dataset.coField==='state'||el.dataset.coField==='zip')render();
     }
   });
-  document.addEventListener('input', (e) => {
-    const el = e.target;
-    if (el.dataset.coField && el.dataset.coField !== 'state' && el.dataset.coField !== 'zip') ui.checkoutForm[el.dataset.coField] = el.value;
+  document.addEventListener('input',(e)=>{
+    const el=e.target;
+    if(el.id==='catalog-search'){ui.search=el.value;updateCatalogSlot(window.Store.get());return;}
+    if(el.dataset.coField==='cardNumber'){const digits=el.value.replace(/\D/g,'').slice(0,19);el.value=digits.replace(/(.{4})/g,'$1 ').trim();}
+    if(el.dataset.coField==='cardExpiry'){const digits=el.value.replace(/\D/g,'').slice(0,4);el.value=digits.length>2?digits.slice(0,2)+' / '+digits.slice(2):digits;}
+    if(el.dataset.coField==='cardCvc')el.value=el.value.replace(/\D/g,'').slice(0,4);
+    if(el.dataset.coField&&el.dataset.coField!=='state'&&el.dataset.coField!=='zip'){ui.checkoutForm[el.dataset.coField]=el.value;delete ui.checkoutErrors[el.dataset.coField];}
   });
 
   document.addEventListener('submit', (e) => {
@@ -1238,17 +1305,21 @@
     } else if (type === 'checkout') {
       const address = { name: String(fd.get('name') || '').trim(), line1: String(fd.get('line1') || '').trim(), city: String(fd.get('city') || '').trim(), state: String(fd.get('state') || 'CA'), zip: String(fd.get('zip') || '').trim() };
       const email = String(fd.get('email') || '').trim();
-      ui.checkoutForm = Object.assign({ email }, address);
-      const res = window.Store.placeOrder({ email, address });
-      if (!res.ok) { toast(res.code === 'OUT_OF_REGION' ? T().checkout.blockedTitle(address.state) : 'Unable to complete order.', true); return; }
-      ui.lastOrder = res.order; render(); window.scrollTo(0, 0); toast(T().toasts.orderPlaced(res.order.id));
+      ui.checkoutForm = Object.assign(ui.checkoutForm,{email},address);
+      const res=window.Store.placeOrder({email,address,paymentMethod:ui.checkoutForm.paymentMethod,cardNumber:fd.get('cardNumber'),cardExpiry:fd.get('cardExpiry'),cardCvc:fd.get('cardCvc')});
+      if(!res.ok){
+        const ux=UX(),map={EMAIL:'errEmail',name:'errName',address:'errAddress',zipFormat:'errZipFormat',zipState:'errZipState',cardNumber:'errCard',cardExpiry:'errExpiry',cardExpired:'errExpired',cardCvc:'errCvc',applePay:'applePayUnavailable'};
+        ui.checkoutErrors={};const field=res.field||'form',message=ux[map[res.code]]||T().checkout.blockedTitle(address.state);ui.checkoutErrors[field]=message;render();
+        requestAnimationFrame(()=>{const target=document.querySelector(`[data-co-field="${field}"]`)||document.querySelector('.checkout-errors');target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus?.({preventScroll:true});});toast(message,true);return;
+      }
+      ui.lastOrder=res.order;ui.checkoutErrors={};window.Store.rememberOrder(res.order);history.replaceState({solmelaOrder:res.order.id},'',`#checkout?order=${encodeURIComponent(res.order.id)}`);render();window.scrollTo(0,0);toast(T().toasts.orderPlaced(res.order.id));
     } else if (type === 'track-lookup') {
       const id = String(fd.get('id') || '').trim().toUpperCase();
       const email = String(fd.get('email') || '').trim().toLowerCase();
       ui.trackQuery = { id, email };
-      const found = window.Store.get().orders.find((o) => o.id.toUpperCase() === id && o.email.toLowerCase() === email);
-      ui.trackOrderId = found ? found.id : null;
-      ui.trackNotFound = !found;
+      const found=window.Store.get().orders.find((o)=>o.id.toUpperCase()===id.replace(/^#/,'')&&o.email.toLowerCase()===email);
+      ui.trackOrderId=found?found.id:null;ui.trackNotFound=!found;
+      if(found){history.replaceState({solmelaTrack:found.id},'',`#track?order=${encodeURIComponent(found.id)}`);window.Store.rememberOrder(found);}
       render();
     }
   });

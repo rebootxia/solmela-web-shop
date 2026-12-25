@@ -458,6 +458,36 @@
 
   window.Store = {
     get: () => state,
+    findOrder(id) {
+      const wanted=String(id||'').trim().toUpperCase().replace(/^#/,'');
+      return state.orders.find((o)=>String(o.id).toUpperCase()===wanted);
+    },
+    rememberOrder(order) {
+      try { sessionStorage.setItem('solmela_last_order',JSON.stringify({id:order.id,email:order.email})); } catch(e) {}
+    },
+    restoreOrder() {
+      try { const v=JSON.parse(sessionStorage.getItem('solmela_last_order')||'null'); return v?this.findOrder(v.id):null; } catch(e) { return null; }
+    },
+    validateCustomerAddress(form) {
+      if(!String(form.name||'').trim()) return {ok:false,field:'name',code:'name'};
+      if(!String(form.line1||'').trim()||!String(form.city||'').trim()) return {ok:false,field:'line1',code:'address'};
+      const zip=String(form.zip||'').trim(),stateCode=String(form.state||'').toUpperCase();
+      if(!/^\d{5}(-\d{4})?$/.test(zip)) return {ok:false,field:'zip',code:'zipFormat'};
+      const ranges=window.SOLMELA_STATE_ZIP_PREFIXES?.[stateCode];
+      if(ranges&&!ranges.some(([a,b])=>{const n=Number(zip.slice(0,3));return n>=a&&n<=b;})) return {ok:false,field:'zip',code:'zipState'};
+      return {ok:true};
+    },
+    validatePayment(form) {
+      if(form.paymentMethod==='apple_pay') return {ok:!!form.applePayAuthorized,code:'applePay'};
+      const card=String(form.cardNumber||'').replace(/[\s-]/g,''),expiry=String(form.cardExpiry||'').replace(/\s/g,''),cvc=String(form.cardCvc||'').trim();
+      if(!/^\d{13,19}$/.test(card)) return {ok:false,field:'cardNumber',code:'cardNumber'};
+      let sum=0;for(let i=0;i<card.length;i++){let n=Number(card[card.length-1-i]);if(i%2){n*=2;if(n>9)n-=9;}sum+=n;}
+      if(sum%10!==0||/^0+$/.test(card)) return {ok:false,field:'cardNumber',code:'cardNumber'};
+      const m=expiry.match(/^(\d{2})\/?(\d{2})$/);if(!m||Number(m[1])<1||Number(m[1])>12)return {ok:false,field:'cardExpiry',code:'cardExpiry'};
+      const now=new Date(),year=2000+Number(m[2]);if(year<now.getFullYear()||(year===now.getFullYear()&&Number(m[1])<now.getMonth()+1))return {ok:false,field:'cardExpiry',code:'cardExpired'};
+      if(!/^\d{3,4}$/.test(cvc))return {ok:false,field:'cardCvc',code:'cardCvc'};
+      return {ok:true};
+    },
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     getLang, setLang, getAdminLang, setAdminLang, baseLang,
     allLocaleDefs, getEnabledLocales, resolveLocaleText,
@@ -616,7 +646,10 @@
 
     removeCartItem(index) { state.cart.splice(index, 1); emit(); },
 
-    placeOrder({ email, address }) {
+    placeOrder({ email, address, paymentMethod, cardNumber, cardExpiry, cardCvc, applePayAuthorized }) {
+      if(!/^\S+@\S+\.\S+$/.test(String(email||'').trim())) return {ok:false,code:'EMAIL',field:'email'};
+      const addressCheck=this.validateCustomerAddress(address);if(!addressCheck.ok)return addressCheck;
+      const paymentCheck=this.validatePayment({paymentMethod,cardNumber,cardExpiry,cardCvc,applePayAuthorized});if(!paymentCheck.ok)return paymentCheck;
       const region = effectiveCartRegion(state.cart, state.settings);
       if (!isStateAllowed(region, address.state)) return { ok: false, code: 'OUT_OF_REGION' };
       if (!state.cart.length) return { ok: false, code: 'EMPTY' };
@@ -648,6 +681,8 @@
         taxAmount: totals.taxAmount,
         total: totals.total,
         paymentRef: 'pi_' + Date.now().toString(36),
+        paymentMethod: paymentMethod || 'card',
+        paymentStatus: 'paid',
         status: 'paid',
         shipment: null,
         refunds: [],
@@ -658,9 +693,30 @@
         emails: [{ type: 'Order Confirmed', at: now, to: email.trim().toLowerCase() }]
       };
       state.orders.unshift(order);
+      this.rememberOrder(order);
       state.cart = [];
       emit();
       return { ok: true, order };
+    },
+
+    removeRestrictedCartItems(stateCode) {
+      const removed=[];
+      for(let i=state.cart.length-1;i>=0;i--){const item=state.cart[i],p=state.products.find((x)=>x.id===item.productId);if(p&&!isStateAllowed(effectiveAllowedMode(state.settings,p),stateCode)){removed.push(item);state.cart.splice(i,1);}}
+      if(removed.length)emit();return removed;
+    },
+
+    requestOrderCancel(orderId,email) {
+      const o=this.findOrder(orderId);if(!o||o.email!==String(email||'').trim().toLowerCase())return {ok:false,code:'notFound'};
+      if(!['paid','ready_to_ship'].includes(o.status))return {ok:false,code:'notCancellable'};
+      return this.transitionOrder(orderId,'cancel_refund',{source:'customer'});
+    },
+
+    requestOrderReturn(orderId,email,reason,detail) {
+      const o=this.findOrder(orderId);if(!o||o.email!==String(email||'').trim().toLowerCase())return {ok:false,code:'notFound'};
+      if(o.status!=='delivered')return {ok:false,code:'notReturnable'};
+      if(state.settings.returnPolicyFinalSale)return {ok:false,code:'finalSale'};
+      if(!['damaged','wrong_item','not_as_described','other'].includes(reason))return {ok:false,code:'reasonRequired'};
+      return this.transitionOrder(orderId,'request_return',{reason,detail:String(detail||'').trim().slice(0,500),source:'customer'});
     },
 
     transitionOrder(orderId, action, payload) {
@@ -699,7 +755,8 @@
         o.logs.push({ at: now, msg: 'Carrier reported delivery issue' });
       } else if (action === 'request_return') {
         o.status = 'return_requested';
-        o.logs.push({ at: now, msg: 'Return requested by customer' });
+        o.returnRequest={reason:(payload&&payload.reason)||'other',detail:(payload&&payload.detail)||'',requestedAt:now,instructionsSent:false};
+        o.logs.push({ at: now, msg: `Return requested by customer · ${o.returnRequest.reason}` });
       } else if (action === 'cancel_refund') {
         o.refunds.push({ at: now, amount: o.total, reason: 'Cancelled before shipment', restock: true, ref: 're_' + Date.now().toString(36) });
         o.status = 'cancelled';

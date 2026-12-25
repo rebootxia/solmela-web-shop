@@ -177,6 +177,16 @@ window.I18N = {
       line: 'Physical goods only on web. Stardust & Premium ($14.99/mo) are exclusively in the Solmela iOS App.',
       shipping: 'Shipping', returns: 'Returns', privacy: 'Privacy', contact: 'Contact', track: 'Track Order', app: 'iOS App'
     },
+
+    ux: {
+      search: 'Search objects', searchLabel: 'Search products', inStockOnly: 'In stock only', clearSearch: 'Clear search', results: (n) => `${n} ${n === 1 ? 'object' : 'objects'}`, noResults: 'No objects match your search.', noResultsHint: 'Try another keyword or clear the filters.',
+      selectVariant: 'Select edition', quickAdded: 'Added to your bag', addedKeepBrowsing: 'Added. You can keep browsing or choose another edition.', quantity: 'Quantity', share: 'Share', copied: 'Link copied', copyOrder: 'Copy order number', copyTracking: 'Copy tracking number', orderItems: 'Items in this order', confirmationSent: 'Order confirmation', confirmationSentTo: (email) => `Confirmation details are associated with ${email}.`, recoverOrder: 'Your order is saved in this browser session, so refreshing this page will not lose it.',
+      unavailableItems: 'Unavailable for this address', unavailableNamed: (names,state) => `${names} cannot be shipped to ${state}. Remove unavailable items to continue.`, removeUnavailable: 'Remove unavailable items', removeItem: 'Remove', removedUnavailable: 'Unavailable items removed. Totals have been updated.',
+      card: 'Card', applePay: 'Apple Pay', applePayUnavailable: 'Apple Pay is available only on supported devices with a connected payment provider.', demoPayment: 'Preview payment form · No real charge is made.', cardCvc: 'CVC', cardCvcPh: '123', payError: 'Please review the highlighted payment details.',
+      errZipFormat: 'Enter a valid 5-digit US ZIP code.', errZipState: 'This ZIP code does not match the selected state.', errCard: 'Enter a valid card number.', errExpiry: 'Use a valid expiry date in MM / YY format.', errExpired: 'This card has expired.', errCvc: 'Enter the 3 or 4-digit security code.', errEmail: 'Enter a valid email address.', errName: 'Enter the recipient name.', errAddress: 'Enter a complete street address and city.',
+      notifyEmail: 'Email for the opening notice', notifyEmailHint: 'Enter your email here; no need to scroll back to checkout.', notifySuccess: (state) => `You are on the ${state} opening notice list.`,
+      shippingTo: 'Shipping to', deliveredItems: 'Order summary', cancelTitle: 'Cancel this order?', cancelBody: 'This releases the reserved items and records a full refund. This action cannot be undone.', confirmCancel: 'Yes, cancel order', keepOrder: 'Keep order', returnTitle: 'Request a return', returnReason: 'Reason', reasonDamaged: 'Arrived damaged', reasonWrong: 'Wrong item received', reasonNotDescribed: 'Not as described', reasonOther: 'Other', returnDetail: 'Details (optional)', returnDetailPh: 'Tell us what happened so support can help.', submitReturn: 'Submit return request', returnNext: 'Support will review your request and email return instructions within 1–2 business days. Please keep the item and packaging; do not mail it back before receiving instructions.', finalSaleApplied: 'This order is not eligible for return under the current final-sale policy.', policyLink: 'View policy', requestFailed: 'This request cannot be completed for the current order status.', cancelDone: 'Order cancelled and inventory released.', returnDone: 'Return request submitted. Next steps are shown below.'
+    },
     compliance: {
       shippingTitle: 'Shipping Information',
       shippingBody: (regionText, free, flat, hasFree, eta, carriers, extraNote) => {
@@ -432,6 +442,16 @@ window.I18N = {
     footer: {
       line: '网页端仅售实物周边；星尘充值与高级会员（$14.99/月）仅在 Solmela iOS App 内提供。',
       shipping: '配送说明', returns: '退换政策', privacy: '隐私政策', contact: '联系我们', track: '订单查询', app: 'iOS App'
+    },
+
+    ux: {
+      search: '搜索器物、材质或编号', searchLabel: '搜索商品', inStockOnly: '仅看有货', clearSearch: '清除搜索', results: (n) => `共 ${n} 件器物`, noResults: '没有找到匹配的器物', noResultsHint: '试试其他关键词，或清除搜索与筛选条件。',
+      selectVariant: '选择规格', quickAdded: '已加入购物袋', addedKeepBrowsing: '已加入购物袋，可继续浏览或选择其他规格。', quantity: '数量', share: '分享', copied: '商品链接已复制', copyOrder: '复制订单号', copyTracking: '复制物流单号', orderItems: '本单商品', confirmationSent: '订单确认信息', confirmationSentTo: (email) => `订单确认信息关联至 ${email}。`, recoverOrder: '订单已保存在当前浏览器会话中，刷新本页也不会丢失。',
+      unavailableItems: '部分商品无法寄到该地址', unavailableNamed: (names,state) => `${names} 暂不可配送至 ${state}。移除后可继续结算其余商品。`, removeUnavailable: '移除不可配送商品', removeItem: '移除', removedUnavailable: '已移除不可配送商品，订单金额已更新。',
+      card: '银行卡', applePay: 'Apple Pay', applePayUnavailable: 'Apple Pay 仅在支持的设备且接入支付服务后可用。', demoPayment: '演示支付表单 · 不会发生真实扣款。', cardCvc: '安全码', cardCvcPh: '123', payError: '请检查标出的支付信息。',
+      errZipFormat: '请输入有效的 5 位美国邮编。', errZipState: '邮编与所选州不匹配，请核对。', errCard: '请输入有效的银行卡号。', errExpiry: '请按 MM / YY 输入有效有效期。', errExpired: '该银行卡已过期。', errCvc: '请输入 3 或 4 位安全码。', errEmail: '请输入有效的邮箱地址。', errName: '请输入收件人姓名。', errAddress: '请填写完整街道地址与城市。',
+      notifyEmail: '接收开放通知的邮箱', notifyEmailHint: '可在这里直接填写邮箱，无需返回上方结账表单。', notifySuccess: (state) => `已登记 ${state} 开放通知。`,
+      shippingTo: '收货地址', deliveredItems: '订单商品', cancelTitle: '确认取消这笔订单？', cancelBody: '取消后将释放预留库存，并记录全额退款；此操作无法撤销。', confirmCancel: '确认取消订单', keepOrder: '保留订单', returnTitle: '申请退货', returnReason: '退货原因', reasonDamaged: '收到时已破损', reasonWrong: '收到错误商品', reasonNotDescribed: '与商品描述不符', reasonOther: '其他原因', returnDetail: '补充说明（选填）', returnDetailPh: '请描述具体情况，便于客服处理。', submitReturn: '提交退货申请', returnNext: '客服将在 1–2 个工作日内审核并通过邮件发送寄回指引。请保留商品与包装，收到指引前请勿自行寄回。', finalSaleApplied: '根据当前最终销售政策，此订单不支持退货。', policyLink: '查看政策', requestFailed: '当前订单状态无法完成此操作。', cancelDone: '订单已取消，库存已释放。', returnDone: '退货申请已提交，后续指引见下方说明。'
     },
     compliance: {
       shippingTitle: '配送说明',
