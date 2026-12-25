@@ -344,16 +344,22 @@
         focalScale = Math.min(W, H) / 760;
         return;
       }
+      const stageTop = stage.getBoundingClientRect().top;
       if (mosaic) {
         const grid = mosaic.getBoundingClientRect();
         const progress = Math.min(1, Math.max(0, window.scrollY / H));
         const centerX = grid.left + grid.width / 2;
-        const centerY = grid.top + grid.height / 2 + window.scrollY;
+        const centerY = grid.top + grid.height / 2 + window.scrollY - stageTop;
         focalX = centerX + (W / 2 - centerX) * progress;
         focalY = centerY + (H / 2 - centerY) * progress;
         astroWrap.style.opacity = 'calc(var(--dial-opacity, 0.92) * ' + (1 - progress * 0.48) + ')';
         astroWrap.style.left = focalX + 'px';
         astroWrap.style.top = focalY + 'px';
+        // Keep the astrolabe clear of the frosted announcement bar
+        const announce = document.querySelector('.shop-announce');
+        const barBottom = announce ? announce.getBoundingClientRect().bottom : stageTop;
+        const clipTop = Math.max(0, barBottom + 18 - stageTop - (focalY - astroWrap.offsetHeight / 2));
+        astroWrap.style.clipPath = clipTop > 0 ? `inset(${clipTop.toFixed(1)}px 0 0 0)` : 'none';
       } else {
         focalX = astroWrap.offsetLeft + astroWrap.offsetWidth / 2;
         focalY = astroWrap.offsetTop + astroWrap.offsetHeight / 2;
