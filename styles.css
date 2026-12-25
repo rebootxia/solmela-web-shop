@@ -1838,6 +1838,8 @@ html.modal-open, body.modal-open {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.13);
 }
 .kpi-card:hover,
+.kpi-card:focus-within { z-index: 12; }
+.kpi-card:hover,
 .kpi-card:focus-within {
   z-index: 25;
 }
@@ -2685,7 +2687,17 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 
 /* ---------------- Admin Featured Bestsellers Configurator ---------------- */
+.featured-cfg-card {
+  position: relative;
+  overflow: visible;
+  z-index: 1;
+}
+.featured-cfg-card:hover,
+.featured-cfg-card:focus-within {
+  z-index: 12;
+}
 .featured-cfg-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
