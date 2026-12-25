@@ -3,7 +3,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const X_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 
-  const ui = { tab: 'overview', orderFilter: 'all', modal: null };
+  const ui = { tab: 'overview', orderFilter: 'all', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null };
   const root = document.getElementById('admin-app');
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
@@ -141,27 +141,81 @@
     `;
   }
 
+  function initProdDraft(p, settings) {
+    const enabled = window.Store.getEnabledLocales(settings);
+    const locales = {};
+    enabled.forEach((loc) => {
+      const src = (p && p.locales && p.locales[loc.code]) || {};
+      locales[loc.code] = {
+        title: src.title !== undefined ? src.title : (loc.code === 'en' ? (p?.title || '') : loc.code === 'zh' ? (p?.titleZh || '') : ''),
+        description: src.description !== undefined ? src.description : (loc.code === 'en' ? (p?.description || '') : loc.code === 'zh' ? (p?.descriptionZh || '') : ''),
+        shippingNote: src.shippingNote || ''
+      };
+    });
+    const dDays = (p && Array.isArray(p.dispatchDays) && p.dispatchDays.length >= 2) ? p.dispatchDays : (settings.dispatchDays || [2, 3]);
+    return {
+      id: p?.id || '',
+      sku: p?.sku || ('SLM-' + Math.floor(100 + Math.random() * 899)),
+      category: p?.category || 'Lifestyle',
+      priceUsd: p?.priceUsd ?? 38,
+      weightOz: p?.weightOz ?? 10,
+      dimensions: p?.dimensions || '6 × 4 × 1 in',
+      onHand: p?.onHand ?? 20,
+      status: p?.status || 'active',
+      image: p?.image || './assets/deck.jpg',
+      prop65: Boolean(p?.prop65),
+      editLocale: isZh() ? 'zh' : 'en',
+      locales,
+      shippingRule: p?.shippingRule || 'inherit',
+      customShippingUsd: p?.customShippingUsd ?? 8.95,
+      dispatchMode: p?.dispatchMode || 'inherit',
+      dispatchMin: dDays[0],
+      dispatchMax: dDays[1],
+      regionOverride: p?.regionOverride || 'inherit',
+      allowedStates: Array.isArray(p?.allowedStates) && p.allowedStates.length ? p.allowedStates.slice() : ['CA']
+    };
+  }
+
+  function ensurePolicyDraft(settings) {
+    const enabled = window.Store.getEnabledLocales(settings);
+    if (!ui.policyDraft) ui.policyDraft = {};
+    enabled.forEach((loc) => {
+      if (!ui.policyDraft[loc.code]) {
+        const src = (settings.policyLocales && settings.policyLocales[loc.code]) || {};
+        ui.policyDraft[loc.code] = {
+          shippingAddendum: src.shippingAddendum || '',
+          returnPolicy: src.returnPolicy || '',
+          safetyNotice: src.safetyNotice || ''
+        };
+      }
+    });
+    if (!ui.policyLocale || !enabled.some((l) => l.code === ui.policyLocale)) {
+      ui.policyLocale = isZh() ? 'zh' : 'en';
+    }
+    return ui.policyDraft;
+  }
+
   function renderProducts(state) {
     const a = A();
     return `
       <div class="admin-head"><div><h1>${esc(a.prodTitle)}</h1></div><button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button></div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
-        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(a.colWeight)}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
+        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(L('Shipping / Region', '物流与地区规则'))}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
       </tr></thead><tbody>
         ${state.products.map((p) => {
           const av = window.Store.availableOf(p);
-          const sm = window.Store.skuShippingMeta(p, state.settings, lang());
-          const ruleTag = sm.rule === 'free'
-            ? `<span class="pill pill-green" style="font-size:10px;padding:1px 6px;">${esc(L('SKU Free', '单品免邮'))}</span>`
-            : sm.rule === 'custom_rate'
-            ? `<span class="pill pill-violet" style="font-size:10px;padding:1px 6px;">${esc(L(`Flat ${window.Store.fmtMoney(p.customShippingUsd || 0)}`, `独立 ${window.Store.fmtMoney(p.customShippingUsd || 0)}`))}</span>`
-            : '';
-          const regTag = p.regionOverride === 'selected' && (p.allowedStates || []).length
-            ? `<span class="pill pill-gold" style="font-size:10px;padding:1px 6px;">${esc(p.allowedStates.join('·'))}</span>`
-            : '';
+          const pills = [];
+          if (p.shippingRule === 'free') pills.push(`<span class="pill pill-green" style="font-size:10.5px;padding:2px 7px;">${esc(L('Free Shipping', '单品免邮'))}</span>`);
+          else if (p.shippingRule === 'custom_rate') pills.push(`<span class="pill pill-violet" style="font-size:10.5px;padding:2px 7px;">${esc(L(`Rate ${window.Store.fmtMoney(p.customShippingUsd || 0)}`, `独立 ${window.Store.fmtMoney(p.customShippingUsd || 0)}`))}</span>`);
+          if (p.dispatchMode === 'custom' && Array.isArray(p.dispatchDays)) pills.push(`<span class="pill" style="font-size:10.5px;padding:2px 7px;">${esc(`${p.dispatchDays[0]}–${p.dispatchDays[1]}d`)}</span>`);
+          if (p.regionOverride === 'selected' && (p.allowedStates || []).length) pills.push(`<span class="pill pill-cyan" style="font-size:10.5px;padding:2px 7px;">${esc(window.Store.regionBadgeText({ mode: 'selected', states: p.allowedStates }, lang()))}</span>`);
+          const ruleCell = pills.length
+            ? `<div style="display:flex;gap:5px;flex-wrap:wrap;">${pills.join('')}</div>`
+            : `<span style="font-size:12px;color:var(--text-dim);">${esc(L('Global default', '跟随全局'))}</span>`;
           return `<tr>
-            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(isZh() ? (p.titleZh || p.title) : p.title)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="mono" style="font-size:11px;color:var(--text-dim);">${esc(p.sku)}</span>${ruleTag}${regTag}</div></div></div></td>
-            <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td><td style="color:var(--text-muted);">${esc(p.weightOz)} oz</td>
+            <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(window.Store.productTitle(p, lang()))}</div><div style="font-size:11px;color:var(--text-dim);"><span class="mono">${esc(p.sku)}</span> · ${esc(p.weightOz)} oz</div></div></div></td>
+            <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td>
+            <td>${ruleCell}</td>
             <td><div style="display:flex;align-items:center;gap:6px;"><span class="pill ${av === 0 ? 'pill-coral' : av <= 5 ? 'pill-gold' : 'pill-green'}">${av}</span><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="-1">−1</button><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="5">+5</button></div></td>
             <td><span class="pill ${p.status === 'active' ? 'pill-cyan' : ''}">${esc(p.status === 'active' ? a.active : a.draft)}</span></td>
             <td><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-xs" data-action="toggle-prod" data-id="${p.id}">${esc(p.status === 'active' ? a.unpublish : a.publish)}</button><button class="btn btn-ghost btn-xs" data-action="open-prod-form" data-id="${p.id}">${esc(a.edit)}</button></div></td>
@@ -209,83 +263,221 @@
     const caActive = window.Store.isStateAllowed(s, 'CA');
     const handlingWarn = caActive && /handling/i.test(s.shippingLineLabel || '');
     const allCodes = (window.SOLMELA_STATES || []).map(([c]) => c);
-    const eta = s.deliveryEstimate || { en: '2–5 business days', zh: '2–5 个工作日' };
-    const pNote = s.shippingPolicyNote || { en: '', zh: '' };
-    const rShort = s.returnPolicyShort || { en: '', zh: '' };
+    const dDays = Array.isArray(s.dispatchDays) ? s.dispatchDays : [2, 3];
+    const tDays = Array.isArray(s.transitDays) ? s.transitDays : [2, 5];
+    const activeCarriers = Array.isArray(s.carriers) && s.carriers.length ? s.carriers : ['USPS', 'UPS'];
+    const enabledLocales = window.Store.getEnabledLocales(s);
+    const extraChoices = (window.SOLMELA_EXTRA_LOCALES || []).filter((x) => !enabledLocales.some((e) => e.code === x.code));
+    const pDraft = ensurePolicyDraft(s);
+    const pLoc = ui.policyLocale;
+    const curPol = pDraft[pLoc] || { shippingAddendum: '', returnPolicy: '', safetyNotice: '' };
+    const autoBaseText = window.Store.formatAutoShippingPolicy(s, pLoc);
+    const liveBannerPreview = window.Store.formatStoreAnnouncement(s, lang());
+
     return `
       <div class="admin-head"><div><h1>${esc(a.shipTitle)}</h1></div></div>
+
+      <!-- Card 1: Clean Full-Width Shipping Coverage -->
+      <div class="card card-pad" style="margin-bottom:18px;">
+        <div class="ship-sec-head">
+          <div>
+            <h3 style="margin:0;font-size:15.5px;font-weight:500;">${esc(L('1. Shipping Coverage', '1. 配送区域范围'))}</h3>
+            <p style="margin:3px 0 0;font-size:12.5px;color:var(--text-muted);">${esc(L('Switch between selected states (1, 2–3, or N states) and unrestricted U.S.-wide delivery.', '支持从单州逐步扩展到多州，或一键切换为全美不限地区。'))}</p>
+          </div>
+          <span class="pill ${isAll ? 'pill-green' : 'pill-cyan'}">${esc(window.Store.regionSummaryText(s, lang()))}</span>
+        </div>
+
+        <div class="ship-mode-bar">
+          <div class="seg">
+            <button type="button" class="${!isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="selected">${esc(L('Selected States', '指定州 / 地区'))}</button>
+            <button type="button" class="${isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="all">${esc(L('All U.S. (Unrestricted)', '全美开放（不限地区）'))}</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;color:var(--text-dim);">${esc(L('Quick stages:', '阶段快捷切换：'))}</span>
+            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="ca_only">${esc(L('CA Only', '仅加州 (CA)'))}</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="west_coast">${esc(L('West Coast (3)', '西海岸 3 州'))}</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="three_states">${esc(L('CA · NY · WA', '核心 3 州 (CA·NY·WA)'))}</button>
+          </div>
+        </div>
+
+        ${!isAll ? `
+          <div class="state-grid state-grid-scroll" style="margin-top:12px;">
+            ${allCodes.map((c) => {
+              const on = (s.allowedStates || []).includes(c);
+              return `<button type="button" class="state-chip ${on ? 'active' : ''}" data-action="toggle-zone" data-state="${c}">${c}${on ? ' ✓' : ''}</button>`;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <div class="ship-preview-strip">
+          <span>${esc(L('Storefront Banner Preview:', '前台顶部公告实时预览：'))}</span>
+          <strong>${esc(liveBannerPreview)}</strong>
+        </div>
+      </div>
+
+      <!-- Lower Balanced 2-Column Grid: Structured Parameters vs Scalable Multi-Language Copy -->
       <div class="grid-2" style="align-items:start;">
-        <div class="card card-pad">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
-            <h3 style="margin:0;font-size:16px;font-weight:500;">${esc(a.zoneTitle)}</h3>
-            <span class="pill ${isAll ? 'pill-green' : 'pill-cyan'}">${esc(window.Store.regionSummaryText(s, lang()))}</span>
+        <!-- Card 2: Language-Independent Structured Rates & Fulfillment -->
+        <form class="card card-pad" data-form="ship-rates-save">
+          <div style="margin-bottom:14px;">
+            <h3 style="margin:0;font-size:15.5px;font-weight:500;">${esc(L('2. Rates & Fulfillment (Structured)', '2. 运费与履约参数（语言无关配置）'))}</h3>
+            <p style="margin:3px 0 0;font-size:12px;color:var(--text-dim);">${esc(L('Numeric thresholds, days, and carriers format automatically into every storefront language.', '金额、天数与承运商按结构化数据存储，自动渲染为各语种前台文案，无需重复翻译数字。'))}</p>
           </div>
-          <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);">${esc(a.zoneDesc)}</p>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <div class="seg">
-              <button type="button" class="${!isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="selected">${esc(L('Selected States', '指定地区'))}</button>
-              <button type="button" class="${isAll ? 'active' : ''}" data-action="set-region-mode" data-mode="all">${esc(L('All U.S. (Unrestricted)', '不限地区（全美）'))}</button>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="ca_only">${esc(L('1 State: CA', '单州: CA'))}</button>
-              <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="three_states">${esc(L('3 States: CA·NY·WA', '3 州: CA·NY·WA'))}</button>
-              <button type="button" class="btn btn-ghost btn-xs" data-action="region-preset" data-preset="all_us">${esc(L('All 50+DC', '全美开放'))}</button>
+
+          <div class="ship-group-box">
+            <div class="form-row" style="align-items:end;">
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Standard Flat Rate (USD)', '全局标准运费 (USD)'))}</label>
+                <input class="input" type="number" step="0.01" min="0" name="flatShippingUsd" value="${esc(s.flatShippingUsd)}" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                  <label style="margin:0;">${esc(L('Order Free-Shipping Threshold', '全店满额免邮门槛 (USD)'))}</label>
+                  <button type="button" class="switch ${s.freeShippingEnabled ? 'on' : ''}" data-action="toggle-set" data-key="freeShippingEnabled" aria-label="Toggle free shipping"></button>
+                </div>
+                ${s.freeShippingEnabled
+                  ? `<input class="input" type="number" step="1" min="1" name="freeShippingOverUsd" value="${esc(s.freeShippingOverUsd || 75)}" />`
+                  : `<div class="input" style="color:var(--text-dim);background:rgba(255,255,255,0.02);">${esc(L('Disabled (flat rate applies)', '已关闭满额免邮'))}</div>`}
+              </div>
             </div>
           </div>
-          ${isAll
-            ? `<div class="callout callout-cyan">${esc(L('Unrestricted mode enabled: all 50 U.S. states and DC can checkout. Items with SKU-level region overrides remain restricted individually.', '已开启不限地区模式：全美 50 州及 DC 均可正常下单。单独设置过地区限制的商品仍会按单品规则校验。'))}</div>`
-            : `<div class="state-grid state-grid-scroll">${allCodes.map((c) => { const on = (s.allowedStates || []).includes(c); return `<button type="button" class="state-chip ${on ? 'active' : ''}" data-action="toggle-zone" data-state="${c}">${c} ${on ? '✓' : '+'}</button>`; }).join('')}</div>`}
-          <hr style="border:none;border-top:1px solid var(--border);margin:22px 0;" />
-          <h3 style="margin:0 0 12px;font-size:16px;font-weight:500;">${esc(a.ratesTitle)}</h3>
-          <form data-form="ship-save">
+
+          <div class="ship-group-box">
             <div class="form-row">
-              <div class="field"><label>${esc(a.flatRate)}</label><input class="input" type="number" step="0.01" min="0" name="flatShippingUsd" value="${esc(s.flatShippingUsd)}" /></div>
-              <div class="field"><label>${esc(a.freeOver)}</label><input class="input" type="number" step="1" min="0" name="freeShippingOverUsd" value="${esc(s.freeShippingOverUsd)}" /></div>
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Default Dispatch (Business Days)', '默认备货发出（工作日）'))}</label>
+                <div class="range-inputs">
+                  <input class="input" type="number" min="1" max="30" name="dispatchMin" value="${esc(dDays[0])}" />
+                  <span>–</span>
+                  <input class="input" type="number" min="1" max="30" name="dispatchMax" value="${esc(dDays[1])}" />
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Est. Transit After Dispatch (Days)', '发出后预计送达（工作日）'))}</label>
+                <div class="range-inputs">
+                  <input class="input" type="number" min="1" max="45" name="transitMin" value="${esc(tDays[0])}" />
+                  <span>–</span>
+                  <input class="input" type="number" min="1" max="45" name="transitMax" value="${esc(tDays[1])}" />
+                </div>
+              </div>
             </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Est. Delivery (EN)', '预计送达时效（英文）'))}</label><input class="input" type="text" name="etaEn" value="${esc(eta.en || '')}" placeholder="2–5 business days" /></div>
-              <div class="field"><label>${esc(L('Est. Delivery (中文)', '预计送达时效（中文）'))}</label><input class="input" type="text" name="etaZh" value="${esc(eta.zh || '')}" placeholder="2–5 个工作日" /></div>
+            <div class="field" style="margin:12px 0 0;">
+              <label>${esc(L('Active Carriers', '承运商（多选）'))}</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${(window.SOLMELA_CARRIERS || ['USPS', 'UPS', 'FedEx', 'DHL']).map((cr) => {
+                  const on = activeCarriers.includes(cr);
+                  return `<button type="button" class="state-chip ${on ? 'active' : ''}" data-action="toggle-carrier" data-carrier="${esc(cr)}">${esc(cr)}${on ? ' ✓' : ''}</button>`;
+                }).join('')}
+              </div>
             </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Carriers Text', '承运商说明'))}</label><input class="input" type="text" name="shippingCarriers" value="${esc(s.shippingCarriers || '')}" placeholder="USPS Ground Advantage / UPS Ground" /></div>
-              <div class="field"><label>${esc(L('Label Origin', '面单寄件地'))}</label><input class="input" type="text" name="originLabel" value="${esc(s.originLabel || '')}" /></div>
-            </div>
-            <div class="field"><label>${esc(a.lineLabel)}</label><input class="input" type="text" name="shippingLineLabel" value="${esc(s.shippingLineLabel)}" /><span class="field-hint">${esc(a.lineHint)}</span></div>
-            ${handlingWarn ? `<div class="callout callout-coral">${esc(a.handlingWarn(s.shippingLineLabel))}</div>` : `<div class="callout callout-cyan">✓ ${esc(a.handlingOk)}</div>`}
-            <div class="field"><label>${esc(a.labelTool)}</label>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>${esc(a.labelTool)}</label>
               <select class="select" name="carrierPreset">
                 <option value="pirateship" ${s.carrierPreset === 'pirateship' ? 'selected' : ''}>Pirate Ship ($0/mo · USPS / UPS)</option>
-                <option value="shippo" ${s.carrierPreset === 'shippo' ? 'selected' : ''}>Shippo Starter ($0/mo · Multi-carrier + API)</option>
-                <option value="easypost" ${s.carrierPreset === 'easypost' ? 'selected' : ''}>EasyPost (API-first)</option>
+                <option value="shippo" ${s.carrierPreset === 'shippo' ? 'selected' : ''}>Shippo Starter ($0/mo · Multi-carrier)</option>
+                <option value="easypost" ${s.carrierPreset === 'easypost' ? 'selected' : ''}>EasyPost (API)</option>
               </select>
             </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Extra Shipping Note (EN)', '补充配送说明（英文）'))}</label><textarea class="textarea" name="shipNoteEn" style="min-height:66px;" placeholder="${esc(L('Optional note appended to Shipping Policy', '可选，追加在配送说明弹窗末尾'))}">${esc(pNote.en || '')}</textarea></div>
-              <div class="field"><label>${esc(L('Extra Shipping Note (中文)', '补充配送说明（中文）'))}</label><textarea class="textarea" name="shipNoteZh" style="min-height:66px;" placeholder="${esc(L('Optional note appended to Shipping Policy', '可选，追加在配送说明弹窗末尾'))}">${esc(pNote.zh || '')}</textarea></div>
+            <div class="field">
+              <label>${esc(L('4×6 Label Origin', '面单寄件地标识'))}</label>
+              <input class="input" type="text" name="originLabel" value="${esc(s.originLabel || '')}" />
             </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Return Policy (EN)', '标准退换说明（英文）'))}</label><textarea class="textarea" name="retEn" style="min-height:66px;">${esc(rShort.en || '')}</textarea></div>
-              <div class="field"><label>${esc(L('Return Policy (中文)', '标准退换说明（中文）'))}</label><textarea class="textarea" name="retZh" style="min-height:66px;">${esc(rShort.zh || '')}</textarea></div>
+          </div>
+
+          <details class="admin-adv-details">
+            <summary>${esc(L('Tax & Billing Line Settings', '运费计税与账单行高级设置'))}</summary>
+            <div style="padding-top:12px;">
+              <div class="field">
+                <label>${esc(a.lineLabel)}</label>
+                <input class="input" type="text" name="shippingLineLabel" value="${esc(s.shippingLineLabel)}" />
+                <span class="field-hint">${esc(a.lineHint)}</span>
+              </div>
+              ${handlingWarn ? `<div class="callout callout-coral" style="margin-bottom:10px;">${esc(a.handlingWarn(s.shippingLineLabel))}</div>` : ''}
+              <div class="toggle-row" style="padding:8px 0;">
+                <div><div style="font-size:13px;font-weight:500;">${esc(a.taxShip)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.taxShipSub)}</div></div>
+                <button type="button" class="switch ${s.shippingTaxable ? 'on' : ''}" data-action="toggle-set" data-key="shippingTaxable"></button>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-dim);line-height:1.55;margin-top:6px;">
+                <strong>${esc(L('Tax Estimator Reference:', '内置多州估算税率：'))}</strong> CA 7.25%–10.25% · NY 8.00% · WA 6.50% · TX 6.25% · OR/DE/MT/NH/AK 0%
+              </div>
             </div>
-            <button class="btn btn-primary btn-sm" type="submit">${esc(a.saveBtn)}</button>
-          </form>
-        </div>
-        <div class="card card-pad">
-          <h3 style="margin:0 0 12px;font-size:16px;font-weight:500;">${esc(a.taxControls)}</h3>
-          <div class="toggle-row"><div><div style="font-size:13.5px;font-weight:500;">${esc(a.taxShip)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.taxShipSub)}</div></div><button class="switch ${s.shippingTaxable ? 'on' : ''}" data-action="toggle-set" data-key="shippingTaxable"></button></div>
-          <div class="toggle-row"><div><div style="font-size:13.5px;font-weight:500;">${esc(a.prop65)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.prop65Sub)}</div></div><button class="switch ${s.prop65Enabled ? 'on' : ''}" data-action="toggle-set" data-key="prop65Enabled"></button></div>
-          <div class="toggle-row"><div><div style="font-size:13.5px;font-weight:500;">${esc(a.finalSale)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.finalSaleSub)}</div></div><button class="switch ${s.returnPolicyFinalSale ? 'on' : ''}" data-action="toggle-set" data-key="returnPolicyFinalSale"></button></div>
-          <div class="callout" style="margin-top:16px;font-size:12px;">
-            <strong style="color:#fff;">${esc(L('Multi-State Tax Reference', '多州估算税率参考'))}</strong><br/>
-            <div style="margin-top:6px;"><strong>CA</strong>: <code>941xx</code> 8.625% · <code>900xx</code> 9.50% · <code>921xx</code> 7.75% · <code>943xx</code> 9.125% · ${esc(L('Base', '基准'))} 7.25%</div>
-            <div style="margin-top:4px;"><strong>${esc(L('Sample States', '常见州示例'))}</strong>: NY 8.00% · WA 6.50% · TX 6.25% · IL 6.25% · FL 6.00%</div>
-            <div style="margin-top:4px;"><strong>${esc(L('No Sales Tax', '免销售税州'))}</strong>: OR / DE / MT / NH / AK (0%)</div>
+          </details>
+
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary btn-sm" type="submit">${esc(L('Save Rates & Fulfillment', '保存运费与履约参数'))}</button>
           </div>
-          <div class="callout callout-cyan" style="margin-top:12px;font-size:12px;">
-            <strong style="color:#fff;">${esc(L('Per-SKU Overrides', '单品级覆写说明'))}</strong><br/>
-            ${esc(L('Open Products → Edit to configure item-level free shipping, dedicated fragile fees (excluded from global threshold), dispatch lead time, custom shipping notes, or per-SKU state restrictions.', '前往「商品与上架 → 编辑」可为单个 SKU 设置：单品免邮、独立运费（不参与满额包邮）、发货时效、配送特别提示及单品地区限制。'))}
+        </form>
+
+        <!-- Card 3: Extensible Multi-Locale Policy Copy -->
+        <form class="card card-pad" data-form="ship-policy-save">
+          <div style="margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15.5px;font-weight:500;">${esc(L('3. Multi-Language Policy Copy', '3. 多语言政策文案（可扩展语种）'))}</h3>
+            <p style="margin:3px 0 0;font-size:12px;color:var(--text-dim);">${esc(L('Add future languages anytime. Empty fields automatically fall back to English (Default).', '可随时扩展新语种；未填写的语种字段在前台自动回退至默认英文（English）。'))}</p>
           </div>
-        </div>
+
+          <div class="locale-bar">
+            <div class="locale-tabs">
+              ${enabledLocales.map((loc) => {
+                const d = pDraft[loc.code] || {};
+                const filled = Boolean((d.returnPolicy && d.returnPolicy.trim()) || (d.shippingAddendum && d.shippingAddendum.trim()));
+                const removable = loc.code !== 'en' && loc.code !== 'zh';
+                return `
+                  <span class="locale-tab ${pLoc === loc.code ? 'active' : ''}">
+                    <button type="button" class="locale-tab-btn" data-action="set-policy-locale" data-locale="${esc(loc.code)}">
+                      <span class="loc-dot ${filled || loc.code === 'en' ? 'ok' : ''}"></span>
+                      ${esc(loc.label)}${loc.code === 'en' ? ` (${esc(L('Default', '默认'))})` : ''}
+                    </button>
+                    ${removable ? `<button type="button" class="locale-rm-btn" data-action="remove-locale" data-locale="${esc(loc.code)}" title="Remove">×</button>` : ''}
+                  </span>`;
+              }).join('')}
+            </div>
+            ${extraChoices.length ? `
+              <select class="select select-xs" data-action-change="add-locale" aria-label="Add language">
+                <option value="">+ ${esc(L('Add Locale', '新增语种'))}</option>
+                ${extraChoices.map((x) => `<option value="${esc(x.code)}">${esc(x.label)} (${esc(x.code)})</option>`).join('')}
+              </select>
+            ` : ''}
+          </div>
+
+          <div class="auto-policy-preview">
+            <div class="auto-policy-tag">${esc(L('Auto-generated base shipping summary', '系统自动生成的基础配送说明'))} · <span class="mono">${esc(pLoc)}</span></div>
+            <p>${esc(autoBaseText)}</p>
+          </div>
+
+          <div class="field">
+            <label>${esc(L('Custom Shipping Addendum', '补充配送说明'))} (${esc(pLoc)})</label>
+            <textarea class="textarea" style="min-height:62px;" data-pol-field="shippingAddendum" placeholder="${esc(L('Optional extra paragraph appended to Shipping Information modal (leave blank to use auto summary only)', '可选：追加在配送说明弹窗第二段；留空则仅展示上方自动生成的标准说明'))}">${esc(curPol.shippingAddendum || '')}</textarea>
+          </div>
+
+          <div class="toggle-row" style="padding:8px 0;">
+            <div><div style="font-size:13px;font-weight:500;">${esc(a.finalSale)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.finalSaleSub)}</div></div>
+            <button type="button" class="switch ${s.returnPolicyFinalSale ? 'on' : ''}" data-action="toggle-set" data-key="returnPolicyFinalSale"></button>
+          </div>
+          ${!s.returnPolicyFinalSale ? `
+            <div class="field" style="margin-top:6px;">
+              <label>${esc(L('Standard Return Policy', '标准退换货文案'))} (${esc(pLoc)})</label>
+              <textarea class="textarea" style="min-height:58px;" data-pol-field="returnPolicy" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.returnPolicy || '')}</textarea>
+            </div>
+          ` : ''}
+
+          <div class="toggle-row" style="padding:8px 0;">
+            <div><div style="font-size:13px;font-weight:500;">${esc(a.prop65)}</div><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.prop65Sub)}</div></div>
+            <button type="button" class="switch ${s.prop65Enabled ? 'on' : ''}" data-action="toggle-set" data-key="prop65Enabled"></button>
+          </div>
+          ${s.prop65Enabled ? `
+            <div class="field" style="margin-top:6px;margin-bottom:0;">
+              <label>${esc(L('Safety & Material Notice Text', '安全与材质折叠说明文案'))} (${esc(pLoc)})</label>
+              <textarea class="textarea" style="min-height:58px;" data-pol-field="safetyNotice" placeholder="${esc(L('Falls back to English if left empty', '留空时自动回退至默认英文'))}">${esc(curPol.safetyNotice || '')}</textarea>
+            </div>
+          ` : ''}
+
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary btn-sm" type="submit">${esc(L('Save Multi-Language Copy', '保存多语言政策文案'))}</button>
+          </div>
+        </form>
       </div>
     `;
   }
@@ -317,7 +509,6 @@
     const shipped = state.orders.find((o) => o.shipment) || state.orders[0];
     const addr = (o) => o ? `${o.shippingAddress.name}, ${o.shippingAddress.line1}, ${o.shippingAddress.city}, ${o.shippingAddress.state} ${o.shippingAddress.zip}` : 'Maya Lin, 742 Market St, San Francisco, CA 94107';
     if (tplId === 'order_shipped') {
-      const etaObj = state.settings.deliveryEstimate || { en: '2–5 business days', zh: '2–5 个工作日' };
       return {
         to: shipped?.email || 'chloe.park@example.com',
         vars: {
@@ -326,7 +517,7 @@
           carrier: shipped?.shipment ? `${shipped.shipment.carrier} ${shipped.shipment.service}` : 'USPS Ground Advantage',
           tracking_no: shipped?.shipment?.trackingNo || '94001118995628471234',
           shipping_address: addr(shipped),
-          delivery_eta: isZh() ? (etaObj.zh || etaObj.en) : (etaObj.en || etaObj.zh)
+          delivery_eta: window.Store.fmtDayRange(state.settings.transitDays || [2, 5], lang())
         }
       };
     }
@@ -506,49 +697,122 @@
       </div></div></div>`;
     } else if (m.type === 'prod') {
       const ex = m.id ? state.products.find((p) => p.id === m.id) : null;
-      const p = ex || { id: '', sku: 'SLM-' + Math.floor(100 + Math.random() * 899), title: '', titleZh: '', category: 'Lifestyle', priceUsd: 38, weightOz: 10, dimensions: '6 × 4 × 1 in', onHand: 20, status: 'active', prop65: false, image: './assets/deck.jpg', description: '', descriptionZh: '', leadTime: { en: 'Ships in 2–3 business days', zh: '下单后 2–3 个工作日内发货' }, shippingRule: 'inherit', customShippingUsd: 0, shippingNote: { en: '', zh: '' }, regionOverride: 'inherit', allowedStates: [] };
-      const lt = (p.leadTime && typeof p.leadTime === 'object') ? p.leadTime : { en: String(p.leadTime || ''), zh: '' };
-      const sn = (p.shippingNote && typeof p.shippingNote === 'object') ? p.shippingNote : { en: String(p.shippingNote || ''), zh: '' };
+      if (!ui.prodDraft || ui.prodDraft.id !== (ex?.id || '')) {
+        ui.prodDraft = initProdDraft(ex, state.settings);
+      }
+      const d = ui.prodDraft;
+      const enabledLocales = window.Store.getEnabledLocales(state.settings);
+      enabledLocales.forEach((loc) => {
+        if (!d.locales[loc.code]) d.locales[loc.code] = { title: '', description: '', shippingNote: '' };
+      });
+      if (!enabledLocales.some((l) => l.code === d.editLocale)) d.editLocale = 'en';
+      const curL = d.locales[d.editLocale] || { title: '', description: '', shippingNote: '' };
+      const allCodes = (window.SOLMELA_STATES || []).map(([c]) => c);
+      const gDisp = state.settings.dispatchDays || [2, 3];
       lastAdminModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}" style="max-width:740px;"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
-        <form class="modal-body" data-form="prod-save"><input type="hidden" name="id" value="${esc(p.id)}" />
-          <div class="form-row"><div class="field"><label>${esc(L('Title (EN) *', '英文名称 *'))}</label><input class="input" name="title" value="${esc(p.title)}" required /></div><div class="field"><label>${esc(L('Title (中文)', '中文名称'))}</label><input class="input" name="titleZh" value="${esc(p.titleZh || '')}" /></div></div>
-          <div class="form-row"><div class="field"><label>SKU *</label><input class="input mono" name="sku" value="${esc(p.sku)}" required /></div><div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" name="category">${['Decks', 'Mascots', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div></div>
-          <div class="form-row-3"><div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" name="priceUsd" value="${esc(p.priceUsd)}" required /></div><div class="field"><label>${esc(L('Weight (oz)', '重量 (oz)'))}</label><input class="input" type="number" min="1" name="weightOz" value="${esc(p.weightOz)}" required /></div><div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" name="onHand" value="${esc(p.onHand)}" required /></div></div>
-          <div class="form-row-3"><div class="field"><label>${esc(L('Dimensions', '尺寸规格'))}</label><input class="input" name="dimensions" value="${esc(p.dimensions || '6 × 4 × 1 in')}" /></div><div class="field"><label>${esc(L('Status', '状态'))}</label><select class="select" name="status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div><div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" name="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${p.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div></div>
-          <div class="form-row"><div class="field"><label>${esc(L('Description (EN)', '英文描述'))}</label><textarea class="textarea" name="description">${esc(p.description || '')}</textarea></div><div class="field"><label>${esc(L('Description (中文)', '中文描述'))}</label><textarea class="textarea" name="descriptionZh">${esc(p.descriptionZh || '')}</textarea></div></div>
-          <div class="sku-ship-panel">
-            <div style="font-size:13px;font-weight:500;color:#fff;margin-bottom:10px;">${esc(L('Shipping & Region Rules (Per SKU)', '单品配送与运费规则（可覆写全局）'))}</div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Shipping Fee Rule', '运费规则'))}</label>
-                <select class="select" name="shippingRule">
-                  <option value="inherit" ${(p.shippingRule || 'inherit') === 'inherit' ? 'selected' : ''}>${esc(L('Follow Global Rule', '跟随全局运费与满邮'))}</option>
-                  <option value="free" ${p.shippingRule === 'free' ? 'selected' : ''}>${esc(L('Free Shipping (This SKU)', '该商品单品免运费'))}</option>
-                  <option value="custom_rate" ${p.shippingRule === 'custom_rate' ? 'selected' : ''}>${esc(L('Custom Flat Rate (Excluded from Free Threshold)', '独立运费（不参与全店满邮）'))}</option>
-                </select>
-              </div>
-              <div class="field"><label>${esc(L('Custom Fee (USD / item)', '独立运费（USD / 件，仅独立运费生效）'))}</label><input class="input" type="number" step="0.01" min="0" name="customShippingUsd" value="${esc(p.customShippingUsd || 0)}" /></div>
-            </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Dispatch Lead Time (EN)', '发货时效（英文）'))}</label><input class="input" name="leadTimeEn" value="${esc(lt.en || '')}" placeholder="Ships in 2–3 business days" /></div>
-              <div class="field"><label>${esc(L('Dispatch Lead Time (中文)', '发货时效（中文）'))}</label><input class="input" name="leadTimeZh" value="${esc(lt.zh || '')}" placeholder="下单后 2–3 个工作日内发货" /></div>
-            </div>
-            <div class="form-row">
-              <div class="field"><label>${esc(L('Region Override', '单品地区限制'))}</label>
-                <select class="select" name="regionOverride">
-                  <option value="inherit" ${(p.regionOverride || 'inherit') === 'inherit' ? 'selected' : ''}>${esc(L('Follow Global Region', '跟随全局配送地区'))}</option>
-                  <option value="selected" ${p.regionOverride === 'selected' ? 'selected' : ''}>${esc(L('Restrict to Specific States', '仅限指定州（与全局取交集）'))}</option>
-                </select>
-              </div>
-              <div class="field"><label>${esc(L('Allowed States (comma-separated)', '指定州代码（英文逗号分隔，如 CA, NY, WA）'))}</label><input class="input mono" name="allowedStatesCsv" value="${esc((p.allowedStates || []).join(', '))}" placeholder="CA, NY, WA" /></div>
-            </div>
-            <div class="form-row">
-              <div class="field" style="margin-bottom:0;"><label>${esc(L('SKU Shipping Note (EN)', '单品配送说明（英文，展示于详情页）'))}</label><input class="input" name="shipNoteEn" value="${esc(sn.en || '')}" placeholder="${esc(L('Optional note e.g. fragile or seasonal shipping', '可选，如易碎品防震/夏季温控'))}" /></div>
-              <div class="field" style="margin-bottom:0;"><label>${esc(L('SKU Shipping Note (中文)', '单品配送说明（中文，展示于详情页）'))}</label><input class="input" name="shipNoteZh" value="${esc(sn.zh || '')}" placeholder="${esc(L('Optional note e.g. fragile or seasonal shipping', '可选，如易碎品防震/夏季温控'))}" /></div>
-            </div>
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}" style="max-width:680px;"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
+        <form class="modal-body" data-form="prod-save">
+          <!-- Zone 1: Language-Independent Core Attributes -->
+          <div class="form-row-3">
+            <div class="field"><label>SKU *</label><input class="input mono" data-pd-field="sku" value="${esc(d.sku)}" required /></div>
+            <div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" data-pd-field="category">${['Decks', 'Mascots', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${d.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div>
+            <div class="field"><label>${esc(L('Status', '上架状态'))}</label><select class="select" data-pd-field="status"><option value="active" ${d.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${d.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin:14px 0 16px;"><input type="checkbox" name="prop65" ${p.prop65 ? 'checked' : ''} /> ${esc(L('Include safety & material notice on detail page', '在商品详情页折叠栏展示安全与材质说明（如香氛 / 颜料提示）'))}</label>
-          <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Cancel', '取消'))}</button><button type="submit" class="btn btn-primary btn-sm">${esc(L('Save', '保存'))}</button></div>
+          <div class="form-row-3">
+            <div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" data-pd-field="priceUsd" value="${esc(d.priceUsd)}" required /></div>
+            <div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" data-pd-field="onHand" value="${esc(d.onHand)}" required /></div>
+            <div class="field"><label>${esc(L('Artwork', '主图预设'))}</label><select class="select" data-pd-field="image">${window.ART_PRESETS.map((ap) => `<option value="${ap.src}" ${d.image === ap.src ? 'selected' : ''}>${esc(ap.label)}</option>`).join('')}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>${esc(L('Weight (oz)', '重量 (oz)'))}</label><input class="input" type="number" min="1" data-pd-field="weightOz" value="${esc(d.weightOz)}" required /></div>
+            <div class="field"><label>${esc(L('Dimensions', '尺寸规格'))}</label><input class="input" data-pd-field="dimensions" value="${esc(d.dimensions)}" /></div>
+          </div>
+
+          <!-- Zone 2: Extensible Multi-Locale Product Copy -->
+          <div class="sku-ship-panel" style="margin-top:2px;">
+            <div class="locale-bar" style="margin-bottom:10px;">
+              <span style="font-size:12.5px;font-weight:500;color:#fff;">${esc(L('Localized Copy', '多语言商品信息'))}</span>
+              <div class="locale-tabs">
+                ${enabledLocales.map((loc) => {
+                  const ld = d.locales[loc.code] || {};
+                  const filled = Boolean(ld.title && ld.title.trim());
+                  return `<span class="locale-tab ${d.editLocale === loc.code ? 'active' : ''}">
+                    <button type="button" class="locale-tab-btn" data-action="set-prod-locale" data-locale="${esc(loc.code)}">
+                      <span class="loc-dot ${filled ? 'ok' : ''}"></span>${esc(loc.label)}${loc.code === 'en' ? ' *' : ''}
+                    </button>
+                  </span>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="field"><label>${esc(L('Product Title', '商品名称'))} (${esc(d.editLocale)})${d.editLocale === 'en' ? ' *' : ''}</label><input class="input" data-pd-loc="title" value="${esc(curL.title)}" placeholder="${esc(d.editLocale === 'en' ? 'Required default title' : L('Optional — falls back to English if blank', '可选，留空时回退默认英文'))}" ${d.editLocale === 'en' ? 'required' : ''} /></div>
+            <div class="field"><label>${esc(L('Description', '商品描述'))} (${esc(d.editLocale)})</label><textarea class="textarea" style="min-height:64px;" data-pd-loc="description">${esc(curL.description)}</textarea></div>
+            <div class="field" style="margin-bottom:0;"><label>${esc(L('Special Delivery Note (Optional)', '单品配送补充提示（可选，展示在详情页运费行下）'))} (${esc(d.editLocale)})</label><input class="input" data-pd-loc="shippingNote" value="${esc(curL.shippingNote)}" placeholder="${esc(L('e.g. Fragile double-boxed / Ships Mon–Wed in summer', '如：易碎双层防震包装 / 夏季周一至周三寄出'))}" /></div>
+          </div>
+
+          <!-- Zone 3: Progressive-Disclosure Shipping & Region Overrides -->
+          <div class="sku-ship-panel" style="margin-top:12px;">
+            <div style="font-size:12.5px;font-weight:500;color:#fff;margin-bottom:10px;">${esc(L('Logistics & Region Rules', '物流与配送地区规则（默认跟随全局，按需覆写）'))}</div>
+            <div class="form-row-3">
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Shipping Fee', '运费规则'))}</label>
+                <select class="select" data-pd-override="shippingRule">
+                  <option value="inherit" ${d.shippingRule === 'inherit' ? 'selected' : ''}>${esc(L('Follow Global', '跟随全局'))}</option>
+                  <option value="free" ${d.shippingRule === 'free' ? 'selected' : ''}>${esc(L('Free Shipping', '单品免运费'))}</option>
+                  <option value="custom_rate" ${d.shippingRule === 'custom_rate' ? 'selected' : ''}>${esc(L('Special Flat Rate', '独立固定运费'))}</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Dispatch Time', '备货时效'))}</label>
+                <select class="select" data-pd-override="dispatchMode">
+                  <option value="inherit" ${d.dispatchMode === 'inherit' ? 'selected' : ''}>${esc(L(`Global (${gDisp[0]}–${gDisp[1]}d)`, `跟随全局 (${gDisp[0]}–${gDisp[1]}天)`))}</option>
+                  <option value="custom" ${d.dispatchMode === 'custom' ? 'selected' : ''}>${esc(L('Custom Days', '自定义备货天数'))}</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>${esc(L('Eligible Regions', '可配送地区'))}</label>
+                <select class="select" data-pd-override="regionOverride">
+                  <option value="inherit" ${d.regionOverride === 'inherit' ? 'selected' : ''}>${esc(L('Follow Global', '跟随全局地区'))}</option>
+                  <option value="selected" ${d.regionOverride === 'selected' ? 'selected' : ''}>${esc(L('Specific States Only', '单品限定指定州'))}</option>
+                </select>
+              </div>
+            </div>
+
+            ${d.shippingRule === 'custom_rate' ? `
+              <div class="override-subbox">
+                <label>${esc(L('Dedicated Fee per Item (USD, excluded from free-shipping threshold)', '单件独立运费 (USD，不计入全店满额免邮)'))}</label>
+                <input class="input" style="max-width:180px;" type="number" step="0.01" min="0" data-pd-field="customShippingUsd" value="${esc(d.customShippingUsd)}" />
+              </div>
+            ` : ''}
+
+            ${d.dispatchMode === 'custom' ? `
+              <div class="override-subbox">
+                <label>${esc(L('Custom Dispatch Window (Business Days)', '自定义备货工作日区间（自动适配多语言）'))}</label>
+                <div class="range-inputs" style="max-width:220px;">
+                  <input class="input" type="number" min="1" max="30" data-pd-field="dispatchMin" value="${esc(d.dispatchMin)}" />
+                  <span>–</span>
+                  <input class="input" type="number" min="1" max="30" data-pd-field="dispatchMax" value="${esc(d.dispatchMax)}" />
+                </div>
+              </div>
+            ` : ''}
+
+            ${d.regionOverride === 'selected' ? `
+              <div class="override-subbox">
+                <label>${esc(L('Select Allowed States for This SKU (intersects with global region)', '点击选择该商品允许配送的州（与全局范围取交集）'))}</label>
+                <div class="state-grid state-grid-scroll" style="max-height:118px;">
+                  ${allCodes.map((c) => {
+                    const on = d.allowedStates.includes(c);
+                    return `<button type="button" class="state-chip ${on ? 'active' : ''}" data-action="toggle-prod-state" data-state="${c}">${c}${on ? ' ✓' : ''}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted);margin:14px 0 16px;cursor:pointer;">
+            <input type="checkbox" data-pd-check="prop65" ${d.prop65 ? 'checked' : ''} />
+            ${esc(L('Show collapsible safety & material notice on product detail page', '在商品详情页底部显示折叠的「安全与材质说明」'))}
+          </label>
+          <div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" data-action="close-modal">${esc(L('Cancel', '取消'))}</button><button type="submit" class="btn btn-primary btn-sm">${esc(L('Save Product', '保存商品'))}</button></div>
         </form></div></div>`;
     } else if (m.type === 'email') {
       const tpl = (state.emailTemplates || []).find((t) => t.id === m.id);
@@ -655,11 +919,54 @@
     if (!btn) return;
     const act = btn.dataset.action;
     if (act === 'close-bg' && e.target !== btn) return;
-    if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; renderModal(window.Store.get()); return; }
+    if (act === 'close-modal' || act === 'close-bg') { ui.modal = null; ui.emailDraft = null; ui.prodDraft = null; renderModal(window.Store.get()); return; }
     if (act === 'tab') { ui.tab = btn.dataset.tab; render(); }
     else if (act === 'set-lang') { window.Store.setAdminLang(btn.dataset.lang); toast(btn.dataset.lang === 'zh' ? '后台已切换为中文' : 'Admin switched to English'); }
     else if (act === 'set-mode') { window.Store.updateSettings({ storefrontMode: btn.dataset.mode }); toast(btn.dataset.mode === 'live' ? A().modeLive : A().modeSoon); }
-    else if (act === 'open-prod-form') { ui.modal = { type: 'prod', id: btn.dataset.id || null }; renderModal(window.Store.get()); }
+    else if (act === 'open-prod-form') {
+      const st = window.Store.get();
+      const ex = btn.dataset.id ? st.products.find((p) => p.id === btn.dataset.id) : null;
+      ui.prodDraft = initProdDraft(ex, st.settings);
+      ui.modal = { type: 'prod', id: btn.dataset.id || null };
+      renderModal(st);
+    }
+    else if (act === 'set-prod-locale') {
+      if (ui.prodDraft) { ui.prodDraft.editLocale = btn.dataset.locale; renderModal(window.Store.get()); }
+    }
+    else if (act === 'toggle-prod-state') {
+      if (ui.prodDraft) {
+        const c = btn.dataset.state;
+        const set = new Set(ui.prodDraft.allowedStates || ['CA']);
+        if (set.has(c)) {
+          if (set.size === 1) { toast(L('Keep at least 1 state', '请至少保留 1 个限定州'), true); return; }
+          set.delete(c);
+        } else set.add(c);
+        ui.prodDraft.allowedStates = Array.from(set);
+        renderModal(window.Store.get());
+      }
+    }
+    else if (act === 'set-policy-locale') {
+      ui.policyLocale = btn.dataset.locale;
+      render();
+    }
+    else if (act === 'remove-locale') {
+      const code = btn.dataset.locale;
+      if (window.Store.removeLocale(code)) {
+        if (ui.policyDraft) delete ui.policyDraft[code];
+        ui.policyLocale = isZh() ? 'zh' : 'en';
+        render();
+        toast(L(`Removed locale ${code}`, `已移除语种 ${code}`));
+      }
+    }
+    else if (act === 'toggle-carrier') {
+      const cr = btn.dataset.carrier;
+      const cur = new Set(window.Store.get().settings.carriers || ['USPS', 'UPS']);
+      if (cur.has(cr)) {
+        if (cur.size === 1) { toast(L('Keep at least 1 carrier', '请至少保留 1 家承运商'), true); return; }
+        cur.delete(cr);
+      } else cur.add(cr);
+      window.Store.updateSettings({ carriers: Array.from(cur) });
+    }
     else if (act === 'toggle-email-tpl') {
       const t = (window.Store.get().emailTemplates || []).find((x) => x.id === btn.dataset.id);
       if (t) {
@@ -719,11 +1026,12 @@
     else if (act === 'region-preset') {
       window.Store.applyRegionPreset(btn.dataset.preset);
       const labels = {
-        ca_only: L('Applied preset: CA only', '已应用预设：仅限 CA'),
-        three_states: L('Applied preset: CA, NY, WA', '已应用预设：CA、NY、WA'),
-        all_us: L('Applied preset: All U.S. (unrestricted)', '已应用预设：全美不限地区')
+        ca_only: L('Coverage set: California (CA)', '配送范围已设为：加州 (CA)'),
+        west_coast: L('Coverage set: CA, OR, WA', '配送范围已设为：西海岸 3 州'),
+        three_states: L('Coverage set: CA, NY, WA', '配送范围已设为：CA、NY、WA'),
+        all_us: L('Coverage set: All U.S. states', '配送范围已设为：全美不限地区')
       };
-      toast(labels[btn.dataset.preset] || L('Preset applied', '已应用预设'));
+      toast(labels[btn.dataset.preset] || L('Coverage updated', '配送范围已更新'));
     }
     else if (act === 'toggle-zone') { if (!window.Store.toggleAllowedState(btn.dataset.state)) toast(L('Keep at least 1 state in selected mode', '指定地区模式下请至少保留 1 个州'), true); }
     else if (act === 'toggle-set') { const k = btn.dataset.key; window.Store.updateSettings({ [k]: !window.Store.get().settings[k] }); }
@@ -734,21 +1042,64 @@
       const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = 'solmela-waitlist.csv'; aEl.click();
       toast(L('CSV exported', 'CSV 已导出'));
     }
-    else if (act === 'reset-all') { window.Store.resetAll(); ui.modal = null; toast(L('Reset complete', '已重置初始数据')); }
+    else if (act === 'reset-all') { ui.policyDraft = null; ui.prodDraft = null; window.Store.resetAll(); ui.modal = null; toast(L('Reset complete', '已重置初始数据')); }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.actionChange === 'add-locale' && el.value) {
+      const code = el.value;
+      if (window.Store.addLocale(code)) {
+        ui.policyLocale = code;
+        render();
+        toast(L(`Added locale: ${code}`, `已新增配置语种：${code}`));
+      }
+      return;
+    }
+    if (el.dataset.pdOverride && ui.prodDraft) {
+      ui.prodDraft[el.dataset.pdOverride] = el.value;
+      renderModal(window.Store.get());
+      return;
+    }
+    if (el.dataset.pdCheck && ui.prodDraft) {
+      ui.prodDraft[el.dataset.pdCheck] = el.checked;
+      return;
+    }
+    if (el.dataset.pdField && ui.prodDraft) {
+      ui.prodDraft[el.dataset.pdField] = el.value;
+    }
   });
 
   document.addEventListener('input', (e) => {
-    const f = e.target.dataset.emField;
+    const el = e.target;
+    if (el.dataset.polField) {
+      const st = window.Store.get();
+      const draft = ensurePolicyDraft(st.settings);
+      if (!draft[ui.policyLocale]) draft[ui.policyLocale] = { shippingAddendum: '', returnPolicy: '', safetyNotice: '' };
+      draft[ui.policyLocale][el.dataset.polField] = el.value;
+      return;
+    }
+    if (el.dataset.pdField && ui.prodDraft) {
+      ui.prodDraft[el.dataset.pdField] = el.value;
+      return;
+    }
+    if (el.dataset.pdLoc && ui.prodDraft) {
+      const loc = ui.prodDraft.editLocale;
+      if (!ui.prodDraft.locales[loc]) ui.prodDraft.locales[loc] = { title: '', description: '', shippingNote: '' };
+      ui.prodDraft.locales[loc][el.dataset.pdLoc] = el.value;
+      return;
+    }
+    const f = el.dataset.emField;
     if (!f || !ui.emailDraft || !ui.modal || ui.modal.type !== 'email') return;
     const eLang = ui.emailDraft.lang === 'zh' ? 'zh' : 'en';
-    ui.emailDraft[f][eLang] = e.target.value;
+    ui.emailDraft[f][eLang] = el.value;
     const sample = emailSampleVars(ui.modal.id, window.Store.get());
     if (f === 'subject') {
-      const el = document.getElementById('em-prev-subject');
-      if (el) el.textContent = interpolateTpl(e.target.value, sample.vars);
+      const prevEl = document.getElementById('em-prev-subject');
+      if (prevEl) prevEl.textContent = interpolateTpl(el.value, sample.vars);
     } else if (f === 'body') {
-      const el = document.getElementById('em-prev-body');
-      if (el) el.textContent = interpolateTpl(e.target.value, sample.vars);
+      const prevEl = document.getElementById('em-prev-body');
+      if (prevEl) prevEl.textContent = interpolateTpl(el.value, sample.vars);
     }
   });
 
@@ -764,65 +1115,87 @@
       });
       ui.modal = null; ui.emailDraft = null; render();
       toast(L('Email template saved', '邮件模板已保存'));
-    } else if (form.dataset.form === 'ship-save') {
+    } else if (form.dataset.form === 'ship-rates-save') {
+      const cur = window.Store.get().settings;
+      const dMin = Math.max(1, Number(fd.get('dispatchMin') || 2));
+      const dMax = Math.max(dMin, Number(fd.get('dispatchMax') || dMin));
+      const tMin = Math.max(1, Number(fd.get('transitMin') || 2));
+      const tMax = Math.max(tMin, Number(fd.get('transitMax') || tMin));
       window.Store.updateSettings({
         flatShippingUsd: Math.max(0, Number(fd.get('flatShippingUsd') || 0)),
-        freeShippingOverUsd: Math.max(0, Number(fd.get('freeShippingOverUsd') || 0)),
+        freeShippingOverUsd: cur.freeShippingEnabled ? Math.max(1, Number(fd.get('freeShippingOverUsd') || 75)) : cur.freeShippingOverUsd,
+        dispatchDays: [dMin, dMax],
+        transitDays: [tMin, tMax],
         shippingLineLabel: String(fd.get('shippingLineLabel') || 'Shipping').trim() || 'Shipping',
         carrierPreset: String(fd.get('carrierPreset') || 'shippo'),
-        deliveryEstimate: {
-          en: String(fd.get('etaEn') || '2–5 business days').trim() || '2–5 business days',
-          zh: String(fd.get('etaZh') || '2–5 个工作日').trim() || '2–5 个工作日'
-        },
-        shippingCarriers: String(fd.get('shippingCarriers') || 'USPS / UPS').trim() || 'USPS / UPS',
-        originLabel: String(fd.get('originLabel') || 'SOLMELA FULFILLMENT · LOS ANGELES, CA 90012').trim(),
-        shippingPolicyNote: {
-          en: String(fd.get('shipNoteEn') || '').trim(),
-          zh: String(fd.get('shipNoteZh') || '').trim()
-        },
-        returnPolicyShort: {
-          en: String(fd.get('retEn') || '').trim() || 'Unopened physical goods may be returned within 30 days of delivery.',
-          zh: String(fd.get('retZh') || '').trim() || '未拆封实物商品可在签收后 30 天内申请全额退款。'
-        }
+        originLabel: String(fd.get('originLabel') || 'SOLMELA FULFILLMENT · LOS ANGELES, CA 90012').trim()
       });
-      toast(L('Shipping rules & policies saved', '配送规则与政策文案已保存'));
-    } else if (form.dataset.form === 'prod-save') {
-      const id = String(fd.get('id') || '').trim();
-      const title = String(fd.get('title') || '').trim();
-      const validCodes = new Set((window.SOLMELA_STATES || []).map(([c]) => c));
-      const parsedStates = String(fd.get('allowedStatesCsv') || '')
-        .split(/[\s,，、]+/)
-        .map((s) => s.trim().toUpperCase())
-        .filter((s) => validCodes.has(s));
-      const regionOverride = String(fd.get('regionOverride') || 'inherit') === 'selected' && parsedStates.length ? 'selected' : 'inherit';
-      const snEn = String(fd.get('shipNoteEn') || '').trim();
-      const snZh = String(fd.get('shipNoteZh') || '').trim();
-      const ltEn = String(fd.get('leadTimeEn') || 'Ships in 2–3 business days').trim();
-      const ltZh = String(fd.get('leadTimeZh') || '下单后 2–3 个工作日内发货').trim();
+      toast(L('Rates & fulfillment saved', '运费与履约参数已保存'));
+    } else if (form.dataset.form === 'ship-policy-save') {
+      const st = window.Store.get();
+      const draft = ensurePolicyDraft(st.settings);
+      const nextLocales = Object.assign({}, st.settings.policyLocales || {});
+      Object.keys(draft).forEach((code) => {
+        nextLocales[code] = {
+          shippingAddendum: String(draft[code].shippingAddendum || '').trim(),
+          returnPolicy: String(draft[code].returnPolicy || '').trim(),
+          safetyNotice: String(draft[code].safetyNotice || '').trim()
+        };
+      });
+      if (!nextLocales.en?.returnPolicy) {
+        nextLocales.en = Object.assign({}, nextLocales.en, { returnPolicy: 'Unopened physical goods may be returned within 30 days of delivery for a full refund.' });
+      }
+      window.Store.updateSettings({ policyLocales: nextLocales });
+      ui.policyDraft = null;
+      render();
+      toast(L('Multi-language policy copy saved', '多语言政策文案已保存'));
+    } else if (form.dataset.form === 'prod-save' && ui.prodDraft) {
+      const d = ui.prodDraft;
+      const enTitle = String(d.locales.en?.title || '').trim();
+      if (!enTitle) {
+        d.editLocale = 'en';
+        renderModal(window.Store.get());
+        toast(L('Default English title is required', '请填写默认英文（English）商品名称'), true);
+        return;
+      }
+      const cleanLocales = {};
+      Object.keys(d.locales).forEach((code) => {
+        cleanLocales[code] = {
+          title: String(d.locales[code].title || '').trim(),
+          description: String(d.locales[code].description || '').trim(),
+          shippingNote: String(d.locales[code].shippingNote || '').trim()
+        };
+      });
+      const dMin = Math.max(1, Number(d.dispatchMin || 2));
+      const dMax = Math.max(dMin, Number(d.dispatchMax || dMin));
       window.Store.upsertProduct({
-        id: id || undefined,
-        sku: String(fd.get('sku') || '').trim(),
-        title,
-        titleZh: String(fd.get('titleZh') || '').trim() || title,
-        handle: title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ('sku-' + Date.now()),
-        category: String(fd.get('category') || 'Lifestyle'),
-        priceUsd: Math.max(1, Number(fd.get('priceUsd') || 20)),
-        weightOz: Math.max(1, Number(fd.get('weightOz') || 8)),
-        dimensions: String(fd.get('dimensions') || '6 × 4 × 1 in').trim() || '6 × 4 × 1 in',
-        onHand: Math.max(0, Number(fd.get('onHand') || 0)),
-        status: String(fd.get('status') || 'active'),
-        image: String(fd.get('image') || './assets/deck.jpg'),
-        description: String(fd.get('description') || '').trim(),
-        descriptionZh: String(fd.get('descriptionZh') || '').trim(),
-        prop65: fd.get('prop65') === 'on',
-        leadTime: { en: ltEn, zh: ltZh },
-        shippingRule: String(fd.get('shippingRule') || 'inherit'),
-        customShippingUsd: Math.max(0, Number(fd.get('customShippingUsd') || 0)),
-        shippingNote: (snEn || snZh) ? { en: snEn || snZh, zh: snZh || snEn } : null,
-        regionOverride,
-        allowedStates: regionOverride === 'selected' ? Array.from(new Set(parsedStates)) : []
+        id: d.id || undefined,
+        sku: String(d.sku || '').trim(),
+        title: enTitle,
+        titleZh: cleanLocales.zh?.title || enTitle,
+        handle: enTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ('sku-' + Date.now()),
+        category: d.category || 'Lifestyle',
+        priceUsd: Math.max(1, Number(d.priceUsd || 20)),
+        weightOz: Math.max(1, Number(d.weightOz || 8)),
+        dimensions: String(d.dimensions || '6 × 4 × 1 in').trim() || '6 × 4 × 1 in',
+        onHand: Math.max(0, Number(d.onHand || 0)),
+        status: d.status || 'active',
+        image: d.image || './assets/deck.jpg',
+        description: cleanLocales.en?.description || '',
+        descriptionZh: cleanLocales.zh?.description || cleanLocales.en?.description || '',
+        prop65: Boolean(d.prop65),
+        locales: cleanLocales,
+        shippingRule: d.shippingRule || 'inherit',
+        customShippingUsd: Math.max(0, Number(d.customShippingUsd || 0)),
+        dispatchMode: d.dispatchMode || 'inherit',
+        dispatchDays: [dMin, dMax],
+        regionOverride: d.regionOverride === 'selected' && d.allowedStates.length ? 'selected' : 'inherit',
+        allowedStates: d.regionOverride === 'selected' ? d.allowedStates.slice() : []
       });
-      ui.modal = null; render(); toast(L('Product saved', '商品已保存'));
+      ui.modal = null;
+      ui.prodDraft = null;
+      render();
+      toast(L('Product saved', '商品已保存'));
     }
   });
 

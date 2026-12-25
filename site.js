@@ -112,26 +112,18 @@
   const toastRoot = document.getElementById('toast-root');
 
   const lang = () => window.Store.getLang('en');
-  const T = () => window.I18N[lang()];
-  const pTitle = (p) => lang() === 'zh' ? (p.titleZh || p.title) : p.title;
-  const pDesc = (p) => lang() === 'zh' ? (p.descriptionZh || p.description) : p.description;
-  const pLead = (p) => (p.leadTime && typeof p.leadTime === 'object') ? (p.leadTime[lang()] || p.leadTime.en) : (p.leadTime || '');
-  const vLabel = (v) => lang() === 'zh' ? (v.nameZh || v.name) : v.name;
+  const uiLang = () => window.Store.baseLang(lang());
+  const T = () => window.I18N[uiLang()];
+  const pTitle = (p) => window.Store.productTitle(p, lang());
+  const pDesc = (p) => window.Store.productDesc(p, lang());
+  const pLead = (p, settings) => window.Store.fmtDispatchText(p, settings || window.Store.get().settings, lang());
+  const vLabel = (v) => uiLang() === 'zh' ? (v.nameZh || v.name) : v.name;
   const catLabel = (c) => {
     const t = T().shop;
     return c === 'All' ? t.all : c === 'Decks' ? t.decks : c === 'Mascots' ? t.mascots : c === 'Lifestyle' ? t.lifestyle : t.sets;
   };
   const allowedStr = (s) => window.Store.regionSummaryText(s, lang());
-  const announceText = (settings) => {
-    const t = T().shop;
-    const free = Number(settings.freeShippingOverUsd || 0);
-    return t.announce(
-      window.Store.regionSummaryText(settings, lang()),
-      window.Store.fmtMoney(free),
-      window.Store.fmtMoney(settings.flatShippingUsd || 0),
-      free > 0
-    );
-  };
+  const announceText = (settings) => window.Store.formatStoreAnnouncement(settings, lang());
   const firstAllowedState = (region) => {
     if (region.mode === 'all') return 'CA';
     return region.states[0] || 'CA';
@@ -182,8 +174,7 @@
           </nav>
           <div class="header-actions">
             <div class="lang-toggle" role="group" aria-label="Language">
-              <button class="${lang() === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">EN</button>
-              <button class="${lang() === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
+              ${window.Store.getEnabledLocales(state.settings).map((loc) => `<button class="${lang() === loc.code ? 'active' : ''}" data-action="set-lang" data-lang="${esc(loc.code)}">${esc(loc.short)}</button>`).join('')}
             </div>
             <button class="bag-btn" data-action="open-cart" aria-label="${esc(t.bag)}">
               ${BAG_SVG}
@@ -383,12 +374,7 @@
           const avail = window.Store.availableOf(p);
           const oos = avail <= 0;
           const sm = window.Store.skuShippingMeta(p, state.settings, lang());
-          let tagHtml = '';
-          if (oos) tagHtml = `<span class="pill pill-coral">${esc(t.outOfStock)}</span>`;
-          else if (avail <= 5) tagHtml = `<span class="pill pill-gold">${esc(t.lowStock(avail))}</span>`;
-          else if (sm.rule === 'free') tagHtml = `<span class="pill pill-green">${esc(sm.badge)}</span>`;
-          else if (sm.rule === 'custom_rate') tagHtml = `<span class="pill pill-violet">${esc(sm.badge)}</span>`;
-          else if (sm.regionBadge) tagHtml = `<span class="pill pill-cyan">${esc(sm.regionBadge)}</span>`;
+          const tagHtml = sm.badges.map((b) => `<span class="pill ${b.cls}">${esc(b.text)}</span>`).join('');
           return `
             <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
               <div class="product-img-wrap">
@@ -398,7 +384,7 @@
               <div class="product-body">
                 <span class="product-cat">${esc(catLabel(p.category))}</span>
                 <h3 class="product-title">${esc(pTitle(p))}</h3>
-                <span style="font-size:12.5px;color:var(--text-dim);">${esc(pLead(p))}</span>
+                <span style="font-size:12.5px;color:var(--text-dim);">${esc(sm.leadTime)}</span>
                 <div class="product-foot">
                   <span class="product-price">${window.Store.fmtMoney(p.priceUsd)}</span>
                   <span class="btn btn-sm ${oos ? 'btn-ghost' : 'btn-cyan'}">${oos ? esc(t.notifyShort) : esc(t.addToBag)}</span>
@@ -493,9 +479,9 @@
     const fallbackAllowed = firstAllowedState(region);
     const totals = window.Store.calcCartTotals(state.cart, f.zip, f.state);
     const shipLabel = state.settings.shippingLineLabel || 'Shipping';
-    const eta = (state.settings.deliveryEstimate && (state.settings.deliveryEstimate[lang()] || state.settings.deliveryEstimate.en)) || (lang() === 'zh' ? '2–5 个工作日' : '2–5 business days');
-    const carriers = state.settings.shippingCarriers || 'USPS / UPS';
-    const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : (state.settings.returnPolicyShort[lang()] || state.settings.returnPolicyShort.en);
+    const eta = window.Store.fmtDayRange(state.settings.transitDays || [2, 5], lang());
+    const carriers = window.Store.fmtCarriers(state.settings);
+    const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : window.Store.policyText(state.settings, 'returnPolicy', lang());
 
     if (ui.lastOrder) {
       const o = ui.lastOrder;
@@ -834,7 +820,7 @@
       const progressText = totals.hasFreeOnly
         ? '✦ ' + ct.allFree
         : showBar
-        ? (remain > 0 ? ct.freeRemain(window.Store.fmtMoney(remain)) : '✦ ' + ct.freeUnlocked)
+        ? (remain > 0 ? ct.freeRemain(window.Store.fmtMoneyClean(remain)) : '✦ ' + ct.freeUnlocked)
         : '';
       const cartShipNote = totals.customShippingTotal > 0 ? ct.customShipNote(window.Store.fmtMoney(totals.customShippingTotal)) : '';
       const cartShipText = totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee);
@@ -997,38 +983,50 @@
                     <div class="variant-row">
                       ${p.variants.map((v) => `<button class="variant-btn ${v.name === vName ? 'active' : ''}" data-action="set-pdp-variant" data-variant="${esc(v.name)}">${esc(vLabel(v))}${v.delta ? ` (+$${v.delta})` : ''}</button>`).join('')}
                     </div>` : ''}
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-                    <span class="pill ${oos ? 'pill-coral' : 'pill-green'}">${oos ? esc(T().shop.outOfStock) : esc(pt.inStock(avail))}</span>
-                    <span class="pill">${esc(p.weightOz)} oz · ${esc(p.dimensions)}</span>
-                    ${sm.rule === 'free' ? `<span class="pill pill-green">${esc(sm.badge)}</span>` : sm.rule === 'custom_rate' ? `<span class="pill pill-violet">${esc(sm.badge)}</span>` : ''}
+                  <div class="pdp-status-row">
+                    <span class="pdp-dot ${oos ? 'is-oos' : avail <= 5 ? 'is-low' : 'is-ok'}"></span>
+                    <span>${oos ? esc(T().shop.outOfStock) : avail <= 5 ? esc(T().shop.lowStock(avail)) : esc(pt.inStock(avail))}</span>
+                    <span class="pdp-sep">·</span>
+                    <span>${esc(sm.leadTime)}</span>
+                    <span class="pdp-sep">·</span>
+                    <span style="color:var(--text-dim);">${esc(p.weightOz)} oz · ${esc(p.dimensions)}</span>
                   </div>
                   ${oos ? `
                     <form class="card" style="padding:14px;background:rgba(16,17,21,0.55);margin-bottom:14px;" data-form="restock-notify" data-prod="${esc(p.title)}">
                       <div style="font-size:13px;font-weight:500;margin-bottom:8px;">${esc(T().shop.oosTitle)}</div>
                       <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.notifyBtn)}</button></div>
                     </form>` : `
-                    <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:12px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(price)}</button>`}
-                  <div class="pdp-shipping-box">
-                    <div class="pdp-shipping-head">
-                      <span>${esc(pt.shippingTitle)}</span>
-                      <button type="button" class="pdp-policy-link" data-action="open-compliance" data-doc="shipping">${esc(pt.seePolicy)}</button>
+                    <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:14px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(price)}</button>`}
+                  <div class="pdp-spec-table">
+                    <div class="pdp-spec-row">
+                      <span class="pdp-spec-label">${esc(pt.rowShipping)}</span>
+                      <div class="pdp-spec-val">
+                        <span class="${sm.rule === 'free' ? 'pdp-val-free' : ''}">${esc(sm.rateSummary)}</span>
+                        ${sm.note ? `<div class="pdp-spec-sub">${esc(sm.note)}</div>` : ''}
+                      </div>
                     </div>
-                    <div class="pdp-shipping-rate">${esc(sm.line)}</div>
-                    <div class="pdp-shipping-grid">
-                      ${sm.leadTime ? `<div><span>${esc(pt.leadTimeLabel)}</span><strong>${esc(sm.leadTime)}</strong></div>` : ''}
-                      <div><span>${esc(pt.etaLabel)}</span><strong>${esc(sm.eta)}</strong></div>
-                      <div><span>${esc(pt.regionLabel)}</span><strong>${esc(sm.regionText)}</strong></div>
+                    <div class="pdp-spec-row">
+                      <span class="pdp-spec-label">${esc(pt.rowDelivery)}</span>
+                      <div class="pdp-spec-val">
+                        <span>${esc(sm.deliverySummary)}</span>
+                        <button type="button" class="pdp-inline-link" data-action="open-compliance" data-doc="shipping">${esc(pt.detailsLink)}</button>
+                      </div>
                     </div>
-                    ${sm.note ? `<div class="pdp-shipping-note"><strong>${esc(pt.noteLabel)}${lang() === 'zh' ? '：' : ': '}</strong>${esc(sm.note)}</div>` : ''}
+                    <div class="pdp-spec-row">
+                      <span class="pdp-spec-label">${esc(pt.rowReturns)}</span>
+                      <div class="pdp-spec-val">
+                        <span>${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : window.Store.policyText(state.settings, 'returnPolicy', lang()))}</span>
+                        <button type="button" class="pdp-inline-link" data-action="open-compliance" data-doc="returns">${esc(pt.detailsLink)}</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="pdp-meta-notes">
-                    <div class="pdp-returns-line"><strong>${esc(pt.returnsTitle)}</strong> ${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : (state.settings.returnPolicyShort[lang()] || state.settings.returnPolicyShort.en))}</div>
-                    ${p.prop65 && state.settings.prop65Enabled ? `
+                  ${p.prop65 && state.settings.prop65Enabled ? `
+                    <div class="pdp-meta-notes">
                       <details class="pdp-notice">
                         <summary>${esc(pt.prop65Title)} ${CHEV_SVG}</summary>
-                        <p>${esc(pt.prop65Body)}</p>
-                      </details>` : ''}
-                  </div>
+                        <p>${esc(window.Store.policyText(state.settings, 'safetyNotice', lang()))}</p>
+                      </details>
+                    </div>` : ''}
                 </div>
               </div>
             </div>
@@ -1037,14 +1035,13 @@
     } else if (m.type === 'compliance') {
       const c = T().compliance;
       const st = state.settings;
-      const regionText = allowedStr(st);
-      const freeOver = Number(st.freeShippingOverUsd || 0);
-      const eta = (st.deliveryEstimate && (st.deliveryEstimate[lang()] || st.deliveryEstimate.en)) || (lang() === 'zh' ? '2–5 个工作日' : '2–5 business days');
-      const carriers = st.shippingCarriers || 'USPS / UPS';
-      const extraNote = (st.shippingPolicyNote && (st.shippingPolicyNote[lang()] || st.shippingPolicyNote.en)) || '';
+      const autoShip = window.Store.formatAutoShippingPolicy(st, lang());
+      const extraNote = window.Store.policyText(st, 'shippingAddendum', lang());
+      const shipFull = extraNote ? `${autoShip}\n\n${extraNote}` : autoShip;
+      const retBase = window.Store.policyText(st, 'returnPolicy', lang());
       const map = {
-        shipping: [c.shippingTitle, c.shippingBody(regionText, window.Store.fmtMoney(freeOver), window.Store.fmtMoney(st.flatShippingUsd), freeOver > 0, eta, carriers, extraNote)],
-        returns: [c.returnsTitle, st.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(st.returnPolicyShort[lang()] || st.returnPolicyShort.en)],
+        shipping: [c.shippingTitle, shipFull],
+        returns: [c.returnsTitle, st.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(retBase)],
         privacy: [c.privacyTitle, c.privacyBody],
         contact: [c.contactTitle, c.contactBody]
       };
@@ -1083,7 +1080,7 @@
 
   function calcPageSig(state) {
     const s = state.settings;
-    return `${lang()}|${ui.route}|${s.storefrontMode}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingOverUsd}|${JSON.stringify(s.deliveryEstimate)}|${s.shippingCarriers}|${JSON.stringify(s.shippingPolicyNote)}|${JSON.stringify(s.returnPolicyShort)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.title, p.titleZh, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates, p.shippingNote, p.leadTime]))}|${state.orders.length}`;
+    return `${lang()}|${ui.route}|${s.storefrontMode}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
   }
 
   function render() {

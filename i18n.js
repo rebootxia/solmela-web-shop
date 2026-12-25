@@ -93,16 +93,11 @@ window.I18N = {
     pdp: {
       variant: 'Edition',
       inStock: (n) => `${n} in stock`,
-      shipsOnly: (regionText, isRestricted) => isRestricted ? `Ships to ${regionText}` : `Ships across ${regionText}`,
-      shippingTitle: 'Shipping & Delivery',
-      leadTimeLabel: 'Dispatch',
-      etaLabel: 'Est. Delivery',
-      regionLabel: 'Regions',
-      noteLabel: 'Note',
-      seePolicy: 'View full shipping details →',
+      rowShipping: 'Shipping',
+      rowDelivery: 'Delivery',
+      rowReturns: 'Returns',
+      detailsLink: 'Details',
       prop65Title: 'Safety & Material Notice',
-      prop65Body: 'Safety notice (including CA Proposition 65 where applicable): Certain fragrance oils or pigments may expose you to chemicals known to the State of California to cause cancer or reproductive harm.',
-      returnsTitle: 'Returns:',
       finalSale: 'All sales are final. No refunds or exchanges once shipped.'
     },
     cart: {
@@ -354,16 +349,11 @@ window.I18N = {
     pdp: {
       variant: '版本规格',
       inStock: (n) => `现货 ${n} 件`,
-      shipsOnly: (regionText, isRestricted) => isRestricted ? `可配送：${regionText}` : `支持${regionText}`,
-      shippingTitle: '运费与配送说明',
-      leadTimeLabel: '发货时效',
-      etaLabel: '预计送达',
-      regionLabel: '配送范围',
-      noteLabel: '特别提示',
-      seePolicy: '查看完整配送说明 →',
+      rowShipping: '运费',
+      rowDelivery: '配送',
+      rowReturns: '退换',
+      detailsLink: '详情',
       prop65Title: '安全与材质说明',
-      prop65Body: '安全提示（含适用的加州 65 号提案说明）：部分香氛精油或印刷颜料可能含有加州清单所列化学成分，请知悉后再下单。',
-      returnsTitle: '退换政策：',
       finalSale: '订单发出后概不退换。'
     },
     cart: {

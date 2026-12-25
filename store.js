@@ -1,58 +1,82 @@
-/* Shared reactive store with cross-tab real-time sync between index.html and admin.html */
+/* Shared reactive store with extensible multi-locale helpers, structured logistics rules & real-time cross-tab sync */
 (function () {
-  const STORAGE_KEY = 'solmela_commerce_v4';
+  const STORAGE_KEY = 'solmela_commerce_v5';
   const LANG_KEY = 'solmela_lang_v2';
   const ADMIN_LANG_KEY = 'solmela_admin_lang_v2';
   const listeners = new Set();
 
+  function allLocaleDefs() {
+    return [...(window.SOLMELA_LOCALES || []), ...(window.SOLMELA_EXTRA_LOCALES || [])];
+  }
+
+  function getEnabledLocales(settings) {
+    const codes = (settings && Array.isArray(settings.enabledLocales) && settings.enabledLocales.length)
+      ? settings.enabledLocales
+      : ['en', 'zh'];
+    const defs = allLocaleDefs();
+    return codes.map((c) => defs.find((d) => d.code === c) || { code: c, label: c.toUpperCase(), short: c.toUpperCase() });
+  }
+
+  function baseLang(code) {
+    const c = String(code || 'en');
+    if (c === 'zh' || c.startsWith('zh')) return 'zh';
+    return window.I18N && window.I18N[c] ? c : 'en';
+  }
+
+  function resolveLocaleText(localesObj, field, localeCode, legacyFallback) {
+    const code = String(localeCode || 'en');
+    if (localesObj && localesObj[code] && String(localesObj[code][field] || '').trim()) {
+      return String(localesObj[code][field]).trim();
+    }
+    if (code === 'zh-Hant' && localesObj && localesObj.zh && String(localesObj.zh[field] || '').trim()) {
+      return String(localesObj.zh[field]).trim();
+    }
+    if (localesObj && localesObj.en && String(localesObj.en[field] || '').trim()) {
+      return String(localesObj.en[field]).trim();
+    }
+    return legacyFallback || '';
+  }
+
   function hydrate(data) {
     const seed = window.SOLMELA_SEED();
     if (!data.settings) data.settings = seed.settings;
-    data.settings = Object.assign({
-      shippingRegionMode: 'selected',
-      allowedStates: ['CA'],
-      deliveryEstimate: seed.settings.deliveryEstimate,
-      shippingCarriers: seed.settings.shippingCarriers,
-      originLabel: seed.settings.originLabel,
-      shippingPolicyNote: { en: '', zh: '' }
-    }, data.settings);
-    if (!data.settings.deliveryEstimate || typeof data.settings.deliveryEstimate !== 'object') {
-      data.settings.deliveryEstimate = seed.settings.deliveryEstimate;
+    const s = Object.assign({}, seed.settings, data.settings);
+    if (!Array.isArray(s.enabledLocales) || !s.enabledLocales.length) s.enabledLocales = ['en', 'zh'];
+    if (!Array.isArray(s.carriers) || !s.carriers.length) s.carriers = ['USPS', 'UPS'];
+    if (!Array.isArray(s.dispatchDays) || s.dispatchDays.length < 2) s.dispatchDays = [2, 3];
+    if (!Array.isArray(s.transitDays) || s.transitDays.length < 2) s.transitDays = [2, 5];
+    if (typeof s.freeShippingEnabled !== 'boolean') s.freeShippingEnabled = Number(s.freeShippingOverUsd || 0) > 0;
+    if (!s.policyLocales || typeof s.policyLocales !== 'object') {
+      s.policyLocales = JSON.parse(JSON.stringify(seed.settings.policyLocales));
+      if (s.returnPolicyShort) {
+        if (s.returnPolicyShort.en) s.policyLocales.en.returnPolicy = s.returnPolicyShort.en;
+        if (s.returnPolicyShort.zh) s.policyLocales.zh.returnPolicy = s.returnPolicyShort.zh;
+      }
+      if (s.shippingPolicyNote) {
+        if (s.shippingPolicyNote.en) s.policyLocales.en.shippingAddendum = s.shippingPolicyNote.en;
+        if (s.shippingPolicyNote.zh) s.policyLocales.zh.shippingAddendum = s.shippingPolicyNote.zh;
+      }
     }
-    if (!data.settings.shippingPolicyNote || typeof data.settings.shippingPolicyNote !== 'object') {
-      data.settings.shippingPolicyNote = { en: '', zh: '' };
-    }
-    if (!data.settings.returnPolicyShort || typeof data.settings.returnPolicyShort !== 'object') {
-      data.settings.returnPolicyShort = seed.settings.returnPolicyShort;
-    }
+    data.settings = s;
+
     if (!data.emailTemplates || !Array.isArray(data.emailTemplates) || !data.emailTemplates.length) {
       data.emailTemplates = seed.emailTemplates;
     }
-    (data.orders || []).forEach((o) => {
-      (o.items || []).forEach((it) => {
-        if (it.sku === 'SLM-CND-003') it.sku = 'SLM-LIF-002';
-        if (it.sku === 'SLM-JRN-002') it.sku = 'SLM-LIF-001';
-      });
-    });
+
     (data.products || []).forEach((p) => {
       if (!p.shippingRule) p.shippingRule = 'inherit';
       if (p.customShippingUsd === undefined) p.customShippingUsd = 0;
+      if (!p.dispatchMode) p.dispatchMode = 'inherit';
+      if (!Array.isArray(p.dispatchDays) || p.dispatchDays.length < 2) p.dispatchDays = [2, 3];
       if (!p.regionOverride) p.regionOverride = 'inherit';
       if (!Array.isArray(p.allowedStates)) p.allowedStates = [];
-      if (p.id === 'prod_cloth' && p.descriptionZh && p.descriptionZh.includes('占卜/抽卡铺布')) {
-        p.descriptionZh = p.descriptionZh.replace('占卜/抽卡铺布', '星盘抽卡铺布');
-      }
-      if (p.id === 'prod_plush') {
-        (p.variants || []).forEach((v) => { if (v.nameZh === '桌面迷你款') v.nameZh = '桌面迷你 13cm 款'; });
-      }
-      if (p.id === 'prod_candle') {
-        (p.variants || []).forEach((v) => {
-          if (v.nameZh === '8 oz 烟熏玻璃') v.nameZh = '8 oz（约 227g）烟熏玻璃';
-          if (v.nameZh === '12 oz 珍藏大杯') v.nameZh = '12 oz（约 340g）珍藏大杯';
-        });
-      }
-      if (p.id === 'prod_tote') {
-        (p.variants || []).forEach((v) => { if (v.nameZh === '炭灰 14oz 重磅') v.nameZh = '炭灰 14 oz（重磅）'; });
+      if (!p.locales || typeof p.locales !== 'object') {
+        const snEn = (p.shippingNote && typeof p.shippingNote === 'object') ? (p.shippingNote.en || '') : '';
+        const snZh = (p.shippingNote && typeof p.shippingNote === 'object') ? (p.shippingNote.zh || '') : '';
+        p.locales = {
+          en: { title: p.title || '', description: p.description || '', shippingNote: snEn },
+          zh: { title: p.titleZh || p.title || '', description: p.descriptionZh || p.description || '', shippingNote: snZh }
+        };
       }
     });
     return data;
@@ -79,11 +103,10 @@
     listeners.forEach((fn) => fn(state));
   }
 
-  /* Instant sync when admin.html updates state in another tab */
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY && e.newValue) {
       try {
-        state = JSON.parse(e.newValue);
+        state = hydrate(JSON.parse(e.newValue));
         listeners.forEach((fn) => fn(state));
       } catch (err) {}
     } else if (e.key === LANG_KEY || e.key === ADMIN_LANG_KEY) {
@@ -94,14 +117,15 @@
   function getLang(fallback) {
     try {
       const v = localStorage.getItem(LANG_KEY);
-      if (v === 'en' || v === 'zh') return v;
+      const enabled = (state.settings && state.settings.enabledLocales) || ['en', 'zh'];
+      if (v && enabled.includes(v)) return v;
     } catch (e) {}
     return fallback || 'en';
   }
 
   function setLang(lang) {
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
-    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
     listeners.forEach((fn) => fn(state));
   }
 
@@ -120,20 +144,66 @@
   }
 
   function fmtMoney(n) { return '$' + Number(n || 0).toFixed(2); }
+  function fmtMoneyClean(n) {
+    const num = Number(n || 0);
+    return Number.isInteger(num) ? ('$' + num) : ('$' + num.toFixed(2));
+  }
 
   function fmtDate(iso, lang) {
     try {
-      return new Date(iso).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const loc = baseLang(lang) === 'zh' ? 'zh-CN' : 'en-US';
+      return new Date(iso).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     } catch { return iso; }
+  }
+
+  function fmtDayRange(days, localeCode) {
+    const a = Math.max(1, Number((days && days[0]) || 2));
+    const b = Math.max(a, Number((days && days[1]) || a));
+    const range = a === b ? `${a}` : `${a}–${b}`;
+    const c = String(localeCode || 'en');
+    if (c === 'zh-Hant') return `${range} 個工作日`;
+    if (c.startsWith('zh')) return `${range} 个工作日`;
+    if (c === 'es') return `${range} días hábiles`;
+    if (c === 'ja') return `${range} 営業日`;
+    if (c === 'ko') return `영업일 기준 ${range}일`;
+    if (c === 'fr') return `${range} jours ouvrés`;
+    return `${range} business day${b === 1 ? '' : 's'}`;
+  }
+
+  function fmtDispatchText(prod, settings, localeCode) {
+    if (availableOf(prod) <= 0) {
+      const c = String(localeCode || 'en');
+      if (c === 'zh-Hant') return '即將補貨';
+      if (c.startsWith('zh')) return '即将补货';
+      if (c === 'es') return 'Próxima reposición';
+      if (c === 'ja') return '再入荷予定';
+      return 'Restocking soon';
+    }
+    const days = (prod.dispatchMode === 'custom' && Array.isArray(prod.dispatchDays))
+      ? prod.dispatchDays
+      : (settings.dispatchDays || [2, 3]);
+    const dr = fmtDayRange(days, localeCode);
+    const c = String(localeCode || 'en');
+    if (c === 'zh-Hant') return `下單後 ${dr}內發出`;
+    if (c.startsWith('zh')) return `下单后 ${dr}内发出`;
+    if (c === 'es') return `Envío en ${dr}`;
+    if (c === 'ja') return `${dr}以内に発送`;
+    return `Dispatches in ${dr}`;
+  }
+
+  function fmtCarriers(settings) {
+    const list = (settings && Array.isArray(settings.carriers) && settings.carriers.length) ? settings.carriers : ['USPS', 'UPS'];
+    return list.join(' / ');
   }
 
   function availableOf(prod) {
     return Math.max(0, Number(prod.onHand || 0) - Number(prod.reserved || 0));
   }
 
-  function stateNameOf(code, lang) {
+  function stateNameOf(code, localeCode) {
     const found = (window.SOLMELA_STATES || []).find(([c]) => c === code);
-    if (lang === 'zh') return code === 'CA' ? '加州（CA）' : (found ? `${code}（${found[1]}）` : code);
+    const isZh = String(localeCode || 'en').startsWith('zh');
+    if (isZh) return code === 'CA' ? '加州（CA）' : (found ? `${code}（${found[1]}）` : code);
     return found ? `${found[1]} (${code})` : code;
   }
 
@@ -153,11 +223,10 @@
   function effectiveAllowedMode(settings, product) {
     const gAll = settings && settings.shippingRegionMode === 'all';
     const gStates = (settings && Array.isArray(settings.allowedStates) && settings.allowedStates.length) ? settings.allowedStates : ['CA'];
-    if (!product || !product.regionOverride || product.regionOverride === 'inherit' || product.regionOverride === 'all') {
+    if (!product || product.regionOverride !== 'selected' || !Array.isArray(product.allowedStates) || !product.allowedStates.length) {
       return gAll ? { mode: 'all', states: [] } : { mode: 'selected', states: gStates.slice() };
     }
-    const pStates = Array.isArray(product.allowedStates) ? product.allowedStates.filter(Boolean) : [];
-    if (!pStates.length) return gAll ? { mode: 'all', states: [] } : { mode: 'selected', states: gStates.slice() };
+    const pStates = product.allowedStates.filter(Boolean);
     if (gAll) return { mode: 'selected', states: pStates.slice() };
     const inter = gStates.filter((c) => pStates.includes(c));
     return { mode: 'selected', states: inter };
@@ -193,56 +262,151 @@
     return r.states.includes(String(code || '').toUpperCase());
   }
 
-  function regionBadgeText(regionOrSettings, lang) {
+  function regionBadgeText(regionOrSettings, localeCode) {
     const r = normalizeRegion(regionOrSettings);
     if (r.mode === 'all') return '';
+    const isZh = String(localeCode || 'en').startsWith('zh');
     const n = r.states.length;
-    if (n === 0) return lang === 'zh' ? '暂不可配送' : 'Unavailable';
-    if (n === 1) return lang === 'zh' ? `仅限 ${r.states[0]}` : `${r.states[0]} Only`;
-    if (n <= 3) return lang === 'zh' ? `限 ${r.states.join('·')}` : r.states.join(' · ');
-    return lang === 'zh' ? `开放 ${n} 州` : `${n} States`;
+    if (n === 0) return isZh ? '暂不可配送' : 'Unavailable';
+    if (n === 1) return isZh ? `仅限 ${r.states[0]}` : `${r.states[0]} Only`;
+    if (n <= 3) return isZh ? `限 ${r.states.join('·')}` : r.states.join(' · ');
+    return isZh ? `限 ${n} 州` : `${n} States`;
   }
 
-  function regionSummaryText(regionOrSettings, lang) {
+  function regionSummaryText(regionOrSettings, localeCode) {
     const r = normalizeRegion(regionOrSettings);
-    if (r.mode === 'all') return lang === 'zh' ? '全美各州（不限地区）' : 'all U.S. states';
+    const isZh = String(localeCode || 'en').startsWith('zh');
+    if (r.mode === 'all') return isZh ? '全美各州' : 'all U.S. states';
     const n = r.states.length;
-    if (n === 0) return lang === 'zh' ? '当前暂无可配送地区' : 'no eligible states';
-    if (n === 1) return stateNameOf(r.states[0], lang);
-    if (n <= 3) return lang === 'zh' ? r.states.join('、') : r.states.join(', ');
-    return lang === 'zh' ? `${n} 个州（${r.states.slice(0, 3).join('、')} 等）` : `${n} states (${r.states.slice(0, 3).join(', ')}…)`;
+    if (n === 0) return isZh ? '暂无可配送地区' : 'no eligible states';
+    if (n === 1) return stateNameOf(r.states[0], localeCode);
+    if (n <= 3) return isZh ? r.states.join('、') : r.states.join(', ');
+    return isZh ? `${n} 个已开放州（${r.states.slice(0, 3).join('、')} 等）` : `${n} U.S. states (${r.states.slice(0, 3).join(', ')}…)`;
   }
 
-  function skuShippingMeta(prod, settings, lang) {
-    const zh = lang === 'zh';
+  /* Systematic 5-type Card Badge Generator:
+     1. Out of Stock (coral, exclusive)
+     2. Low Stock 1..5 (gold)
+     3. SKU Free Shipping (green)
+     4. SKU Custom/Special Shipping Rate (violet)
+     5. Per-SKU Region Restriction (cyan — ONLY when SKU itself sets regionOverride='selected', never spammed across normal cards!) */
+  function cardBadgesOf(prod, settings, localeCode) {
+    const isZh = String(localeCode || 'en').startsWith('zh');
+    const avail = availableOf(prod);
+    if (avail <= 0) {
+      return [{ type: 'oos', cls: 'pill-coral', text: isZh ? '暂时缺货' : 'Out of Stock' }];
+    }
+    const pills = [];
+    if (avail <= 5) {
+      pills.push({ type: 'low', cls: 'pill-gold', text: isZh ? `仅剩 ${avail} 件` : `Only ${avail} left` });
+    }
+    const rule = prod.shippingRule || 'inherit';
+    if (rule === 'free') {
+      pills.push({ type: 'free', cls: 'pill-green', text: isZh ? '免运费' : 'Free Shipping' });
+    } else if (rule === 'custom_rate') {
+      pills.push({ type: 'custom', cls: 'pill-violet', text: isZh ? '独立运费' : 'Special Rate' });
+    }
+    if (pills.length < 2 && prod.regionOverride === 'selected' && Array.isArray(prod.allowedStates) && prod.allowedStates.length) {
+      const eff = effectiveAllowedMode(settings, prod);
+      const txt = regionBadgeText(eff, localeCode);
+      if (txt) pills.push({ type: 'region', cls: 'pill-cyan', text: txt });
+    }
+    return pills.slice(0, 2);
+  }
+
+  function formatAutoShippingPolicy(settings, localeCode) {
+    const c = String(localeCode || 'en');
+    const isZh = c.startsWith('zh');
+    const reg = regionSummaryText(settings, c);
+    const carriers = fmtCarriers(settings);
+    const transit = fmtDayRange(settings.transitDays || [2, 5], c);
+    const dispatch = fmtDayRange(settings.dispatchDays || [2, 3], c);
+    const flat = fmtMoney(settings.flatShippingUsd || 0);
+    const hasFree = Boolean(settings.freeShippingEnabled) && Number(settings.freeShippingOverUsd || 0) > 0;
+    const freeStr = fmtMoneyClean(settings.freeShippingOverUsd || 0);
+    if (isZh) {
+      const ratePart = hasFree
+        ? `标准商品订单满 ${freeStr} 免运费，未满收取 ${flat} 标准运费`
+        : `标准商品订单统一收取 ${flat} 标准运费`;
+      return `配送范围：${reg}。常规现货于下单后 ${dispatch}内交由 ${carriers} 发出，发出后预计 ${transit}送达。${ratePart}；标注「免运费」或「独立运费」的特殊商品按其商品详情页规则计费。`;
+    }
+    const ratePart = hasFree
+      ? `Standard items ship free on orders over ${freeStr} (otherwise ${flat} flat rate)`
+      : `A ${flat} standard shipping rate applies to standard items`;
+    return ` Eligible destinations: ${reg}. In-stock items dispatch within ${dispatch} via ${carriers}, with estimated delivery in ${transit} after dispatch. ${ratePart}. Items marked Free Shipping or Special Rate follow the rule shown on their product page.`.trim();
+  }
+
+  function formatStoreAnnouncement(settings, localeCode) {
+    const isZh = String(localeCode || 'en').startsWith('zh');
+    const hasFree = Boolean(settings.freeShippingEnabled) && Number(settings.freeShippingOverUsd || 0) > 0;
+    const freeStr = fmtMoneyClean(settings.freeShippingOverUsd || 0);
+    const flatStr = fmtMoney(settings.flatShippingUsd || 0);
+    const isAll = settings.shippingRegionMode === 'all';
+    const reg = regionSummaryText(settings, localeCode);
+    if (isZh) {
+      const left = hasFree ? `满 ${freeStr} 免运费` : `标准运费 ${flatStr}`;
+      const right = isAll ? '支持全美各州配送' : `当前配送至 ${reg}`;
+      return `${left} · ${right}`;
+    }
+    const left = hasFree ? `Free shipping over ${freeStr}` : `Standard shipping ${flatStr}`;
+    const right = isAll ? 'Ships across the U.S.' : `Shipping to ${reg}`;
+    return `${left} · ${right}`;
+  }
+
+  function skuShippingMeta(prod, settings, localeCode) {
+    const isZh = String(localeCode || 'en').startsWith('zh');
     const rule = prod.shippingRule || 'inherit';
     const flat = Number(settings.flatShippingUsd || 0);
+    const hasFree = Boolean(settings.freeShippingEnabled) && Number(settings.freeShippingOverUsd || 0) > 0;
     const freeOver = Number(settings.freeShippingOverUsd || 0);
     const region = effectiveAllowedMode(settings, prod);
-    const eta = (settings.deliveryEstimate && (settings.deliveryEstimate[lang] || settings.deliveryEstimate.en)) || (zh ? '2–5 个工作日' : '2–5 business days');
-    const leadTime = (prod.leadTime && typeof prod.leadTime === 'object') ? (prod.leadTime[lang] || prod.leadTime.en) : (prod.leadTime || '');
-    const note = (prod.shippingNote && typeof prod.shippingNote === 'object') ? (prod.shippingNote[lang] || prod.shippingNote.en || '') : (prod.shippingNote || '');
-    let badge = '';
-    let line = '';
+    const transit = fmtDayRange(settings.transitDays || [2, 5], localeCode);
+    const carriers = fmtCarriers(settings);
+    const leadTime = fmtDispatchText(prod, settings, localeCode);
+    const note = resolveLocaleText(prod.locales, 'shippingNote', localeCode, '');
+    let rateSummary = '';
     if (rule === 'free') {
-      badge = zh ? '免运费' : 'Free Shipping';
-      line = zh ? '该商品享单品免运费' : 'Complimentary shipping on this item';
+      rateSummary = isZh ? '该商品享单品免运费' : 'Free shipping on this item';
     } else if (rule === 'custom_rate') {
       const fee = fmtMoney(prod.customShippingUsd || 0);
-      badge = zh ? `运费 ${fee}` : `Ships ${fee}`;
-      line = zh ? `独立运费 ${fee} / 件（不参与全店满额包邮）` : `Dedicated rate ${fee} / item (excluded from order free-shipping threshold)`;
+      rateSummary = isZh
+        ? `独立运费 ${fee} / 件（不计入全店满额免邮）`
+        : `${fee} / item dedicated rate (excluded from order free-shipping minimum)`;
     } else {
-      line = freeOver > 0
-        ? (zh ? `标准运费 ${fmtMoney(flat)} · 满 ${fmtMoney(freeOver)} 免运费` : `Standard ${fmtMoney(flat)} · Free over ${fmtMoney(freeOver)}`)
-        : (zh ? `标准运费 ${fmtMoney(flat)}` : `Standard shipping ${fmtMoney(flat)}`);
+      rateSummary = hasFree
+        ? (isZh ? `标准运费 ${fmtMoney(flat)} · 满 ${fmtMoneyClean(freeOver)} 免运费` : `${fmtMoney(flat)} standard · Free over ${fmtMoneyClean(freeOver)}`)
+        : (isZh ? `标准运费 ${fmtMoney(flat)}` : `${fmtMoney(flat)} standard shipping`);
     }
+    const deliverySummary = isZh
+      ? `${carriers} 发出后约 ${transit}送达 · 可配送至${regionSummaryText(region, localeCode)}`
+      : `${carriers} · Est. ${transit} after dispatch · Ships to ${regionSummaryText(region, localeCode)}`;
+
     return {
-      rule, badge, line, note, eta, leadTime,
+      rule,
+      rateSummary,
+      deliverySummary,
+      note,
+      eta: transit,
+      carriers,
+      leadTime,
       region,
       regionIsRestricted: region.mode === 'selected',
-      regionBadge: regionBadgeText(region, lang),
-      regionText: regionSummaryText(region, lang)
+      regionBadge: regionBadgeText(region, localeCode),
+      regionText: regionSummaryText(region, localeCode),
+      badges: cardBadgesOf(prod, settings, localeCode)
     };
+  }
+
+  function productTitle(prod, localeCode) {
+    return resolveLocaleText(prod.locales, 'title', localeCode, baseLang(localeCode) === 'zh' ? (prod.titleZh || prod.title) : prod.title);
+  }
+
+  function productDesc(prod, localeCode) {
+    return resolveLocaleText(prod.locales, 'description', localeCode, baseLang(localeCode) === 'zh' ? (prod.descriptionZh || prod.description) : prod.description);
+  }
+
+  function policyText(settings, field, localeCode) {
+    return resolveLocaleText(settings.policyLocales, field, localeCode, '');
   }
 
   function calcCartTotals(cart, zip, stateCode) {
@@ -263,7 +427,8 @@
         inheritSubtotal += lineTotal;
       }
     });
-    const freeThreshold = Number(state.settings.freeShippingOverUsd || 0);
+    const freeEnabled = Boolean(state.settings.freeShippingEnabled) && Number(state.settings.freeShippingOverUsd || 0) > 0;
+    const freeThreshold = freeEnabled ? Number(state.settings.freeShippingOverUsd || 0) : 0;
     const inheritFee = inheritSubtotal <= 0
       ? 0
       : (freeThreshold > 0 && inheritSubtotal >= freeThreshold ? 0 : Number(state.settings.flatShippingUsd || 0));
@@ -294,14 +459,48 @@
   window.Store = {
     get: () => state,
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    getLang, setLang, getAdminLang, setAdminLang,
-    fmtMoney, fmtDate, availableOf, calcCartTotals,
+    getLang, setLang, getAdminLang, setAdminLang, baseLang,
+    allLocaleDefs, getEnabledLocales, resolveLocaleText,
+    productTitle, productDesc, policyText,
+    fmtMoney, fmtMoneyClean, fmtDate, fmtDayRange, fmtDispatchText, fmtCarriers,
+    availableOf, calcCartTotals,
     effectiveAllowedMode, effectiveCartRegion, isStateAllowed,
-    regionBadgeText, regionSummaryText, skuShippingMeta, stateNameOf,
+    regionBadgeText, regionSummaryText, cardBadgesOf,
+    formatAutoShippingPolicy, formatStoreAnnouncement, skuShippingMeta, stateNameOf,
 
     resetAll() { state = window.SOLMELA_SEED(); emit(); },
 
     updateSettings(patch) { state.settings = Object.assign({}, state.settings, patch); emit(); },
+
+    addLocale(code) {
+      const cur = new Set(state.settings.enabledLocales || ['en', 'zh']);
+      if (cur.has(code)) return false;
+      cur.add(code);
+      state.settings.enabledLocales = Array.from(cur);
+      if (!state.settings.policyLocales[code]) {
+        state.settings.policyLocales[code] = { shippingAddendum: '', returnPolicy: '', safetyNotice: '' };
+      }
+      emit();
+      return true;
+    },
+
+    removeLocale(code) {
+      if (code === 'en' || code === 'zh') return false;
+      state.settings.enabledLocales = (state.settings.enabledLocales || ['en', 'zh']).filter((c) => c !== code);
+      if (getLang() === code) setLang('en');
+      emit();
+      return true;
+    },
+
+    updatePolicyLocale(localeCode, patch) {
+      if (!state.settings.policyLocales) state.settings.policyLocales = {};
+      state.settings.policyLocales[localeCode] = Object.assign(
+        { shippingAddendum: '', returnPolicy: '', safetyNotice: '' },
+        state.settings.policyLocales[localeCode] || {},
+        patch
+      );
+      emit();
+    },
 
     setRegionMode(mode) {
       state.settings.shippingRegionMode = mode === 'all' ? 'all' : 'selected';
@@ -314,6 +513,9 @@
     applyRegionPreset(preset) {
       if (preset === 'all_us') {
         state.settings.shippingRegionMode = 'all';
+      } else if (preset === 'west_coast') {
+        state.settings.shippingRegionMode = 'selected';
+        state.settings.allowedStates = ['CA', 'OR', 'WA'];
       } else if (preset === 'three_states') {
         state.settings.shippingRegionMode = 'selected';
         state.settings.allowedStates = ['CA', 'NY', 'WA'];
@@ -343,13 +545,29 @@
     upsertProduct(prod) {
       const idx = state.products.findIndex((p) => p.id === prod.id);
       if (idx >= 0) {
-        state.products[idx] = Object.assign({}, state.products[idx], prod);
+        const merged = Object.assign({}, state.products[idx], prod);
+        if (prod.locales) {
+          merged.locales = Object.assign({}, state.products[idx].locales || {}, prod.locales);
+          if (merged.locales.en?.title) merged.title = merged.locales.en.title;
+          if (merged.locales.zh?.title) merged.titleZh = merged.locales.zh.title;
+          if (merged.locales.en?.description !== undefined) merged.description = merged.locales.en.description;
+          if (merged.locales.zh?.description !== undefined) merged.descriptionZh = merged.locales.zh.description;
+        }
+        state.products[idx] = merged;
       } else {
+        const enTitle = prod.locales?.en?.title || prod.title || 'New Item';
+        const zhTitle = prod.locales?.zh?.title || prod.titleZh || enTitle;
         state.products.unshift(Object.assign({
           id: 'prod_' + Date.now(),
           reserved: 0,
-          variants: [{ name: 'Standard', nameZh: '标准版', delta: 0 }]
-        }, prod));
+          variants: [{ name: 'Standard', nameZh: '标准版', delta: 0 }],
+          dispatchMode: 'inherit',
+          dispatchDays: [2, 3],
+          shippingRule: 'inherit',
+          customShippingUsd: 0,
+          regionOverride: 'inherit',
+          allowedStates: []
+        }, prod, { title: enTitle, titleZh: zhTitle }));
       }
       emit();
     },
@@ -379,7 +597,7 @@
       const used = state.cart.filter((c) => c.productId === productId).reduce((s, c) => s + c.qty, 0);
       if (used + qty > avail) return { ok: false, key: 'errLimit', avail };
       if (existing) existing.qty += qty;
-      else state.cart.push({ productId, sku: p.sku, title: p.title, titleZh: p.titleZh || p.title, variant: vObj.name, variantZh: vObj.nameZh || vObj.name, unitPrice, qty, image: p.image });
+      else state.cart.push({ productId, sku: p.sku, title: productTitle(p, 'en'), titleZh: productTitle(p, 'zh'), variant: vObj.name, variantZh: vObj.nameZh || vObj.name, unitPrice, qty, image: p.image });
       emit();
       return { ok: true };
     },
