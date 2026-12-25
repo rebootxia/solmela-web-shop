@@ -412,11 +412,6 @@
               <button class="btn btn-primary" data-action="scroll-catalog">${esc(t.shopCta)}</button>
               <a href="#app" class="btn btn-ghost">${esc(t.getAppCta)}</a>
             </div>
-            <div class="shop-hero-meta">
-              <span>✦ ${esc(t.m1)}</span>
-              <span>✦ ${esc(t.m2)}</span>
-              <span>✦ ${esc(t.m3(allowed))}</span>
-            </div>
           </div>
           <div class="shop-hero-mosaic">
             ${active.slice(0, 4).map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
