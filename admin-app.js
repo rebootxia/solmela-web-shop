@@ -774,13 +774,9 @@
             <div class="field"><label>${esc(L('Category', '分类'))}</label><select class="select" data-pd-field="category">${['Decks', 'Mascots', 'Lifestyle', 'Sets'].map((c) => `<option value="${c}" ${d.category === c ? 'selected' : ''}>${esc(catText(c))}</option>`).join('')}</select></div>
             <div class="field"><label>${esc(L('Status', '上架状态'))}</label><select class="select" data-pd-field="status"><option value="active" ${d.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${d.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div>
           </div>
-          <div class="form-row-3">
+          <div class="form-row">
             <div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" data-pd-field="priceUsd" value="${esc(d.priceUsd)}" required /></div>
             <div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" data-pd-field="onHand" value="${esc(d.onHand)}" required /></div>
-            <div class="field"><label>${L('Add preset', '添加预设图')}</label><select class="select" id="art-preset">
-              <option value="">${L('Choose artwork', '选择预设图')}</option>
-              ${window.ART_PRESETS.map(ap => `<option value="${esc(ap.src)}">${esc(ap.label)}</option>`).join('')}
-            </select></div>
           </div>
           <section class="photo-editor">${photoEditor(d)}</section>
           <div class="form-row">
@@ -1115,15 +1111,6 @@
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.id === 'product-files') return addPhotos(ui.prodDraft, Array.from(el.files));
-    if (el.id === 'art-preset' && el.value) {
-      const d = ui.prodDraft;
-      const src = el.value;
-      el.value = '';
-      if (d.uploading) return;
-      if (d.images.length >= 8) return refreshPhotos(d, L('Up to 8 photos per product', '每款商品最多 8 张图片'));
-      if (!d.images.includes(src)) d.images.push(src);
-      return refreshPhotos(d);
-    }
     if (el.dataset.actionChange === 'add-locale' && el.value) {
       const code = el.value;
       if (window.Store.addLocale(code)) {
@@ -1246,7 +1233,7 @@
       const dMin = Math.max(1, Number(d.dispatchMin || 2));
       const dMax = Math.max(dMin, Number(d.dispatchMax || dMin));
       if (d.uploading) return toast(L('Wait for upload to finish', '请等待图片处理完成'));
-      if (!d.images.length) return toast(L('Upload a photo or select a preset', '请上传图片或选择预设图'));
+      if (!d.images.length) return toast(L('Upload at least one product photo', '请上传至少一张商品图片'));
       const saved = window.Store.upsertProduct({
         id: d.id || undefined,
         sku: String(d.sku || '').trim(),

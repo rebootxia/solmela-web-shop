@@ -83,21 +83,6 @@ window.SVG_FALLBACK = function (label) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
-window.ART_PRESETS = [
-  { id: 'deck', label: 'Star Deck', src: './assets/deck.jpg' },
-  { id: 'plush', label: 'Courtyard Spirit Plush', src: './assets/plush.svg' },
-  { id: 'ora_lamp', label: 'Ora Crystal Lamp', src: './assets/ora_lamp.svg' },
-  { id: 'journal', label: 'Linen Journal', src: './assets/journal.jpg' },
-  { id: 'cloth', label: '12-Palace Cloth', src: './assets/cloth.svg' },
-  { id: 'fox_charm', label: 'Golden Fox Charm', src: './assets/fox_charm.svg' },
-  { id: 'pins', label: 'Mascot Pin Set', src: './assets/pins.svg' },
-  { id: 'candle', label: 'Cedar & Moon Candle', src: './assets/candle.svg' },
-  { id: 'calendar', label: '2027 Wall Calendar', src: './assets/calendar.svg' },
-  { id: 'prints', label: 'Word of the Day Prints', src: './assets/prints.svg' },
-  { id: 'tote', label: 'Star-Chart Tote', src: './assets/tote.svg' },
-  { id: 'bookmark', label: 'Armillary Bookmark', src: './assets/bookmark.svg' }
-];
-
 window.SOLMELA_SEED = function () {
   const now = new Date();
   const isoAgo = (hrs) => new Date(now.getTime() - hrs * 3600 * 1000).toISOString();
