@@ -9,6 +9,29 @@
     if (!data.emailTemplates || !Array.isArray(data.emailTemplates) || !data.emailTemplates.length) {
       data.emailTemplates = window.SOLMELA_SEED().emailTemplates;
     }
+    (data.orders || []).forEach((o) => {
+      (o.items || []).forEach((it) => {
+        if (it.sku === 'SLM-CND-003') it.sku = 'SLM-LIF-002';
+        if (it.sku === 'SLM-JRN-002') it.sku = 'SLM-LIF-001';
+      });
+    });
+    (data.products || []).forEach((p) => {
+      if (p.id === 'prod_cloth' && p.descriptionZh && p.descriptionZh.includes('占卜/抽卡铺布')) {
+        p.descriptionZh = p.descriptionZh.replace('占卜/抽卡铺布', '星盘抽卡铺布');
+      }
+      if (p.id === 'prod_plush') {
+        (p.variants || []).forEach((v) => { if (v.nameZh === '桌面迷你款') v.nameZh = '桌面迷你 13cm 款'; });
+      }
+      if (p.id === 'prod_candle') {
+        (p.variants || []).forEach((v) => {
+          if (v.nameZh === '8 oz 烟熏玻璃') v.nameZh = '8 oz（约 227g）烟熏玻璃';
+          if (v.nameZh === '12 oz 珍藏大杯') v.nameZh = '12 oz（约 340g）珍藏大杯';
+        });
+      }
+      if (p.id === 'prod_tote') {
+        (p.variants || []).forEach((v) => { if (v.nameZh === '炭灰 14oz 重磅') v.nameZh = '炭灰 14 oz（重磅）'; });
+      }
+    });
     return data;
   }
 

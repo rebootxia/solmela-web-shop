@@ -308,7 +308,7 @@
           <p>${esc(t.soonDesc)}</p>
           <form class="waitlist-form" data-form="waitlist-main">
             <input class="input" type="email" name="email" placeholder="${esc(t.emailPh)}" required />
-            <select class="select" name="state" aria-label="State">
+            <select class="select" name="state" aria-label="${esc(lang() === 'zh' ? '州 / 地区' : 'State')}">
               ${window.SOLMELA_STATES.map(([code, name]) => `<option value="${code}" ${code === 'CA' ? 'selected' : ''}>${code} — ${name}</option>`).join('')}
             </select>
             <button class="btn btn-primary" type="submit">${esc(t.notifyBtn)}</button>
@@ -343,12 +343,12 @@
     ];
     const cur = opts.find(([k]) => k === ui.sort)?.[1] || t.sortFeatured;
     return `
-      <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="Sort">
+      <button type="button" class="sort-trigger" data-action="toggle-sort" aria-haspopup="listbox" aria-expanded="${ui.sortOpen ? 'true' : 'false'}" aria-label="${esc(lang() === 'zh' ? '排序' : 'Sort')}">
         <span>${esc(cur)}</span>
         ${CHEV_SVG}
       </button>
       ${ui.sortOpen ? `
-        <div class="sort-menu" role="listbox" aria-label="Sort options">
+        <div class="sort-menu" role="listbox" aria-label="${esc(lang() === 'zh' ? '排序选项' : 'Sort options')}">
           ${opts.map(([val, label]) => `
             <button type="button" role="option" aria-selected="${ui.sort === val ? 'true' : 'false'}" class="sort-option ${ui.sort === val ? 'active' : ''}" data-action="pick-sort" data-sort="${val}">
               <span>${esc(label)}</span>
@@ -460,7 +460,7 @@
             <select class="select" style="width:94px;" name="state">
               ${window.SOLMELA_STATES.map(([code]) => `<option value="${code}" ${code === 'NY' ? 'selected' : ''}>${code}</option>`).join('')}
             </select>
-            <button class="btn btn-primary btn-sm" type="submit">${esc(lang() === 'zh' ? '开放时通知我' : t.notifyBtn)}</button>
+            <button class="btn btn-primary btn-sm" type="submit">${esc(t.expandBtn)}</button>
           </form>
         </div>
       </div>
@@ -490,7 +490,7 @@
               <div class="summary-line"><span>${esc(t.shipTo)}</span><span style="color:#fff;">${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</span></div>
               <div class="summary-line"><span>${esc(T().cart.subtotal)}</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div>
               <div class="summary-line"><span>${esc(o.shippingLabel)}</span><span>${o.shippingFee === 0 ? T().cart.free : window.Store.fmtMoney(o.shippingFee)}</span></div>
-              <div class="summary-line"><span>${esc(t.salesTax)} (${esc(o.taxLabel)})</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
+              <div class="summary-line"><span>${esc(t.salesTax)}</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
               <div class="summary-line summary-total"><span>${esc(t.total)}</span><span>${window.Store.fmtMoney(o.total)}</span></div>
             </div>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
@@ -526,11 +526,11 @@
             <h2 style="margin:0 0 6px;font-size:21px;font-weight:500;">${esc(t.title)}</h2>
             <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">${esc(t.sub(allowedS))}</p>
 
-            <div class="field"><label>${esc(t.email)}</label><input class="input" type="email" name="email" data-co-field="email" value="${esc(f.email)}" placeholder="you@domain.com" required /></div>
-            <div class="field"><label>${esc(t.name)}</label><input class="input" type="text" name="name" data-co-field="name" value="${esc(f.name)}" placeholder="Alex Rivera" required /></div>
-            <div class="field"><label>${esc(t.line1)}</label><input class="input" type="text" name="line1" data-co-field="line1" value="${esc(f.line1)}" placeholder="123 Market St, Apt 5A" required /></div>
+            <div class="field"><label>${esc(t.email)}</label><input class="input" type="email" name="email" data-co-field="email" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
+            <div class="field"><label>${esc(t.name)}</label><input class="input" type="text" name="name" data-co-field="name" value="${esc(f.name)}" placeholder="${esc(lang() === 'zh' ? '收件人姓名' : 'Full name')}" required /></div>
+            <div class="field"><label>${esc(t.line1)}</label><input class="input" type="text" name="line1" data-co-field="line1" value="${esc(f.line1)}" placeholder="${esc(lang() === 'zh' ? '街道门牌与公寓号' : 'Street address, apt or suite')}" required /></div>
             <div class="form-row-3">
-              <div class="field"><label>${esc(t.city)}</label><input class="input" type="text" name="city" data-co-field="city" value="${esc(f.city)}" placeholder="San Francisco" required /></div>
+              <div class="field"><label>${esc(t.city)}</label><input class="input" type="text" name="city" data-co-field="city" value="${esc(f.city)}" placeholder="${esc(lang() === 'zh' ? '如 San Francisco' : 'San Francisco')}" required /></div>
               <div class="field"><label>${esc(t.state)}</label>
                 <select class="select" name="state" data-co-field="state">
                   ${window.SOLMELA_STATES.map(([code, name]) => `<option value="${code}" ${f.state === code ? 'selected' : ''}>${code} — ${name}</option>`).join('')}
@@ -556,8 +556,8 @@
                 <span style="font-size:11.5px;color:var(--text-dim);">${esc(t.paySecure)}</span>
               </div>
               <div class="form-row">
-                <input class="input mono" value="•••• •••• •••• 4242" aria-label="Card number" readonly />
-                <input class="input mono" value="12 / 29" aria-label="Expiration" readonly />
+                <input class="input mono" inputmode="numeric" maxlength="19" placeholder="${esc(lang() === 'zh' ? '卡号（如 4532 •••• ••••）' : 'Card number')}" aria-label="${esc(lang() === 'zh' ? '银行卡号' : 'Card number')}" autocomplete="cc-number" />
+                <input class="input mono" inputmode="numeric" maxlength="7" placeholder="MM / YY" aria-label="${esc(lang() === 'zh' ? '有效期' : 'Expiration')}" autocomplete="cc-exp" />
               </div>
               <p class="field-hint" style="margin:8px 0 0;">${esc(t.payNote)} ${esc(retTxt)}</p>
             </div>
@@ -581,13 +581,39 @@
             <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;">
               <div class="summary-line"><span>${esc(T().cart.subtotal)}</span><span>${window.Store.fmtMoney(totals.subtotal)}</span></div>
               <div class="summary-line"><span>${esc(shipLabel)}</span><span>${totals.shippingFee === 0 ? T().cart.free : window.Store.fmtMoney(totals.shippingFee)}</span></div>
-              <div class="summary-line"><span>${esc(t.salesTax)} ${isAllowed ? `<span style="font-size:11px;color:var(--text-dim);">${esc(totals.taxLabel)}</span>` : ''}</span><span>${isAllowed ? window.Store.fmtMoney(totals.taxAmount) : '—'}</span></div>
+              <div class="summary-line"><span>${esc(t.salesTax)}</span><span>${isAllowed ? window.Store.fmtMoney(totals.taxAmount) : '—'}</span></div>
               <div class="summary-line summary-total"><span>${esc(t.total)}</span><span>${isAllowed ? window.Store.fmtMoney(totals.total) : window.Store.fmtMoney(totals.subtotal + totals.shippingFee)}</span></div>
             </div>
           </aside>
         </div>
       </div>
     `;
+  }
+
+  function formatTrackLog(msg) {
+    const s = String(msg || '');
+    if (lang() !== 'zh') {
+      return s
+        .replace(/^Order placed — CA address verified$/i, 'Order confirmed')
+        .replace(/^Order placed — Qualified for Free Shipping.*$/i, 'Order confirmed · Free shipping applied')
+        .replace(/^Order placed & paid$/i, 'Order confirmed')
+        .replace(/^Marked Ready to Ship$/i, 'Preparing shipment')
+        .replace(/^UPS Ground label created$/i, 'Shipped via UPS Ground');
+    }
+    if (/order confirmed.*free shipping/i.test(s) || /qualified for free shipping/i.test(s)) return '订单已确认 · 已享免运费';
+    if (/order confirmed|order placed/i.test(s)) return '订单已确认';
+    if (/payment confirmed/i.test(s)) return '支付成功，已发送确认邮件';
+    if (/preparing shipment|marked ready to ship/i.test(s)) return '正在配货打包';
+    if (/usps/i.test(s) && /shipped|label/i.test(s)) return '已交付 USPS 发出';
+    if (/ups/i.test(s) && /shipped|label/i.test(s)) return '已交付 UPS 发出';
+    if (/^delivered$/i.test(s)) return '已签收';
+    if (/delivery issue/i.test(s)) return '物流配送异常，正在跟进';
+    if (/return requested/i.test(s)) return '已提交退货申请';
+    if (/cancelled/i.test(s)) return '订单已取消并原路退款';
+    if (/refund issued/i.test(s)) return '已发起退款';
+    if (/chargeback|dispute/i.test(s)) return '支付核查中';
+    if (/address|label error/i.test(s)) return '收货地址待核对';
+    return s;
   }
 
   function renderTrack(state) {
@@ -601,8 +627,8 @@
           <p style="margin:0;color:var(--text-muted);font-size:14px;">${esc(t.desc)}</p>
         </div>
         <form class="card card-pad" data-form="track-lookup" style="display:grid;grid-template-columns:1fr 1.2fr auto;gap:10px;align-items:end;">
-          <div class="field" style="margin:0;"><label>${esc(t.orderNo)}</label><input class="input mono" name="id" value="${esc(ui.trackQuery.id)}" placeholder="SLM-1039" required /></div>
-          <div class="field" style="margin:0;"><label>${esc(t.email)}</label><input class="input" type="email" name="email" value="${esc(ui.trackQuery.email)}" placeholder="you@domain.com" required /></div>
+          <div class="field" style="margin:0;"><label>${esc(t.orderNo)}</label><input class="input mono" name="id" value="${esc(ui.trackQuery.id)}" placeholder="SLM-XXXX" required /></div>
+          <div class="field" style="margin:0;"><label>${esc(t.email)}</label><input class="input" type="email" name="email" value="${esc(ui.trackQuery.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
           <button class="btn btn-primary" type="submit" style="height:42px;">${esc(t.btn)}</button>
         </form>
         ${matched ? `
@@ -616,7 +642,7 @@
             </div>
             ${matched.shipment ? `<div class="callout callout-cyan" style="margin-top:14px;"><strong>${esc(matched.shipment.carrier)} ${esc(matched.shipment.service)}</strong> · <span class="mono">${esc(matched.shipment.trackingNo)}</span></div>` : ''}
             <div class="timeline">
-              ${matched.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(l.msg)}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}
+              ${matched.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(formatTrackLog(l.msg))}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}
             </div>
             <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
               <span style="font-size:13px;color:var(--text-muted);">${esc(t.total)}: <strong style="color:#fff;">${window.Store.fmtMoney(matched.total)}</strong></span>
@@ -925,7 +951,7 @@
       modalRoot.innerHTML = `
         <div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg">
           <div class="modal${isSame ? ' no-anim' : ''}" role="dialog">
-            <div class="modal-head"><span class="pill pill-cyan">${esc(catLabel(p.category))} · ${esc(p.sku)}</span><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
+            <div class="modal-head"><span class="pill pill-cyan">${esc(catLabel(p.category))}</span><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
             <div class="modal-body">
               <div class="pdp-grid">
                 <div class="pdp-img"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></div>

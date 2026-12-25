@@ -113,7 +113,7 @@ window.SOLMELA_SEED = function () {
         image: './assets/plush.svg',
         variants: [
           { name: 'Classic 9 in', nameZh: '经典 23cm 款', delta: 0 },
-          { name: 'Desk Mini 5 in', nameZh: '桌面迷你款', delta: -14 }
+          { name: 'Desk Mini 5 in', nameZh: '桌面迷你 13cm 款', delta: -14 }
         ],
         description: 'The soft guardian from your Solmela personal courtyard. Ultra-plush ivory fleece with embroidered smiling eyes and an icy cyan forehead gem.',
         descriptionZh: '来自 Solmela 个人星球庭院的白色守护萌宠。亲肤长绒毛面料、刺绣笑眼与额间冰蓝星晶。'
@@ -185,7 +185,7 @@ window.SOLMELA_SEED = function () {
           { name: 'Midnight & Cyan', nameZh: '夜幕冰蓝', delta: 0 }
         ],
         description: 'Satin-weave matte reading mat screen-printed with the Solmela 12-palace radial dial and four-point cardinal stars for card spreads.',
-        descriptionZh: '哑光缎面占卜/抽卡铺布，印有 Solmela 十二宫星盘与四角星芒，适合桌面铺陈与日常抽卡。'
+        descriptionZh: '哑光缎面星盘抽卡铺布，印有 Solmela 十二宫星盘与四角星芒，适合桌面铺陈与日常抽卡。'
       },
       {
         id: 'prod_fox',
@@ -247,8 +247,8 @@ window.SOLMELA_SEED = function () {
         leadTime: { en: 'Ships in 3–4 business days', zh: '下单后 3–4 个工作日内发货' },
         image: './assets/candle.svg',
         variants: [
-          { name: '8 oz Smoked Glass', nameZh: '8 oz 烟熏玻璃', delta: 0 },
-          { name: '12 oz Reserve', nameZh: '12 oz 珍藏大杯', delta: 16 }
+          { name: '8 oz Smoked Glass', nameZh: '8 oz（约 227g）烟熏玻璃', delta: 0 },
+          { name: '12 oz Reserve', nameZh: '12 oz（约 340g）珍藏大杯', delta: 16 }
         ],
         description: 'Small-batch soy wax candle scented with cedarwood, vetiver, and bergamot, poured into a translucent smoked glass vessel.',
         descriptionZh: '小批量灌注天然大豆蜡，雪松、岩兰草与佛手柑木质调，烟熏半透玻璃杯身。'
@@ -312,7 +312,7 @@ window.SOLMELA_SEED = function () {
         prop65: false,
         leadTime: { en: 'Ships in 2–3 business days', zh: '下单后 2–3 个工作日内发货' },
         image: './assets/tote.svg',
-        variants: [{ name: 'Charcoal 14 oz', nameZh: '炭灰 14oz 重磅', delta: 0 }],
+        variants: [{ name: 'Charcoal 14 oz', nameZh: '炭灰 14 oz（重磅）', delta: 0 }],
         description: 'Heavyweight 14oz charcoal cotton canvas tote printed with Solmela’s minimalist cyan radial star chart. Sized for journals, laptops, and decks.',
         descriptionZh: '14 安士炭灰重磅纯棉帆布包，印有冰蓝几何星盘图案，轻松收纳手账、电脑与卡组。'
       },
@@ -377,7 +377,7 @@ window.SOLMELA_SEED = function () {
         shipment: null,
         refunds: [],
         logs: [
-          { at: isoAgo(3), msg: 'Order placed — CA address verified' },
+          { at: isoAgo(3), msg: 'Order confirmed' },
           { at: isoAgo(3), msg: 'Payment confirmed · Confirmation email sent' }
         ],
         emails: [{ type: 'Order Confirmed', at: isoAgo(3), to: 'maya.lin@example.com' }]
@@ -389,8 +389,8 @@ window.SOLMELA_SEED = function () {
         isGuest: true,
         shippingAddress: { name: 'Devon Ortiz', line1: '1150 S Figueroa St', city: 'Los Angeles', state: 'CA', zip: '90015', country: 'US' },
         items: [
-          { productId: 'prod_candle', sku: 'SLM-CND-003', title: 'Cedar & Moon Soy Candle', variant: '8 oz Smoked Glass', qty: 1, unitPrice: 52.00, image: './assets/candle.svg' },
-          { productId: 'prod_journal', sku: 'SLM-JRN-002', title: 'Celestial Linen Journal', variant: 'Midnight Charcoal', qty: 1, unitPrice: 36.00, image: './assets/journal.jpg' }
+          { productId: 'prod_candle', sku: 'SLM-LIF-002', title: 'Cedar & Moon Soy Candle', variant: '8 oz Smoked Glass', qty: 1, unitPrice: 52.00, image: './assets/candle.svg' },
+          { productId: 'prod_journal', sku: 'SLM-LIF-001', title: 'Celestial Linen Journal', variant: 'Midnight Charcoal', qty: 1, unitPrice: 36.00, image: './assets/journal.jpg' }
         ],
         subtotal: 88.00,
         shippingFee: 0.00,
@@ -404,8 +404,8 @@ window.SOLMELA_SEED = function () {
         shipment: null,
         refunds: [],
         logs: [
-          { at: isoAgo(18), msg: 'Order placed — Qualified for Free Shipping ($75+)' },
-          { at: isoAgo(10), msg: 'Marked Ready to Ship' }
+          { at: isoAgo(18), msg: 'Order confirmed · Free shipping applied' },
+          { at: isoAgo(10), msg: 'Preparing shipment' }
         ],
         emails: [{ type: 'Order Confirmed', at: isoAgo(18), to: 'devon.ortiz@example.com' }]
       },
@@ -434,8 +434,8 @@ window.SOLMELA_SEED = function () {
         },
         refunds: [],
         logs: [
-          { at: isoAgo(52), msg: 'Order placed & paid' },
-          { at: isoAgo(28), msg: 'USPS Ground Advantage shipped · Tracking emailed' }
+          { at: isoAgo(52), msg: 'Order confirmed' },
+          { at: isoAgo(28), msg: 'Shipped via USPS Ground Advantage' }
         ],
         emails: [
           { type: 'Order Confirmed', at: isoAgo(52), to: 'chloe.park@example.com' },
@@ -448,7 +448,7 @@ window.SOLMELA_SEED = function () {
         email: 'noah.chen@example.com',
         isGuest: true,
         shippingAddress: { name: 'Noah Chen', line1: '260 University Ave', city: 'Palo Alto', state: 'CA', zip: '94301', country: 'US' },
-        items: [{ productId: 'prod_journal', sku: 'SLM-JRN-002', title: 'Celestial Linen Journal', variant: 'Deep Slate', qty: 1, unitPrice: 36.00, image: './assets/journal.jpg' }],
+        items: [{ productId: 'prod_journal', sku: 'SLM-LIF-001', title: 'Celestial Linen Journal', variant: 'Deep Slate', qty: 1, unitPrice: 36.00, image: './assets/journal.jpg' }],
         subtotal: 36.00,
         shippingFee: 5.95,
         shippingLabel: 'Shipping',
@@ -468,8 +468,8 @@ window.SOLMELA_SEED = function () {
         },
         refunds: [],
         logs: [
-          { at: isoAgo(136), msg: 'Order placed & paid' },
-          { at: isoAgo(110), msg: 'UPS Ground label created' },
+          { at: isoAgo(136), msg: 'Order confirmed' },
+          { at: isoAgo(110), msg: 'Shipped via UPS Ground' },
           { at: isoAgo(48), msg: 'Delivered' }
         ],
         emails: [

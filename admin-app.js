@@ -43,7 +43,7 @@
               ${esc(a.modeLabel)}${isZh() ? '：' : ': '}${esc(isLive ? a.modeLive : a.modeSoon)}
             </span>
             <span style="font-size:12px;color:var(--text-dim);">
-              ${esc(L('Pilot Zone:', '试点州：'))} ${esc((state.settings.allowedStates || ['CA']).join(', '))}
+              ${esc(L('Shipping Zone:', '配送州：'))} ${esc((state.settings.allowedStates || ['CA']).join(', '))}
             </span>
           </div>
           <div class="admin-topbar-right">
@@ -144,7 +144,7 @@
   function renderProducts(state) {
     const a = A();
     return `
-      <div class="admin-head"><div><h1>${esc(a.prodTitle)}</h1><p>${esc(a.prodDesc)}</p></div><button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button></div>
+      <div class="admin-head"><div><h1>${esc(a.prodTitle)}</h1></div><button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button></div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
         <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(a.colWeight)}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
       </tr></thead><tbody>
@@ -168,7 +168,7 @@
     const filters = [['all', a.filterAll], ['paid', a.filterPaid], ['ready_to_ship', a.filterReady], ['shipped', a.filterShipped], ['delivered', a.filterDelivered], ['issues', a.filterEx]];
     const list = state.orders.filter((o) => f === 'all' ? true : f === 'issues' ? ['label_error', 'delivery_issue', 'return_requested', 'cancelled', 'refunded', 'disputed'].includes(o.status) : o.status === f);
     return `
-      <div class="admin-head"><div><h1>${esc(a.ordTitle)}</h1><p>${esc(a.ordDesc)}</p></div></div>
+      <div class="admin-head"><div><h1>${esc(a.ordTitle)}</h1></div></div>
       <div class="seg" style="margin-bottom:16px;flex-wrap:wrap;">${filters.map(([k, lab]) => `<button class="${f === k ? 'active' : ''}" data-action="order-filter" data-filter="${k}">${esc(lab)}</button>`).join('')}</div>
       <div class="card table-wrap"><table class="tbl"><thead><tr>
         <th>${esc(L('Order', '订单号'))}</th>
@@ -199,7 +199,7 @@
     const handlingWarn = /handling/i.test(s.shippingLineLabel || '');
     const states = ['CA', 'NY', 'WA', 'OR', 'TX', 'AZ', 'NV', 'CO', 'FL', 'IL'];
     return `
-      <div class="admin-head"><div><h1>${esc(a.shipTitle)}</h1><p>${esc(a.shipDesc)}</p></div></div>
+      <div class="admin-head"><div><h1>${esc(a.shipTitle)}</h1></div></div>
       <div class="grid-2" style="align-items:start;">
         <div class="card card-pad">
           <h3 style="margin:0 0 6px;font-size:16px;font-weight:500;">${esc(a.zoneTitle)}</h3>
@@ -241,7 +241,9 @@
   function renderWaitlist(state) {
     const a = A();
     const srcText = (src) => {
-      if (!isZh()) return src;
+      if (!isZh()) {
+        return src === 'coming_soon' ? 'Waiting to Open' : src === 'out_of_state' ? 'Out of State' : src === 'restock' ? 'Restock Alert' : src;
+      }
       return src === 'coming_soon' ? '等待营业预约' : src === 'out_of_state' ? '外州扩州登记' : src === 'restock' ? '到货提醒' : src;
     };
     return `
@@ -425,11 +427,11 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
             ${o.status === 'paid' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="ready">${esc(L('Mark Ready', '标记待打单'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="cancel_refund">${esc(L('Cancel & Refund', '取消并全额退款'))}</button>` : ''}
-            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">${esc(L('Buy USPS ($5.38)', '购买 USPS 面单 ($5.38)'))}</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">${esc(L('Buy UPS ($6.45)', '购买 UPS 面单 ($6.45)'))}</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">${esc(L('Label Error', '模拟地址异常'))}</button>` : ''}` : ''}
+            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">${esc(L('Buy USPS ($5.38)', '购买 USPS 面单 ($5.38)'))}</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">${esc(L('Buy UPS ($6.45)', '购买 UPS 面单 ($6.45)'))}</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">${esc(L('Label Error', '标记地址异常'))}</button>` : ''}` : ''}
             ${o.status === 'shipped' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="deliver">${esc(L('Mark Delivered', '标记已签收'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="delivery_issue">${esc(L('Delivery Issue', '标记配送异常'))}</button>` : ''}
             ${o.shipment ? `<button class="btn btn-cyan btn-xs" data-action="open-label" data-id="${o.id}">${esc(L('Print 4×6 Label', '查看/打印 4×6 面单'))}</button>` : ''}
             ${['delivered', 'return_requested', 'delivery_issue'].includes(o.status) && rem > 0 ? `<button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${rem}" data-restock="1">${esc(L(`Full Refund (${window.Store.fmtMoney(rem)})`, `全额退款 (${window.Store.fmtMoney(rem)})`))}</button><button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${(rem / 2).toFixed(2)}" data-restock="0">${esc(L('50% Refund', '部分退款 (50%)'))}</button>` : ''}
-            ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">${esc(L('Chargeback', '模拟拒付'))}</button>` : ''}
+            ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">${esc(L('Chargeback', '记录拒付'))}</button>` : ''}
           </div>
           ${o.shipment ? `<div class="callout callout-cyan"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong> · <span class="mono">${esc(o.shipment.trackingNo)}</span></div>` : ''}
           <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">${esc(L('Order Timeline', '操作日志'))}</div>
@@ -536,7 +538,9 @@
                   <div class="email-preview-brand"><b>S</b> Solmela</div>
                   <p class="email-preview-copy" id="em-prev-body">${esc(prevBody)}</p>
                   <div class="email-preview-box">${boxHtml}</div>
-                  <div class="email-preview-foot">${esc(eLang === 'zh' ? '此为交易通知邮件示例。如需退订营销类开放提醒，可随时点击退订。' : 'You received this update from Solmela Shop. Unsubscribe anytime from waitlist launch alerts.')}</div>
+                  <div class="email-preview-foot">${esc(tpl.id === 'state_expansion'
+                    ? (eLang === 'zh' ? '本邮件为预约地区开放通知，如不想继续接收可随时点击退订。' : 'You received this one-time launch alert because you joined our waitlist. Unsubscribe anytime.')
+                    : (eLang === 'zh' ? '此为 Solmela 商城订单通知邮件，如有疑问请联系 support@solmela.com。' : 'Order update from Solmela Shop. Reply or email support@solmela.com with any questions.'))}</div>
                 </div>
               </div>
             </div>
