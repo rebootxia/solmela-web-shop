@@ -517,6 +517,7 @@
         ${esc(announceText(state.settings))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
+      <div class="catalog-sticky-veil" id="catalog-sticky-veil" aria-hidden="true"></div>
       <div class="container main-content catalog-page-wrap" id="catalog-anchor">
         <div class="catalog-page-head">
           <a href="#shop" class="btn btn-ghost btn-xs catalog-back-btn">${esc(t.backShop)}</a>
@@ -1392,6 +1393,12 @@
     const cue = document.getElementById('hero-scroll-cue');
     if (cue) {
       cue.classList.toggle('is-scrolled', window.scrollY > 48);
+    }
+    const veil = document.getElementById('catalog-sticky-veil');
+    const controls = document.querySelector('.catalog-controls');
+    if (veil && controls && hdr) {
+      const stuck = controls.getBoundingClientRect().top <= hdr.getBoundingClientRect().bottom + 12;
+      veil.classList.toggle('is-stuck', stuck);
     }
     const cat = document.getElementById('catalog-anchor');
     if (cat) {
