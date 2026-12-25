@@ -491,15 +491,18 @@
     const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
 
     return `
+      <div id="catalog-celestial-host" class="catalog-celestial-host" data-pointer-target="window" aria-hidden="true">
+        ${window.Celestial ? window.Celestial.renderStage() : ''}
+      </div>
       <div class="shop-announce">
         ${esc(announceText(state.settings))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
       <div class="container main-content catalog-page-wrap" id="catalog-anchor">
         <div class="catalog-page-head">
-          <a href="#shop" class="btn btn-ghost btn-xs">${esc(t.backShop)}</a>
-          <div>
-            <p class="catalog-eyebrow" style="margin-bottom:6px;">${esc(t.catalogEyebrow)}</p>
+          <a href="#shop" class="btn btn-ghost btn-xs catalog-back-btn">${esc(t.backShop)}</a>
+          <div class="catalog-head-titles">
+            <p class="catalog-eyebrow">${esc(t.catalogEyebrow)}</p>
             <h1 class="catalog-page-title">${esc(t.allTitle)}</h1>
           </div>
         </div>
@@ -1397,7 +1400,7 @@
     unmountOrbit();
     appRoot.innerHTML = renderHeader(state) + `<main style="flex:1;">${body}</main>` + renderFooter();
     if (window.Celestial) {
-      const heroEl = document.getElementById('shop-nebula-hero');
+      const heroEl = document.getElementById('shop-nebula-hero') || document.getElementById('catalog-celestial-host');
       if (heroEl) window.Celestial.mount(heroEl);
       else window.Celestial.unmount();
     }
