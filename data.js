@@ -23,6 +23,36 @@ window.estimateCaTaxRate = function (zip) {
   return { rate: 0.0725, label: '7.25% (CA Base)' };
 };
 
+window.STATE_TAX_RATES = {
+  NY: 0.08, WA: 0.065, TX: 0.0625, AZ: 0.056, NV: 0.0685, CO: 0.029,
+  FL: 0.06, IL: 0.0625, MA: 0.0625, NJ: 0.06625, PA: 0.06, GA: 0.04,
+  NC: 0.0475, VA: 0.053, MD: 0.06, DC: 0.06, UT: 0.061, OH: 0.0575,
+  MI: 0.06, MN: 0.06875, TN: 0.07
+};
+window.NO_SALES_TAX_STATES = ['OR', 'DE', 'MT', 'NH', 'AK'];
+
+window.estimateTaxRate = function (stateCode, zip) {
+  const st = String(stateCode || 'CA').toUpperCase();
+  if (st === 'CA') return window.estimateCaTaxRate(zip);
+  if (window.NO_SALES_TAX_STATES.includes(st)) return { rate: 0, label: `0% (${st} No Sales Tax)` };
+  const rate = window.STATE_TAX_RATES[st];
+  if (rate !== undefined) return { rate, label: `${(rate * 100).toFixed(2)}% (${st} Est.)` };
+  return { rate: 0.06, label: `6.00% (${st} Est.)` };
+};
+
+window.SOLMELA_SAMPLE_ADDR = {
+  CA: { city: 'San Francisco', zip: '94107' },
+  NY: { city: 'New York', zip: '10001' },
+  WA: { city: 'Seattle', zip: '98101' },
+  OR: { city: 'Portland', zip: '97204' },
+  TX: { city: 'Austin', zip: '78701' },
+  AZ: { city: 'Phoenix', zip: '85004' },
+  NV: { city: 'Las Vegas', zip: '89101' },
+  CO: { city: 'Denver', zip: '80202' },
+  FL: { city: 'Miami', zip: '33131' },
+  IL: { city: 'Chicago', zip: '60601' }
+};
+
 window.SVG_FALLBACK = function (label) {
   const safe = String(label || 'Solmela').replace(/[<>&"]/g, '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
@@ -58,11 +88,16 @@ window.SOLMELA_SEED = function () {
   return {
     settings: {
       storefrontMode: 'coming_soon', // Default opens Waiting-to-Open state, switched to 'live' from admin.html!
+      shippingRegionMode: 'selected', // 'selected' | 'all'
       allowedStates: ['CA'],
       carrierPreset: 'shippo',
       flatShippingUsd: 5.95,
       freeShippingOverUsd: 75.00,
       shippingLineLabel: 'Shipping',
+      deliveryEstimate: { en: '2–5 business days', zh: '2–5 个工作日' },
+      shippingCarriers: 'USPS Ground Advantage / UPS Ground',
+      originLabel: 'SOLMELA FULFILLMENT · LOS ANGELES, CA 90012',
+      shippingPolicyNote: { en: '', zh: '' },
       shippingTaxable: false,
       prop65Enabled: true,
       returnPolicyShort: {
@@ -133,6 +168,12 @@ window.SOLMELA_SEED = function () {
         status: 'active',
         prop65: false,
         leadTime: { en: 'Ships in 3–4 business days', zh: '下单后 3–4 个工作日内发货' },
+        shippingRule: 'custom_rate',
+        customShippingUsd: 8.95,
+        shippingNote: {
+          en: 'Double-boxed fragile protection; excluded from order-level free shipping minimum.',
+          zh: '易碎品双层防震包装，独立计费，不参与全店满额包邮。'
+        },
         image: './assets/ora_lamp.svg',
         variants: [
           { name: 'Nebula Violet Glow', nameZh: '星云紫光版', delta: 0 },
@@ -245,6 +286,11 @@ window.SOLMELA_SEED = function () {
         status: 'active',
         prop65: true,
         leadTime: { en: 'Ships in 3–4 business days', zh: '下单后 3–4 个工作日内发货' },
+        shippingRule: 'inherit',
+        shippingNote: {
+          en: 'Warm-weather care: during summer months, candles ship Mon–Wed to protect wax integrity.',
+          zh: '高温防护：夏季仅限周一至周三寄出，避免蜡体受热软化。'
+        },
         image: './assets/candle.svg',
         variants: [
           { name: '8 oz Smoked Glass', nameZh: '8 oz（约 227g）烟熏玻璃', delta: 0 },
@@ -268,6 +314,11 @@ window.SOLMELA_SEED = function () {
         status: 'active',
         prop65: false,
         leadTime: { en: 'Ships in 2–3 business days', zh: '下单后 2–3 个工作日内发货' },
+        shippingRule: 'free',
+        shippingNote: {
+          en: 'Ships flat in a rigid archival mailer with complimentary shipping.',
+          zh: '硬壳平装防折寄送，该商品享单品免运费。'
+        },
         image: './assets/calendar.svg',
         variants: [
           { name: 'With Brass Hanger', nameZh: '含黄铜挂杆版', delta: 10 },
@@ -351,6 +402,13 @@ window.SOLMELA_SEED = function () {
         status: 'draft',
         prop65: true,
         leadTime: { en: 'Ships in 3–5 business days', zh: '下单后 3–5 个工作日内发货' },
+        shippingRule: 'free',
+        regionOverride: 'selected',
+        allowedStates: ['CA', 'NY', 'WA'],
+        shippingNote: {
+          en: 'Complimentary insured shipping included; currently eligible for launch regions.',
+          zh: '礼盒套装享专属免运费及保价寄送（示例：单品限定开放州）。'
+        },
         image: './assets/deck.jpg',
         variants: [{ name: 'Collector Box', nameZh: '典藏礼盒', delta: 0 }],
         description: 'Curated gift box pairing the Star Deck, Linen Journal, and Cedar & Moon Candle for year-round reflection.',
@@ -510,14 +568,14 @@ window.SOLMELA_SEED = function () {
         order: 2,
         name: { en: 'Shipped + Tracking', zh: '发货与物流通知' },
         trigger: { en: 'Sent when a shipping label is created', zh: '购买并生成物流面单后自动触发' },
-        vars: ['customer_name', 'order_no', 'carrier', 'tracking_no', 'shipping_address'],
+        vars: ['customer_name', 'order_no', 'carrier', 'tracking_no', 'shipping_address', 'delivery_eta'],
         subject: {
           en: 'Your Solmela order #{{order_no}} is on the way',
           zh: '你的 Solmela 订单 #{{order_no}} 已发出'
         },
         body: {
-          en: 'Hi {{customer_name}},\n\nGood news — order #{{order_no}} has shipped via {{carrier}}.\nTracking number: {{tracking_no}}\nDestination: {{shipping_address}}\n\nMost California deliveries arrive within 2–5 business days after dispatch.\n\nWarmly,\nSolmela',
-          zh: '{{customer_name}} 你好，\n\n好消息，订单 #{{order_no}} 已通过 {{carrier}} 发出。\n物流单号：{{tracking_no}}\n收货地址：{{shipping_address}}\n\n预计发出后 2–5 个工作日内送达，请留意签收。\n\nSolmela 团队'
+          en: 'Hi {{customer_name}},\n\nGood news — order #{{order_no}} has shipped via {{carrier}}.\nTracking number: {{tracking_no}}\nDestination: {{shipping_address}}\n\nMost deliveries arrive within {{delivery_eta}} after dispatch.\n\nWarmly,\nSolmela',
+          zh: '{{customer_name}} 你好，\n\n好消息，订单 #{{order_no}} 已通过 {{carrier}} 发出。\n物流单号：{{tracking_no}}\n收货地址：{{shipping_address}}\n\n预计发出后 {{delivery_eta}} 内送达，请留意签收。\n\nSolmela 团队'
         },
         updatedAt: null
       },

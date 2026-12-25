@@ -20,7 +20,7 @@ window.I18N = {
       card1Btn: 'Download for iOS',
       card2Tag: 'Web Shop',
       card2Title: 'Physical Goods',
-      card2Desc: 'Small-batch decks, linen journals, candles, and brass keepsakes—available exclusively on web, currently shipping across California.',
+      card2Desc: 'Small-batch decks, linen journals, candles, and brass keepsakes—available exclusively on the web store.',
       card2Btn: 'Enter Shop',
       card3Tag: 'App Exclusive',
       card3Title: 'Stardust & Premium',
@@ -49,9 +49,11 @@ window.I18N = {
       backShop: 'Browse Physical Shop →'
     },
     shop: {
-      announce: (st) => `Free shipping over $75 · Currently shipping to ${st} addresses only`,
+      announce: (regionText, freeOver, flat, hasFree) => hasFree
+        ? `Free shipping over ${freeOver} · Shipping to ${regionText}`
+        : `Standard shipping ${flat} · Shipping to ${regionText}`,
       policyLink: 'Shipping policy',
-      soonBadge: 'Opening Soon · California',
+      soonBadge: (regionBadge) => regionBadge ? `Opening Soon · ${regionBadge}` : 'Opening Soon · U.S. Shipping',
       soonTitle: 'Our shop is preparing to open.',
       soonDesc: 'We are crafting small-batch star decks, journals, and tactile objects inspired by the Solmela universe. Leave your email to receive early access—and tell us your state for upcoming launches.',
       emailPh: 'name@email.com',
@@ -62,7 +64,7 @@ window.I18N = {
       soonAppBtn: 'Download iOS App',
       heroEyebrow: 'SOLMELA SHOP · PHYSICAL GOODS',
       heroTitle: 'Objects for quiet daily rituals.',
-      heroDesc: 'Tactile decks, linen journals, candles, and brass keepsakes rooted in the twelve palaces. USD checkout (Card & Apple Pay), currently shipping across California.',
+      heroDesc: 'Tactile decks, linen journals, candles, and brass keepsakes rooted in the twelve palaces. USD checkout with Card & Apple Pay.',
       shopCta: 'Shop Collection',
       getAppCta: 'Get iOS App',
       scrollCue: 'Scroll to explore',
@@ -70,13 +72,19 @@ window.I18N = {
       all: 'All', decks: 'Decks', mascots: 'Mascots', lifestyle: 'Lifestyle', sets: 'Sets',
       itemsCount: (n) => `${n} items`,
       sortFeatured: 'Featured', sortLow: 'Price: Low to High', sortHigh: 'Price: High to Low',
-      outOfStock: 'Out of Stock', lowStock: (n) => `Only ${n} left`, caOnly: (st) => `${st} Only`,
+      outOfStock: 'Out of Stock', lowStock: (n) => `Only ${n} left`,
       addToBag: 'Add to Bag', notifyShort: 'Notify Me',
       emptyCat: 'New items are being prepared for this collection.',
       oosTitle: 'Out of stock — Get a restock email',
-      expandTag: 'Outside California?',
-      expandTitle: 'Tell us where to ship next.',
-      expandDesc: 'Join the expansion list and we’ll let you know as soon as shipping opens in your state.',
+      expandTag: (mode, states) => mode === 'all'
+        ? 'International & Updates'
+        : states.length === 1 ? `Outside ${states[0]}?`
+        : states.length <= 3 ? `Outside ${states.join(', ')}?`
+        : 'Outside our current states?',
+      expandTitle: (mode) => mode === 'all' ? 'Get new drop & international alerts.' : 'Tell us where to ship next.',
+      expandDesc: (mode) => mode === 'all'
+        ? 'Leave your email for limited physical releases and future international shipping updates.'
+        : 'Join the expansion list and we’ll let you know as soon as shipping opens in your state.',
       appCardEyebrow: 'APP EXCLUSIVE',
       appCardTitle: 'Stardust & Solmela Premium ($14.99/mo)',
       appCardDesc: 'This web shop offers physical merchandise only. To top up Stardust, unlock tomorrow’s reading, ask Ora unlimited questions, or subscribe to Premium, open the Solmela iOS App.',
@@ -85,17 +93,25 @@ window.I18N = {
     pdp: {
       variant: 'Edition',
       inStock: (n) => `${n} in stock`,
-      shipsOnly: (st) => `Ships to ${st} only`,
+      shipsOnly: (regionText, isRestricted) => isRestricted ? `Ships to ${regionText}` : `Ships across ${regionText}`,
+      shippingTitle: 'Shipping & Delivery',
+      leadTimeLabel: 'Dispatch',
+      etaLabel: 'Est. Delivery',
+      regionLabel: 'Regions',
+      noteLabel: 'Note',
+      seePolicy: 'View full shipping details →',
       prop65Title: 'Safety & Material Notice',
-      prop65Body: 'California Proposition 65 notice: Certain fragrance oils or pigments may expose you to chemicals known to the State of California to cause cancer or reproductive harm.',
+      prop65Body: 'Safety notice (including CA Proposition 65 where applicable): Certain fragrance oils or pigments may expose you to chemicals known to the State of California to cause cancer or reproductive harm.',
       returnsTitle: 'Returns:',
       finalSale: 'All sales are final. No refunds or exchanges once shipped.'
     },
     cart: {
       title: (n) => `Shopping Bag (${n})`,
       empty: 'Your bag is empty.',
-      freeRemain: (amt, st) => `Add ${amt} more for free ${st} shipping`,
-      freeUnlocked: (st) => `Free ${st} shipping unlocked`,
+      freeRemain: (amt) => `Add ${amt} more from standard items for free shipping`,
+      freeUnlocked: 'Free standard shipping unlocked',
+      allFree: 'This order ships free',
+      customShipNote: (amt) => `Includes ${amt} dedicated item shipping`,
       remove: 'Remove',
       subtotal: 'Subtotal',
       free: 'FREE',
@@ -107,13 +123,17 @@ window.I18N = {
       back: '← Back to Shop',
       guestPill: 'Guest Checkout',
       title: 'Contact & Shipping',
-      sub: (st) => `Currently shipping to ${st} addresses only.`,
+      sub: (regionText, isRestricted) => isRestricted
+        ? `Currently eligible for ${regionText}.`
+        : `Ships to ${regionText}.`,
       email: 'Email', name: 'Full Name', line1: 'Street Address', city: 'City', state: 'State', zip: 'ZIP Code',
       blockedTitle: (st) => `Shipping isn’t available for ${st} yet.`,
-      blockedBody: (allowed) => `Orders currently ship only to ${allowed}. Leave your email to hear when we expand to your state.`,
+      blockedBody: (regionText, bySku) => bySku
+        ? `One or more items in your bag only ship to ${regionText}. Remove them or leave your email for expansion updates.`
+        : `Orders currently ship to ${regionText}. Leave your email to hear when we expand to your state.`,
       notifyState: (st) => `Notify me when ${st} opens`,
-      switchCa: 'Use California address',
-      eligible: (st) => `${st} address eligible · Estimated delivery 2–5 business days via USPS or UPS.`,
+      switchAllowed: (st) => `Use ${st} address`,
+      eligible: (st, eta, carriers) => `${st} address eligible · Est. ${eta} via ${carriers}.`,
       payTitle: 'Payment',
       payMethods: 'Card · Apple Pay',
       paySecure: 'Encrypted checkout · USD',
@@ -164,12 +184,18 @@ window.I18N = {
     },
     compliance: {
       shippingTitle: 'Shipping Information',
-      shippingBody: (st, free, flat) => `Physical orders currently ship exclusively to ${st} addresses via USPS Ground Advantage or UPS Ground (2–5 business days after dispatch). Orders over ${free} ship free; otherwise a ${flat} standard shipping rate applies.`,
+      shippingBody: (regionText, free, flat, hasFree, eta, carriers, extraNote) => {
+        const ratePart = hasFree
+          ? `Orders over ${free} (from standard-shipping items) ship free; otherwise a ${flat} standard rate applies.`
+          : `A ${flat} standard shipping rate applies to standard items.`;
+        const base = `Physical orders currently ship to ${regionText} via ${carriers} (${eta} after dispatch). ${ratePart} Individual items marked as free shipping or with dedicated fragile rates follow their product-page rules.`;
+        return extraNote ? `${base}\n\n${extraNote}` : base;
+      },
       returnsTitle: 'Returns & Refunds',
       returnsFinal: 'All sales are final. No refunds or exchanges once shipped.',
       returnsStd: (base) => `${base} Items damaged in transit qualify for replacement or a full refund.`,
       privacyTitle: 'Privacy Policy',
-      privacyBody: 'We collect only the email and shipping details needed to fulfill your order and deliver tracking updates. We never sell personal information. California residents may request access or deletion at any time.',
+      privacyBody: 'We collect only the email and shipping details needed to fulfill your order and deliver tracking updates. We never sell personal information. Where applicable, residents may request access or deletion at any time.',
       contactTitle: 'Contact Us',
       contactBody: 'For physical orders, email support@solmela.com with your order number (we reply within 1–2 business days). For Stardust, chart questions, Ora, or your $14.99/mo Premium subscription, please open the Solmela iOS App.'
     },
@@ -190,7 +216,7 @@ window.I18N = {
       brand: 'Solmela Commerce',
       sub: 'Operations Console',
       openSite: 'Open Customer Site ↗',
-      nav: { overview: 'Overview', products: 'Products', orders: 'Orders', shipping: 'Shipping & CA Zone', waitlist: 'Waitlist', settings: 'Store Mode & Emails' },
+      nav: { overview: 'Overview', products: 'Products', orders: 'Orders', shipping: 'Shipping & Rules', waitlist: 'Waitlist', settings: 'Store Mode & Emails' },
       modeLabel: 'Shop Status',
       modeSoon: 'Waiting to Open',
       modeLive: 'Open (Live)',
@@ -208,13 +234,13 @@ window.I18N = {
       active: 'Active', draft: 'Draft', publish: 'Publish', unpublish: 'Unpublish', edit: 'Edit',
       ordTitle: 'Orders & After-Sales',
       filterAll: 'All', filterPaid: 'Paid', filterReady: 'Ready', filterShipped: 'Shipped', filterDelivered: 'Delivered', filterEx: 'Exceptions',
-      shipTitle: 'Shipping Zones & Tax Rules',
-      zoneTitle: 'Allowed Shipping States',
-      zoneDesc: 'Currently shipping to CA only. Toggle additional states to expand delivery.',
-      ratesTitle: 'Rates & Carrier Template',
-      flatRate: 'Flat Rate (USD)', freeOver: 'Free Shipping Over (USD)',
+      shipTitle: 'Shipping Zones, Rates & Policies',
+      zoneTitle: 'Allowed Shipping Regions',
+      zoneDesc: 'Choose selected states or open shipping across all U.S. states. Storefront badges, cart rules, and checkout adapt automatically.',
+      ratesTitle: 'Global Rates, ETA & Policy Text',
+      flatRate: 'Global Flat Rate (USD)', freeOver: 'Free Shipping Over (USD, 0 = off)',
       lineLabel: 'Checkout Shipping Line Name',
-      lineHint: 'Keep labeled as "Shipping". Combining "Handling" triggers a shipping tax alert.',
+      lineHint: 'Keep labeled as "Shipping". Combining "Handling" may trigger a CA shipping tax alert when CA is enabled.',
       handlingWarn: (v) => `Tax Alert: Combining "Handling" into "${v}" may make the entire shipping fee taxable in California. Keep it listed separately as "Shipping".`,
       handlingOk: 'Shipping is listed separately (ensure charged rate does not exceed actual carrier cost).',
       labelTool: 'Label Provider Preset', saveBtn: 'Save Template',
@@ -255,7 +281,7 @@ window.I18N = {
       card1Btn: '下载 iOS 版',
       card2Tag: '网页商城',
       card2Title: '实体周边好物',
-      card2Desc: '小批量星曜卡组、亚麻手账、香氛蜡烛与黄铜书签——仅在网页端发售，当前支持加州配送。',
+      card2Desc: '小批量星曜卡组、亚麻手账、香氛蜡烛与黄铜书签——仅在网页端发售。',
       card2Btn: '进入商城',
       card3Tag: 'App 专享',
       card3Title: '星尘与高级会员',
@@ -284,9 +310,11 @@ window.I18N = {
       backShop: '浏览网页实物商城 →'
     },
     shop: {
-      announce: (st) => `满 $75 免运费 · 当前仅支持 ${st} 地区收货地址`,
+      announce: (regionText, freeOver, flat, hasFree) => hasFree
+        ? `满 ${freeOver} 免运费 · 当前配送范围：${regionText}`
+        : `标准运费 ${flat} · 当前配送范围：${regionText}`,
       policyLink: '配送说明',
-      soonBadge: '即将开业 · 加州地区',
+      soonBadge: (regionBadge) => regionBadge ? `即将开业 · ${regionBadge}` : '即将开业 · 全美配送',
       soonTitle: '实物商城即将开启。',
       soonDesc: '我们正在打磨源自 Solmela 宇宙的小批量星曜卡组、手账与日常器物。留下邮箱获取抢先开售通知，也欢迎告知你所在的州，帮助我们规划后续开放地区。',
       emailPh: 'name@email.com',
@@ -297,7 +325,7 @@ window.I18N = {
       soonAppBtn: '前往下载 iOS App',
       heroEyebrow: 'SOLMELA 商城 · 实物周边',
       heroTitle: '陪伴日常片刻的星象器物。',
-      heroDesc: '灵感源自十二宫与星曜图鉴的实体卡组、亚麻手账、香氛蜡烛与黄铜书签。支持美元支付（银行卡 / Apple Pay），当前开放加州配送。',
+      heroDesc: '灵感源自十二宫与星曜图鉴的实体卡组、亚麻手账、香氛蜡烛与黄铜书签，支持美元支付（银行卡 / Apple Pay）。',
       shopCta: '浏览全部商品',
       getAppCta: '下载 iOS App',
       scrollCue: '下滑浏览商品',
@@ -305,13 +333,19 @@ window.I18N = {
       all: '全部', decks: '卡组', mascots: '萌宠周边', lifestyle: '生活方式', sets: '礼盒套装',
       itemsCount: (n) => `共 ${n} 件`,
       sortFeatured: '默认推荐', sortLow: '价格从低到高', sortHigh: '价格从高到低',
-      outOfStock: '暂时缺货', lowStock: (n) => `仅剩 ${n} 件`, caOnly: (st) => `仅限 ${st}`,
+      outOfStock: '暂时缺货', lowStock: (n) => `仅剩 ${n} 件`,
       addToBag: '加入购物袋', notifyShort: '到货提醒',
       emptyCat: '该分类商品正在筹备上架中。',
       oosTitle: '暂时缺货 — 登记到货提醒',
-      expandTag: '不在加州？',
-      expandTitle: '告诉我们下一个想开放的州。',
-      expandDesc: '登记所在州与邮箱，当地配送开放后我们将第一时间通知你。',
+      expandTag: (mode, states) => mode === 'all'
+        ? '国际配送与新品'
+        : states.length === 1 ? `不在 ${states[0]}？`
+        : states.length <= 3 ? `不在 ${states.join('、')}？`
+        : '不在当前已开放地区？',
+      expandTitle: (mode) => mode === 'all' ? '获取新品发售与国际配送通知。' : '告诉我们下一个想开放的州。',
+      expandDesc: (mode) => mode === 'all'
+        ? '留下邮箱，第一时间获取限定周边上新与后续国际配送动态。'
+        : '登记所在州与邮箱，当地配送开放后我们将第一时间通知你。',
       appCardEyebrow: 'APP 专享',
       appCardTitle: '星尘充值与 Solmela 高级会员（$14.99/月）',
       appCardDesc: '本网页商城仅售实物周边。如需购买星尘、解锁明日解读、无限次向 Ora 提问或订阅高级会员，请打开 Solmela iOS App。',
@@ -320,17 +354,25 @@ window.I18N = {
     pdp: {
       variant: '版本规格',
       inStock: (n) => `现货 ${n} 件`,
-      shipsOnly: (st) => `仅限 ${st} 配送`,
+      shipsOnly: (regionText, isRestricted) => isRestricted ? `可配送：${regionText}` : `支持${regionText}`,
+      shippingTitle: '运费与配送说明',
+      leadTimeLabel: '发货时效',
+      etaLabel: '预计送达',
+      regionLabel: '配送范围',
+      noteLabel: '特别提示',
+      seePolicy: '查看完整配送说明 →',
       prop65Title: '安全与材质说明',
-      prop65Body: '加州 65 号提案提示：部分香氛精油或印刷颜料可能含有加州清单所列化学成分，请知悉后再下单。',
+      prop65Body: '安全提示（含适用的加州 65 号提案说明）：部分香氛精油或印刷颜料可能含有加州清单所列化学成分，请知悉后再下单。',
       returnsTitle: '退换政策：',
       finalSale: '订单发出后概不退换。'
     },
     cart: {
       title: (n) => `购物袋（${n}）`,
       empty: '你的购物袋还是空的。',
-      freeRemain: (amt, st) => `再买 ${amt} 即可享受 ${st} 免运费`,
-      freeUnlocked: (st) => `已解锁 ${st} 免运费`,
+      freeRemain: (amt) => `标准运费商品再买 ${amt} 即可免运费`,
+      freeUnlocked: '已解锁标准商品免运费',
+      allFree: '本单享免运费',
+      customShipNote: (amt) => `含独立运费商品 ${amt}`,
       remove: '移除',
       subtotal: '商品小计',
       free: '免运费',
@@ -342,13 +384,17 @@ window.I18N = {
       back: '← 返回商城',
       guestPill: '游客结账 · 无需登录',
       title: '联系与收货信息',
-      sub: (st) => `当前仅支持 ${st} 地区收货地址。`,
+      sub: (regionText, isRestricted) => isRestricted
+        ? `当前可配送范围：${regionText}。`
+        : `配送范围：${regionText}。`,
       email: '电子邮箱', name: '收件人姓名', line1: '街道地址', city: '城市', state: '州 / 地区', zip: '邮编',
       blockedTitle: (st) => `暂不支持配送至 ${st}。`,
-      blockedBody: (allowed) => `目前仅开放 ${allowed} 地址下单。留下邮箱，当地开放后我们会第一时间通知你。`,
+      blockedBody: (regionText, bySku) => bySku
+        ? `购物袋中存在仅限 ${regionText} 配送的商品。请移除相关商品，或登记邮箱等待地区开放。`
+        : `目前仅开放 ${regionText} 地址下单。留下邮箱，当地开放后我们会第一时间通知你。`,
       notifyState: (st) => `${st} 开放时通知我`,
-      switchCa: '改填加州地址',
-      eligible: (st) => `${st} 地址可配送 · 预计通过 USPS 或 UPS 2–5 个工作日送达。`,
+      switchAllowed: (st) => `改填 ${st} 地址`,
+      eligible: (st, eta, carriers) => `${st} 地址可配送 · 预计通过 ${carriers} 在 ${eta} 内送达。`,
       payTitle: '支付方式',
       payMethods: '银行卡 · Apple Pay',
       paySecure: '加密结算 · 美元 USD',
@@ -399,12 +445,18 @@ window.I18N = {
     },
     compliance: {
       shippingTitle: '配送说明',
-      shippingBody: (st, free, flat) => `当前实物订单仅配送至 ${st} 地址，由 USPS Ground Advantage 或 UPS Ground 承运（发出后约 2–5 个工作日送达）。满 ${free} 免运费，否则收取 ${flat} 标准运费。`,
+      shippingBody: (regionText, free, flat, hasFree, eta, carriers, extraNote) => {
+        const ratePart = hasFree
+          ? `参与标准运费的商品满 ${free} 免运费，否则收取 ${flat} 标准运费。`
+          : `参与标准运费的商品统一收取 ${flat} 标准运费。`;
+        const base = `当前实物订单配送范围：${regionText}，由 ${carriers} 承运（发出后预计 ${eta} 内送达）。${ratePart}标明单品免邮或独立运费的商品按各自详情页规则计算。`;
+        return extraNote ? `${base}\n\n${extraNote}` : base;
+      },
       returnsTitle: '退换货政策',
       returnsFinal: '订单发出后概不退换，如需协助请联系客服并提供订单号。',
       returnsStd: (base) => `${base} 如在运输途中发生破损，可联系客服补发或全额退款。`,
       privacyTitle: '隐私政策',
-      privacyBody: '我们仅收集完成订单与寄送物流通知所需的邮箱及收货信息，绝不出售个人信息。加州居民可随时申请查询或删除个人数据。',
+      privacyBody: '我们仅收集完成订单与寄送物流通知所需的邮箱及收货信息，绝不出售个人信息。适用地区居民可随时申请查询或删除个人数据。',
       contactTitle: '联系我们',
       contactBody: '实物订单咨询请发送邮件至 support@solmela.com 并附上订单号（我们会在 1–2 个工作日内回复）。有关星尘余额、命盘解读、Ora 或 $14.99/月高级会员，请打开 Solmela iOS App。'
     },
@@ -425,7 +477,7 @@ window.I18N = {
       brand: 'Solmela 商城后台',
       sub: '内部运营控制台',
       openSite: '打开前台网站 ↗',
-      nav: { overview: '总览看板', products: '商品与上架', orders: '订单与售后', shipping: '物流与加州税区', waitlist: '预约与扩州', settings: '营业开关与邮件' },
+      nav: { overview: '总览看板', products: '商品与上架', orders: '订单与售后', shipping: '物流与配送规则', waitlist: '预约与扩州', settings: '营业开关与邮件' },
       modeLabel: '前台商城状态',
       modeSoon: '等待营业',
       modeLive: '正常营业',
@@ -443,13 +495,13 @@ window.I18N = {
       active: '已上架', draft: '草稿', publish: '上架', unpublish: '下架', edit: '编辑',
       ordTitle: '订单履约与售后退款',
       filterAll: '全部', filterPaid: '待配货', filterReady: '待打单', filterShipped: '已发货', filterDelivered: '已签收', filterEx: '异常/售后',
-      shipTitle: '物流、税区与单州拦截',
-      zoneTitle: '可配送州白名单',
-      zoneDesc: '当前仅开放 CA；勾选其他州即可扩展可配送范围。',
-      ratesTitle: '运费与打单模板',
-      flatRate: '固定运费（USD）', freeOver: '包邮门槛（USD）',
+      shipTitle: '配送范围、运费规则与说明',
+      zoneTitle: '可配送地区设置',
+      zoneDesc: '支持限定单州、多州或切换为全美不限地区。前台角标、购物袋、结账与说明文案会同步更新。',
+      ratesTitle: '全局运费、时效与政策文案',
+      flatRate: '全局标准运费（USD）', freeOver: '全局包邮门槛（USD，0 为关闭）',
       lineLabel: '结账 / 发票运费行名称',
-      lineHint: '建议单独填 "Shipping"；改为 "Shipping & Handling" 会触发整笔运费计税提醒。',
+      lineHint: '建议单独填 "Shipping"；开启加州配送时若改为 "Shipping & Handling" 会触发整笔运费计税提醒。',
       handlingWarn: (v) => `计税提醒：将运费与 Handling 合并命名为“${v}”可能导致整笔运费在加州计税，建议保持单独列示为 "Shipping"。`,
       handlingOk: '运费已单独列示（请同时确保收取运费不高于实际承运商邮费成本）。',
       labelTool: '面单服务商模板', saveBtn: '保存模板',

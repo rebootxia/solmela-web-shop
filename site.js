@@ -121,7 +121,21 @@
     const t = T().shop;
     return c === 'All' ? t.all : c === 'Decks' ? t.decks : c === 'Mascots' ? t.mascots : c === 'Lifestyle' ? t.lifestyle : t.sets;
   };
-  const allowedStr = (s) => (s.allowedStates || ['CA']).join(', ');
+  const allowedStr = (s) => window.Store.regionSummaryText(s, lang());
+  const announceText = (settings) => {
+    const t = T().shop;
+    const free = Number(settings.freeShippingOverUsd || 0);
+    return t.announce(
+      window.Store.regionSummaryText(settings, lang()),
+      window.Store.fmtMoney(free),
+      window.Store.fmtMoney(settings.flatShippingUsd || 0),
+      free > 0
+    );
+  };
+  const firstAllowedState = (region) => {
+    if (region.mode === 'all') return 'CA';
+    return region.states[0] || 'CA';
+  };
 
   function toast(msg, isErr) {
     const el = document.createElement('div');
@@ -294,15 +308,15 @@
 
   function renderShopSoon(state) {
     const t = T().shop;
-    const allowed = allowedStr(state.settings);
+    const badgeRegion = window.Store.regionBadgeText(state.settings, lang());
     return `
       <div class="shop-announce">
-        ${esc(t.announce(allowed))}
+        ${esc(announceText(state.settings))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
       <section class="shop-soon-band">
         <div class="soon-card">
-          <span class="pill pill-gold">${STAR_SVG} ${esc(t.soonBadge)}</span>
+          <span class="pill pill-gold">${STAR_SVG} ${esc(t.soonBadge(badgeRegion))}</span>
           <h1>${esc(t.soonTitle)}</h1>
           <p>${esc(t.soonDesc)}</p>
           <form class="waitlist-form" data-form="waitlist-main">
@@ -359,7 +373,7 @@
     `;
   }
 
-  function renderCatalogGridHtml(list, state, t, allowed) {
+  function renderCatalogGridHtml(list, state, t) {
     if (list.length === 0) {
       return `<div class="card card-pad" style="text-align:center;color:var(--text-muted);padding:48px;">${esc(t.emptyCat)}</div>`;
     }
@@ -368,13 +382,18 @@
         ${list.map((p) => {
           const avail = window.Store.availableOf(p);
           const oos = avail <= 0;
+          const sm = window.Store.skuShippingMeta(p, state.settings, lang());
+          let tagHtml = '';
+          if (oos) tagHtml = `<span class="pill pill-coral">${esc(t.outOfStock)}</span>`;
+          else if (avail <= 5) tagHtml = `<span class="pill pill-gold">${esc(t.lowStock(avail))}</span>`;
+          else if (sm.rule === 'free') tagHtml = `<span class="pill pill-green">${esc(sm.badge)}</span>`;
+          else if (sm.rule === 'custom_rate') tagHtml = `<span class="pill pill-violet">${esc(sm.badge)}</span>`;
+          else if (sm.regionBadge) tagHtml = `<span class="pill pill-cyan">${esc(sm.regionBadge)}</span>`;
           return `
             <article class="product-card" data-tilt="5.5" data-action="open-pdp" data-id="${p.id}">
               <div class="product-img-wrap">
                 <img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />
-                <div class="product-tags">
-                  <span class="pill ${oos ? 'pill-coral' : avail <= 5 ? 'pill-gold' : 'pill-cyan'}">${oos ? esc(t.outOfStock) : avail <= 5 ? esc(t.lowStock(avail)) : esc(t.caOnly(allowed))}</span>
-                </div>
+                ${tagHtml ? `<div class="product-tags">${tagHtml}</div>` : ''}
               </div>
               <div class="product-body">
                 <span class="product-cat">${esc(catLabel(p.category))}</span>
@@ -393,12 +412,15 @@
   }
 
   function renderShopLive(state) {
-    const { t, allowed, active, list } = getFilteredCatalog(state);
+    const { t, active, list } = getFilteredCatalog(state);
     const cats = ['All', 'Decks', 'Mascots', 'Lifestyle', 'Sets'];
+    const rMode = state.settings.shippingRegionMode === 'all' ? 'all' : 'selected';
+    const rStates = state.settings.allowedStates || ['CA'];
+    const defaultWaitState = (window.SOLMELA_STATES.find(([c]) => rMode === 'all' || !rStates.includes(c)) || ['NY'])[0];
 
     return `
       <div class="shop-announce">
-        ${esc(t.announce(allowed))}
+        ${esc(announceText(state.settings))}
         <button data-action="open-compliance" data-doc="shipping">${esc(t.policyLink)}</button>
       </div>
       <section class="shop-nebula-hero" id="shop-nebula-hero">
@@ -439,21 +461,21 @@
         </div>
 
         <div id="catalog-grid-slot">
-          ${renderCatalogGridHtml(list, state, t, allowed)}
+          ${renderCatalogGridHtml(list, state, t)}
         </div>
 
         ${renderAppBanner()}
 
         <div class="card card-pad" style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
           <div>
-            <span class="pill pill-gold" style="margin-bottom:8px;">${esc(t.expandTag)}</span>
-            <h3 style="margin:0 0 4px;font-size:17px;font-weight:500;">${esc(t.expandTitle)}</h3>
-            <p style="margin:0;font-size:13px;color:var(--text-muted);">${esc(t.expandDesc)}</p>
+            <span class="pill pill-gold" style="margin-bottom:8px;">${esc(t.expandTag(rMode, rStates))}</span>
+            <h3 style="margin:0 0 4px;font-size:17px;font-weight:500;">${esc(t.expandTitle(rMode))}</h3>
+            <p style="margin:0;font-size:13px;color:var(--text-muted);">${esc(t.expandDesc(rMode))}</p>
           </div>
           <form style="display:flex;gap:8px;flex-wrap:wrap;" data-form="waitlist-footer">
             <input class="input" style="width:210px;" type="email" name="email" placeholder="${esc(t.emailPh)}" required />
             <select class="select" style="width:94px;" name="state">
-              ${window.SOLMELA_STATES.map(([code]) => `<option value="${code}" ${code === 'NY' ? 'selected' : ''}>${code}</option>`).join('')}
+              ${window.SOLMELA_STATES.map(([code]) => `<option value="${code}" ${code === defaultWaitState ? 'selected' : ''}>${code}</option>`).join('')}
             </select>
             <button class="btn btn-primary btn-sm" type="submit">${esc(t.expandBtn)}</button>
           </form>
@@ -464,13 +486,16 @@
 
   function renderCheckout(state) {
     const t = T().checkout;
-    const allowed = state.settings.allowedStates || ['CA'];
-    const allowedS = allowed.join(', ');
+    const region = window.Store.effectiveCartRegion(state.cart, state.settings);
+    const regionText = window.Store.regionSummaryText(region, lang());
     const f = ui.checkoutForm;
-    const isAllowed = allowed.includes(f.state);
-    const totals = window.Store.calcCartTotals(state.cart, f.zip);
+    const isAllowed = window.Store.isStateAllowed(region, f.state);
+    const fallbackAllowed = firstAllowedState(region);
+    const totals = window.Store.calcCartTotals(state.cart, f.zip, f.state);
     const shipLabel = state.settings.shippingLineLabel || 'Shipping';
-    const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : state.settings.returnPolicyShort[lang()];
+    const eta = (state.settings.deliveryEstimate && (state.settings.deliveryEstimate[lang()] || state.settings.deliveryEstimate.en)) || (lang() === 'zh' ? '2–5 个工作日' : '2–5 business days');
+    const carriers = state.settings.shippingCarriers || 'USPS / UPS';
+    const retTxt = state.settings.returnPolicyFinalSale ? T().pdp.finalSale : (state.settings.returnPolicyShort[lang()] || state.settings.returnPolicyShort.en);
 
     if (ui.lastOrder) {
       const o = ui.lastOrder;
@@ -519,7 +544,7 @@
         <div class="checkout-grid">
           <form class="card card-pad" data-form="checkout">
             <h2 style="margin:0 0 6px;font-size:21px;font-weight:500;">${esc(t.title)}</h2>
-            <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">${esc(t.sub(allowedS))}</p>
+            <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">${esc(t.sub(regionText, region.mode === 'selected'))}</p>
 
             <div class="field"><label>${esc(t.email)}</label><input class="input" type="email" name="email" data-co-field="email" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
             <div class="field"><label>${esc(t.name)}</label><input class="input" type="text" name="name" data-co-field="name" value="${esc(f.name)}" placeholder="${esc(lang() === 'zh' ? '收件人姓名' : 'Full name')}" required /></div>
@@ -536,13 +561,13 @@
 
             ${!isAllowed ? `
               <div class="callout callout-coral">
-                <strong>${esc(t.blockedTitle(f.state))}</strong><br/>${esc(t.blockedBody(allowedS))}
+                <strong>${esc(t.blockedTitle(f.state))}</strong><br/>${esc(t.blockedBody(regionText, region.restrictedBySku))}
                 <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-primary btn-xs" data-action="notify-state" data-state="${esc(f.state)}">${esc(t.notifyState(f.state))}</button>
-                  <button type="button" class="btn btn-ghost btn-xs" data-action="switch-co-ca">${esc(t.switchCa)}</button>
+                  ${region.states.length ? `<button type="button" class="btn btn-ghost btn-xs" data-action="switch-co-allowed" data-state="${esc(fallbackAllowed)}">${esc(t.switchAllowed(fallbackAllowed))}</button>` : ''}
                 </div>
               </div>
-            ` : `<div class="callout callout-cyan">${esc(t.eligible(f.state))}</div>`}
+            ` : `<div class="callout callout-cyan">${esc(t.eligible(f.state, eta, carriers))}</div>`}
 
             <h3 style="margin:22px 0 10px;font-size:16px;font-weight:500;">${esc(t.payTitle)}</h3>
             <div class="pay-box">
@@ -801,13 +826,19 @@
 
     if (m.type === 'cart') {
       const ct = T().cart;
-      const allowed = allowedStr(state.settings);
       const totals = window.Store.calcCartTotals(state.cart, '94107');
-      const pct = totals.freeThreshold > 0 ? Math.min(100, (totals.subtotal / totals.freeThreshold) * 100) : 100;
-      const remain = Math.max(0, totals.freeThreshold - totals.subtotal);
+      const showBar = state.cart.length > 0 && totals.hasInheritItems && totals.freeThreshold > 0;
+      const pct = showBar ? Math.min(100, (totals.inheritSubtotal / totals.freeThreshold) * 100) : 100;
+      const remain = Math.max(0, totals.freeThreshold - totals.inheritSubtotal);
       const totalQty = state.cart.reduce((s, c) => s + c.qty, 0);
-      const progressText = remain > 0 ? ct.freeRemain(window.Store.fmtMoney(remain), allowed) : '✦ ' + ct.freeUnlocked(allowed);
-      const cartSig = state.cart.map((c) => `${c.productId}:${c.variant}:${lang()}`).join('|');
+      const progressText = totals.hasFreeOnly
+        ? '✦ ' + ct.allFree
+        : showBar
+        ? (remain > 0 ? ct.freeRemain(window.Store.fmtMoney(remain)) : '✦ ' + ct.freeUnlocked)
+        : '';
+      const cartShipNote = totals.customShippingTotal > 0 ? ct.customShipNote(window.Store.fmtMoney(totals.customShippingTotal)) : '';
+      const cartShipText = totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee);
+      const cartSig = state.cart.map((c) => `${c.productId}:${c.variant}:${lang()}`).join('|') + `|${totals.hasInheritItems ? 1 : 0}|${totals.hasFreeOnly ? 1 : 0}|${totals.freeThreshold}`;
 
       /* In-place update when cart drawer is already open: zero backdrop flash / slide jump */
       if (isSame) {
@@ -833,10 +864,10 @@
             });
           } else if (body) {
             const st = body.scrollTop;
-            body.innerHTML = `${totals.freeThreshold > 0 && state.cart.length ? `
+            body.innerHTML = `${(showBar || totals.hasFreeOnly) && state.cart.length ? `
                 <div class="callout" style="margin-top:0;">
                   <span id="cart-progress-text">${esc(progressText)}</span>
-                  <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
+                  ${showBar ? `<div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>` : ''}
                 </div>` : ''}
               ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
@@ -863,13 +894,17 @@
             }
             const subEl = foot.querySelector('#cart-subtotal');
             const shipEl = foot.querySelector('#cart-ship-fee');
+            const noteEl = foot.querySelector('#cart-ship-note');
             if (subEl && shipEl) {
               subEl.textContent = window.Store.fmtMoney(totals.subtotal);
-              shipEl.textContent = `${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${allowed})`;
+              shipEl.textContent = cartShipText;
+              if (noteEl) noteEl.textContent = cartShipNote;
+              else if (cartShipNote) shipEl.closest('.summary-line')?.insertAdjacentHTML('afterend', `<div id="cart-ship-note" style="font-size:11px;color:var(--text-dim);margin:-2px 0 4px;">${esc(cartShipNote)}</div>`);
             } else {
               foot.innerHTML = `
                 <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
-                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
+                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${esc(cartShipText)}</span></div>
+                ${cartShipNote ? `<div id="cart-ship-note" style="font-size:11px;color:var(--text-dim);margin:-2px 0 4px;">${esc(cartShipNote)}</div>` : ''}
                 <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>
                 <div class="cart-track-row">${esc(ct.trackHint)}<button type="button" class="cart-track-link" data-action="go-track">${esc(ct.trackBtn)}</button></div>`;
             }
@@ -886,10 +921,10 @@
           <div class="drawer" role="dialog" data-cart-sig="${esc(cartSig)}">
             <div class="drawer-head"><h3>${esc(ct.title(totalQty))}</h3><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
             <div class="drawer-body">
-              ${totals.freeThreshold > 0 && state.cart.length ? `
+              ${(showBar || totals.hasFreeOnly) && state.cart.length ? `
                 <div class="callout" style="margin-top:0;">
                   <span id="cart-progress-text">${esc(progressText)}</span>
-                  <div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>
+                  ${showBar ? `<div class="progress-track"><div class="progress-fill" id="cart-progress-fill" style="width:${pct}%"></div></div>` : ''}
                 </div>` : ''}
               ${state.cart.length === 0 ? `<div style="text-align:center;margin-top:48px;"><p style="color:var(--text-muted);margin:0 0 16px;">${esc(ct.empty)}</p><button type="button" class="btn btn-ghost btn-sm" data-action="go-track">${esc(ct.trackBtn)}</button></div>` : state.cart.map((c, idx) => `
                 <div class="cart-item">
@@ -908,7 +943,8 @@
             ${state.cart.length ? `
               <div class="drawer-foot">
                 <div class="summary-line"><span>${esc(ct.subtotal)}</span><span id="cart-subtotal" style="color:#fff;font-weight:500;">${window.Store.fmtMoney(totals.subtotal)}</span></div>
-                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee)} (${esc(allowed)})</span></div>
+                <div class="summary-line" style="font-size:12px;"><span>${esc(state.settings.shippingLineLabel)}</span><span id="cart-ship-fee">${esc(cartShipText)}</span></div>
+                ${cartShipNote ? `<div id="cart-ship-note" style="font-size:11px;color:var(--text-dim);margin:-2px 0 4px;">${esc(cartShipNote)}</div>` : ''}
                 <button class="btn btn-primary btn-block" style="margin-top:12px;padding:12px;" data-action="go-checkout">${esc(ct.checkoutBtn)}</button>
                 <div class="cart-track-row">${esc(ct.trackHint)}<button type="button" class="cart-track-link" data-action="go-track">${esc(ct.trackBtn)}</button></div>
               </div>` : ''}
@@ -923,7 +959,7 @@
       const price = Number(p.priceUsd) + Number(vObj.delta || 0);
       const avail = window.Store.availableOf(p);
       const oos = avail <= 0;
-      const allowed = allowedStr(state.settings);
+      const sm = window.Store.skuShippingMeta(p, state.settings, lang());
 
       /* In-place variant update: keeps modal, backdrop & product image untouched */
       if (isSame && modalRoot.dataset.pdpLang === lang()) {
@@ -964,7 +1000,7 @@
                   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
                     <span class="pill ${oos ? 'pill-coral' : 'pill-green'}">${oos ? esc(T().shop.outOfStock) : esc(pt.inStock(avail))}</span>
                     <span class="pill">${esc(p.weightOz)} oz · ${esc(p.dimensions)}</span>
-                    <span class="pill">${esc(pt.shipsOnly(allowed))}</span>
+                    ${sm.rule === 'free' ? `<span class="pill pill-green">${esc(sm.badge)}</span>` : sm.rule === 'custom_rate' ? `<span class="pill pill-violet">${esc(sm.badge)}</span>` : ''}
                   </div>
                   ${oos ? `
                     <form class="card" style="padding:14px;background:rgba(16,17,21,0.55);margin-bottom:14px;" data-form="restock-notify" data-prod="${esc(p.title)}">
@@ -972,8 +1008,21 @@
                       <div style="display:flex;gap:8px;"><input class="input" type="email" name="email" placeholder="${esc(T().shop.emailPh)}" required /><button class="btn btn-primary btn-sm" type="submit">${esc(T().shop.notifyBtn)}</button></div>
                     </form>` : `
                     <button class="btn btn-primary btn-block" style="padding:13px;margin-bottom:12px;" data-action="pdp-add" data-id="${p.id}" data-variant="${esc(vName)}">${esc(T().shop.addToBag)} — ${window.Store.fmtMoney(price)}</button>`}
+                  <div class="pdp-shipping-box">
+                    <div class="pdp-shipping-head">
+                      <span>${esc(pt.shippingTitle)}</span>
+                      <button type="button" class="pdp-policy-link" data-action="open-compliance" data-doc="shipping">${esc(pt.seePolicy)}</button>
+                    </div>
+                    <div class="pdp-shipping-rate">${esc(sm.line)}</div>
+                    <div class="pdp-shipping-grid">
+                      ${sm.leadTime ? `<div><span>${esc(pt.leadTimeLabel)}</span><strong>${esc(sm.leadTime)}</strong></div>` : ''}
+                      <div><span>${esc(pt.etaLabel)}</span><strong>${esc(sm.eta)}</strong></div>
+                      <div><span>${esc(pt.regionLabel)}</span><strong>${esc(sm.regionText)}</strong></div>
+                    </div>
+                    ${sm.note ? `<div class="pdp-shipping-note"><strong>${esc(pt.noteLabel)}${lang() === 'zh' ? '：' : ': '}</strong>${esc(sm.note)}</div>` : ''}
+                  </div>
                   <div class="pdp-meta-notes">
-                    <div class="pdp-returns-line"><strong>${esc(pt.returnsTitle)}</strong> ${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : state.settings.returnPolicyShort[lang()])}</div>
+                    <div class="pdp-returns-line"><strong>${esc(pt.returnsTitle)}</strong> ${esc(state.settings.returnPolicyFinalSale ? pt.finalSale : (state.settings.returnPolicyShort[lang()] || state.settings.returnPolicyShort.en))}</div>
                     ${p.prop65 && state.settings.prop65Enabled ? `
                       <details class="pdp-notice">
                         <summary>${esc(pt.prop65Title)} ${CHEV_SVG}</summary>
@@ -987,16 +1036,21 @@
         </div>`;
     } else if (m.type === 'compliance') {
       const c = T().compliance;
-      const allowed = allowedStr(state.settings);
+      const st = state.settings;
+      const regionText = allowedStr(st);
+      const freeOver = Number(st.freeShippingOverUsd || 0);
+      const eta = (st.deliveryEstimate && (st.deliveryEstimate[lang()] || st.deliveryEstimate.en)) || (lang() === 'zh' ? '2–5 个工作日' : '2–5 business days');
+      const carriers = st.shippingCarriers || 'USPS / UPS';
+      const extraNote = (st.shippingPolicyNote && (st.shippingPolicyNote[lang()] || st.shippingPolicyNote.en)) || '';
       const map = {
-        shipping: [c.shippingTitle, c.shippingBody(allowed, window.Store.fmtMoney(state.settings.freeShippingOverUsd), window.Store.fmtMoney(state.settings.flatShippingUsd))],
-        returns: [c.returnsTitle, state.settings.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(state.settings.returnPolicyShort[lang()])],
+        shipping: [c.shippingTitle, c.shippingBody(regionText, window.Store.fmtMoney(freeOver), window.Store.fmtMoney(st.flatShippingUsd), freeOver > 0, eta, carriers, extraNote)],
+        returns: [c.returnsTitle, st.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(st.returnPolicyShort[lang()] || st.returnPolicyShort.en)],
         privacy: [c.privacyTitle, c.privacyBody],
         contact: [c.contactTitle, c.contactBody]
       };
       const [title, body] = map[m.doc] || map.shipping;
       lastModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;">${esc(body)}</p></div></div></div>`;
+      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}"><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
     }
   }
 
@@ -1028,7 +1082,8 @@
   }
 
   function calcPageSig(state) {
-    return `${lang()}|${ui.route}|${state.settings.storefrontMode}|${(state.settings.allowedStates || []).join(',')}|${state.settings.shippingLineLabel}|${state.settings.flatShippingUsd}|${state.settings.freeShippingOverUsd}|${state.settings.returnPolicyFinalSale}|${state.settings.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.title, p.titleZh]))}|${state.orders.length}`;
+    const s = state.settings;
+    return `${lang()}|${ui.route}|${s.storefrontMode}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingOverUsd}|${JSON.stringify(s.deliveryEstimate)}|${s.shippingCarriers}|${JSON.stringify(s.shippingPolicyNote)}|${JSON.stringify(s.returnPolicyShort)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.title, p.titleZh, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates, p.shippingNote, p.leadTime]))}|${state.orders.length}`;
   }
 
   function render() {
@@ -1140,7 +1195,14 @@
     else if (act === 'cart-rm') { window.Store.removeCartItem(Number(btn.dataset.idx)); }
     else if (act === 'go-checkout') { ui.modal = null; ui.lastOrder = null; if (location.hash === '#checkout') render(); else go('checkout'); }
     else if (act === 'go-track') { ui.modal = null; if (location.hash === '#track') renderModal(window.Store.get()); else go('track'); }
-    else if (act === 'switch-co-ca') { ui.checkoutForm.state = 'CA'; ui.checkoutForm.city = 'San Francisco'; ui.checkoutForm.zip = '94107'; render(); }
+    else if (act === 'switch-co-allowed') {
+      const target = btn.dataset.state || 'CA';
+      const sample = (window.SOLMELA_SAMPLE_ADDR && window.SOLMELA_SAMPLE_ADDR[target]) || { city: '', zip: '' };
+      ui.checkoutForm.state = target;
+      ui.checkoutForm.city = sample.city;
+      ui.checkoutForm.zip = sample.zip;
+      render();
+    }
     else if (act === 'notify-state') {
       const r = window.Store.addWaitlist({ email: ui.checkoutForm.email, state: btn.dataset.state, source: 'out_of_state', note: 'Checkout waitlist' });
       toast(r.ok ? T().toasts.stateSaved(btn.dataset.state) : T().toasts.invalidEmail, !r.ok);
@@ -1173,7 +1235,8 @@
       const r = window.Store.addWaitlist({ email: fd.get('email'), state: fd.get('state'), source: type === 'waitlist-main' ? 'coming_soon' : 'out_of_state', note: type === 'waitlist-main' ? 'Opening alert' : 'Expansion alert' });
       if (r.ok) { form.reset(); toast(T().toasts.waitlistOk); } else toast(T().toasts.invalidEmail, true);
     } else if (type === 'restock-notify') {
-      const r = window.Store.addWaitlist({ email: fd.get('email'), state: 'CA', source: 'restock', note: form.dataset.prod });
+      const stFallback = ui.checkoutForm.state || firstAllowedState(window.Store.effectiveCartRegion([], window.Store.get().settings));
+      const r = window.Store.addWaitlist({ email: fd.get('email'), state: stFallback, source: 'restock', note: form.dataset.prod });
       if (r.ok) { form.reset(); toast(T().toasts.restockOk); } else toast(T().toasts.invalidEmail, true);
     } else if (type === 'checkout') {
       const address = { name: String(fd.get('name') || '').trim(), line1: String(fd.get('line1') || '').trim(), city: String(fd.get('city') || '').trim(), state: String(fd.get('state') || 'CA'), zip: String(fd.get('zip') || '').trim() };

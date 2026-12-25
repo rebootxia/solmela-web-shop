@@ -1,13 +1,32 @@
 /* Shared reactive store with cross-tab real-time sync between index.html and admin.html */
 (function () {
-  const STORAGE_KEY = 'solmela_commerce_v3';
+  const STORAGE_KEY = 'solmela_commerce_v4';
   const LANG_KEY = 'solmela_lang_v2';
   const ADMIN_LANG_KEY = 'solmela_admin_lang_v2';
   const listeners = new Set();
 
   function hydrate(data) {
+    const seed = window.SOLMELA_SEED();
+    if (!data.settings) data.settings = seed.settings;
+    data.settings = Object.assign({
+      shippingRegionMode: 'selected',
+      allowedStates: ['CA'],
+      deliveryEstimate: seed.settings.deliveryEstimate,
+      shippingCarriers: seed.settings.shippingCarriers,
+      originLabel: seed.settings.originLabel,
+      shippingPolicyNote: { en: '', zh: '' }
+    }, data.settings);
+    if (!data.settings.deliveryEstimate || typeof data.settings.deliveryEstimate !== 'object') {
+      data.settings.deliveryEstimate = seed.settings.deliveryEstimate;
+    }
+    if (!data.settings.shippingPolicyNote || typeof data.settings.shippingPolicyNote !== 'object') {
+      data.settings.shippingPolicyNote = { en: '', zh: '' };
+    }
+    if (!data.settings.returnPolicyShort || typeof data.settings.returnPolicyShort !== 'object') {
+      data.settings.returnPolicyShort = seed.settings.returnPolicyShort;
+    }
     if (!data.emailTemplates || !Array.isArray(data.emailTemplates) || !data.emailTemplates.length) {
-      data.emailTemplates = window.SOLMELA_SEED().emailTemplates;
+      data.emailTemplates = seed.emailTemplates;
     }
     (data.orders || []).forEach((o) => {
       (o.items || []).forEach((it) => {
@@ -16,6 +35,10 @@
       });
     });
     (data.products || []).forEach((p) => {
+      if (!p.shippingRule) p.shippingRule = 'inherit';
+      if (p.customShippingUsd === undefined) p.customShippingUsd = 0;
+      if (!p.regionOverride) p.regionOverride = 'inherit';
+      if (!Array.isArray(p.allowedStates)) p.allowedStates = [];
       if (p.id === 'prod_cloth' && p.descriptionZh && p.descriptionZh.includes('占卜/抽卡铺布')) {
         p.descriptionZh = p.descriptionZh.replace('占卜/抽卡铺布', '星盘抽卡铺布');
       }
@@ -108,15 +131,164 @@
     return Math.max(0, Number(prod.onHand || 0) - Number(prod.reserved || 0));
   }
 
-  function calcCartTotals(cart, zip) {
-    const subtotal = cart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+  function stateNameOf(code, lang) {
+    const found = (window.SOLMELA_STATES || []).find(([c]) => c === code);
+    if (lang === 'zh') return code === 'CA' ? '加州（CA）' : (found ? `${code}（${found[1]}）` : code);
+    return found ? `${found[1]} (${code})` : code;
+  }
+
+  function normalizeRegion(regionOrSettings) {
+    if (!regionOrSettings) return { mode: 'selected', states: ['CA'] };
+    if (regionOrSettings.mode === 'all' || regionOrSettings.shippingRegionMode === 'all') {
+      return { mode: 'all', states: [] };
+    }
+    const list = Array.isArray(regionOrSettings.states)
+      ? regionOrSettings.states
+      : Array.isArray(regionOrSettings.allowedStates)
+      ? regionOrSettings.allowedStates
+      : ['CA'];
+    return { mode: 'selected', states: list };
+  }
+
+  function effectiveAllowedMode(settings, product) {
+    const gAll = settings && settings.shippingRegionMode === 'all';
+    const gStates = (settings && Array.isArray(settings.allowedStates) && settings.allowedStates.length) ? settings.allowedStates : ['CA'];
+    if (!product || !product.regionOverride || product.regionOverride === 'inherit' || product.regionOverride === 'all') {
+      return gAll ? { mode: 'all', states: [] } : { mode: 'selected', states: gStates.slice() };
+    }
+    const pStates = Array.isArray(product.allowedStates) ? product.allowedStates.filter(Boolean) : [];
+    if (!pStates.length) return gAll ? { mode: 'all', states: [] } : { mode: 'selected', states: gStates.slice() };
+    if (gAll) return { mode: 'selected', states: pStates.slice() };
+    const inter = gStates.filter((c) => pStates.includes(c));
+    return { mode: 'selected', states: inter };
+  }
+
+  function effectiveCartRegion(cart, settings) {
+    const base = normalizeRegion(settings);
+    let mode = base.mode;
+    let states = base.states.slice();
+    let restrictedBySku = false;
+    (cart || []).forEach((it) => {
+      const p = state.products.find((x) => x.id === it.productId);
+      if (!p) return;
+      const pr = effectiveAllowedMode(settings, p);
+      if (pr.mode === 'selected') {
+        if (mode === 'all') {
+          mode = 'selected';
+          states = pr.states.slice();
+          restrictedBySku = true;
+        } else {
+          const next = states.filter((c) => pr.states.includes(c));
+          if (next.length < states.length) restrictedBySku = true;
+          states = next;
+        }
+      }
+    });
+    return { mode, states, restrictedBySku };
+  }
+
+  function isStateAllowed(regionOrSettings, code) {
+    const r = normalizeRegion(regionOrSettings);
+    if (r.mode === 'all') return true;
+    return r.states.includes(String(code || '').toUpperCase());
+  }
+
+  function regionBadgeText(regionOrSettings, lang) {
+    const r = normalizeRegion(regionOrSettings);
+    if (r.mode === 'all') return '';
+    const n = r.states.length;
+    if (n === 0) return lang === 'zh' ? '暂不可配送' : 'Unavailable';
+    if (n === 1) return lang === 'zh' ? `仅限 ${r.states[0]}` : `${r.states[0]} Only`;
+    if (n <= 3) return lang === 'zh' ? `限 ${r.states.join('·')}` : r.states.join(' · ');
+    return lang === 'zh' ? `开放 ${n} 州` : `${n} States`;
+  }
+
+  function regionSummaryText(regionOrSettings, lang) {
+    const r = normalizeRegion(regionOrSettings);
+    if (r.mode === 'all') return lang === 'zh' ? '全美各州（不限地区）' : 'all U.S. states';
+    const n = r.states.length;
+    if (n === 0) return lang === 'zh' ? '当前暂无可配送地区' : 'no eligible states';
+    if (n === 1) return stateNameOf(r.states[0], lang);
+    if (n <= 3) return lang === 'zh' ? r.states.join('、') : r.states.join(', ');
+    return lang === 'zh' ? `${n} 个州（${r.states.slice(0, 3).join('、')} 等）` : `${n} states (${r.states.slice(0, 3).join(', ')}…)`;
+  }
+
+  function skuShippingMeta(prod, settings, lang) {
+    const zh = lang === 'zh';
+    const rule = prod.shippingRule || 'inherit';
+    const flat = Number(settings.flatShippingUsd || 0);
+    const freeOver = Number(settings.freeShippingOverUsd || 0);
+    const region = effectiveAllowedMode(settings, prod);
+    const eta = (settings.deliveryEstimate && (settings.deliveryEstimate[lang] || settings.deliveryEstimate.en)) || (zh ? '2–5 个工作日' : '2–5 business days');
+    const leadTime = (prod.leadTime && typeof prod.leadTime === 'object') ? (prod.leadTime[lang] || prod.leadTime.en) : (prod.leadTime || '');
+    const note = (prod.shippingNote && typeof prod.shippingNote === 'object') ? (prod.shippingNote[lang] || prod.shippingNote.en || '') : (prod.shippingNote || '');
+    let badge = '';
+    let line = '';
+    if (rule === 'free') {
+      badge = zh ? '免运费' : 'Free Shipping';
+      line = zh ? '该商品享单品免运费' : 'Complimentary shipping on this item';
+    } else if (rule === 'custom_rate') {
+      const fee = fmtMoney(prod.customShippingUsd || 0);
+      badge = zh ? `运费 ${fee}` : `Ships ${fee}`;
+      line = zh ? `独立运费 ${fee} / 件（不参与全店满额包邮）` : `Dedicated rate ${fee} / item (excluded from order free-shipping threshold)`;
+    } else {
+      line = freeOver > 0
+        ? (zh ? `标准运费 ${fmtMoney(flat)} · 满 ${fmtMoney(freeOver)} 免运费` : `Standard ${fmtMoney(flat)} · Free over ${fmtMoney(freeOver)}`)
+        : (zh ? `标准运费 ${fmtMoney(flat)}` : `Standard shipping ${fmtMoney(flat)}`);
+    }
+    return {
+      rule, badge, line, note, eta, leadTime,
+      region,
+      regionIsRestricted: region.mode === 'selected',
+      regionBadge: regionBadgeText(region, lang),
+      regionText: regionSummaryText(region, lang)
+    };
+  }
+
+  function calcCartTotals(cart, zip, stateCode) {
+    let subtotal = 0;
+    let inheritSubtotal = 0;
+    let customShippingTotal = 0;
+    let hasFreeItem = false;
+    (cart || []).forEach((it) => {
+      const lineTotal = it.unitPrice * it.qty;
+      subtotal += lineTotal;
+      const p = state.products.find((x) => x.id === it.productId);
+      const rule = p ? (p.shippingRule || 'inherit') : 'inherit';
+      if (rule === 'free') {
+        hasFreeItem = true;
+      } else if (rule === 'custom_rate') {
+        customShippingTotal += Number(p.customShippingUsd || 0) * it.qty;
+      } else {
+        inheritSubtotal += lineTotal;
+      }
+    });
     const freeThreshold = Number(state.settings.freeShippingOverUsd || 0);
-    const shippingFee = subtotal === 0 ? 0 : (freeThreshold > 0 && subtotal >= freeThreshold ? 0 : Number(state.settings.flatShippingUsd || 0));
-    const taxMeta = window.estimateCaTaxRate(zip);
+    const inheritFee = inheritSubtotal <= 0
+      ? 0
+      : (freeThreshold > 0 && inheritSubtotal >= freeThreshold ? 0 : Number(state.settings.flatShippingUsd || 0));
+    const shippingFee = +(inheritFee + customShippingTotal).toFixed(2);
+    const resolvedState = stateCode
+      || (state.settings.shippingRegionMode === 'all' ? 'CA' : ((state.settings.allowedStates && state.settings.allowedStates[0]) || 'CA'));
+    const taxMeta = window.estimateTaxRate
+      ? window.estimateTaxRate(resolvedState, zip)
+      : window.estimateCaTaxRate(zip);
     const taxableBase = state.settings.shippingTaxable ? (subtotal + shippingFee) : subtotal;
     const taxAmount = +(taxableBase * taxMeta.rate).toFixed(2);
     const total = +(subtotal + shippingFee + taxAmount).toFixed(2);
-    return { subtotal: +subtotal.toFixed(2), shippingFee: +shippingFee.toFixed(2), taxRate: taxMeta.rate, taxLabel: taxMeta.label, taxAmount, total, freeThreshold };
+    return {
+      subtotal: +subtotal.toFixed(2),
+      inheritSubtotal: +inheritSubtotal.toFixed(2),
+      customShippingTotal: +customShippingTotal.toFixed(2),
+      hasInheritItems: inheritSubtotal > 0,
+      hasFreeOnly: cart.length > 0 && inheritSubtotal === 0 && customShippingTotal === 0 && hasFreeItem,
+      shippingFee,
+      taxRate: taxMeta.rate,
+      taxLabel: taxMeta.label,
+      taxAmount,
+      total,
+      freeThreshold
+    };
   }
 
   window.Store = {
@@ -124,12 +296,38 @@
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     getLang, setLang, getAdminLang, setAdminLang,
     fmtMoney, fmtDate, availableOf, calcCartTotals,
+    effectiveAllowedMode, effectiveCartRegion, isStateAllowed,
+    regionBadgeText, regionSummaryText, skuShippingMeta, stateNameOf,
 
     resetAll() { state = window.SOLMELA_SEED(); emit(); },
 
     updateSettings(patch) { state.settings = Object.assign({}, state.settings, patch); emit(); },
 
+    setRegionMode(mode) {
+      state.settings.shippingRegionMode = mode === 'all' ? 'all' : 'selected';
+      if (state.settings.shippingRegionMode === 'selected' && (!state.settings.allowedStates || !state.settings.allowedStates.length)) {
+        state.settings.allowedStates = ['CA'];
+      }
+      emit();
+    },
+
+    applyRegionPreset(preset) {
+      if (preset === 'all_us') {
+        state.settings.shippingRegionMode = 'all';
+      } else if (preset === 'three_states') {
+        state.settings.shippingRegionMode = 'selected';
+        state.settings.allowedStates = ['CA', 'NY', 'WA'];
+      } else {
+        state.settings.shippingRegionMode = 'selected';
+        state.settings.allowedStates = ['CA'];
+      }
+      emit();
+    },
+
     toggleAllowedState(code) {
+      if (state.settings.shippingRegionMode === 'all') {
+        state.settings.shippingRegionMode = 'selected';
+      }
       const cur = new Set(state.settings.allowedStates || ['CA']);
       if (cur.has(code)) {
         if (cur.size === 1) return false;
@@ -201,8 +399,8 @@
     removeCartItem(index) { state.cart.splice(index, 1); emit(); },
 
     placeOrder({ email, address }) {
-      const allowed = state.settings.allowedStates || ['CA'];
-      if (!allowed.includes(address.state)) return { ok: false, code: 'OUT_OF_REGION' };
+      const region = effectiveCartRegion(state.cart, state.settings);
+      if (!isStateAllowed(region, address.state)) return { ok: false, code: 'OUT_OF_REGION' };
       if (!state.cart.length) return { ok: false, code: 'EMPTY' };
       const need = {};
       for (const it of state.cart) need[it.productId] = (need[it.productId] || 0) + it.qty;
@@ -210,7 +408,7 @@
         const p = state.products.find((x) => x.id === pid);
         if (!p || availableOf(p) < qty) return { ok: false, code: 'STOCK', title: p ? p.title : pid };
       }
-      const totals = calcCartTotals(state.cart, address.zip);
+      const totals = calcCartTotals(state.cart, address.zip, address.state);
       for (const [pid, qty] of Object.entries(need)) {
         const p = state.products.find((x) => x.id === pid);
         p.onHand -= qty;
