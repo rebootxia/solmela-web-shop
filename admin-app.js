@@ -91,7 +91,7 @@
     const gross = state.orders.filter((o) => !['cancelled', 'refunded'].includes(o.status)).reduce((s, o) => s + o.total, 0);
     const toShip = state.orders.filter((o) => ['paid', 'ready_to_ship', 'label_error'].includes(o.status)).length;
     const activeSkus = state.products.filter((p) => p.status === 'active').length;
-    const oosCount = state.products.filter((p) => window.Store.availableOf(p) === 0).length;
+    const oosCount = state.products.filter((p) => p.status === 'active' && window.Store.availableOf(p) === 0).length;
     const byState = {};
     state.waitlist.forEach((w) => { byState[w.state] = (byState[w.state] || 0) + 1; });
     const sorted = Object.entries(byState).sort((x, y) => y[1] - x[1]);
@@ -110,10 +110,10 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Region: ', '配送：'))}${esc(window.Store.regionSummaryText(state.settings, lang()))}</div></div>
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${state.orders.length} ${esc(L('total orders', '笔订单'))}</div></div>
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${oosCount} ${esc(L('out of stock', '款缺货'))}</div></div>
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${sorted.length} ${esc(L('states', '个州'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Excludes cancelled & refunded orders', '已排除取消与退款订单'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${esc(L('Total orders: ', '累计订单：'))}${state.orders.length}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${esc(L('Out of stock (active): ', '在架商品缺货：'))}${oosCount}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiWaitlist)}</div><div class="kpi-val" style="color:var(--violet);">${state.waitlist.length}</div><div class="kpi-sub">${esc(L('Leads from ', '线索来自 '))}${sorted.length}${esc(L(' states', ' 个州'))}</div></div>
       </div>
 
       <div class="admin-ov-grid">
