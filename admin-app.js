@@ -1247,6 +1247,12 @@
     if (!e.target.closest('textarea, .modal, .drawer-body')) e.preventDefault();
   }, { passive: false });
 
+  const ambientHost = document.getElementById('admin-celestial-host');
+  if (ambientHost && window.Celestial) {
+    ambientHost.innerHTML = window.Celestial.renderStage();
+    window.Celestial.mount(ambientHost);
+  }
+
   window.Store.subscribe(render);
   render();
 })();

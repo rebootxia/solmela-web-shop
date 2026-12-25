@@ -769,9 +769,11 @@
     const innerEl = heroEl.querySelector('.shop-nebula-inner');
     if (innerEl) observer.observe(innerEl);
     if (mosaic) observer.observe(mosaic);
+    const pointerTarget = heroEl.dataset && heroEl.dataset.pointerTarget === 'window' ? window : heroEl;
     if (finePointer && !reducedMotion) {
-      heroEl.addEventListener('pointermove', onMove, { passive: true });
-      heroEl.addEventListener('pointerleave', onLeave, { passive: true });
+      pointerTarget.addEventListener('pointermove', onMove, { passive: true });
+      if (pointerTarget === window) document.addEventListener('pointerleave', onLeave, { passive: true });
+      else heroEl.addEventListener('pointerleave', onLeave, { passive: true });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -788,8 +790,9 @@
       if (rafId) cancelAnimationFrame(rafId);
       observer.disconnect();
       if (io) io.disconnect();
-      heroEl.removeEventListener('pointermove', onMove);
-      heroEl.removeEventListener('pointerleave', onLeave);
+      pointerTarget.removeEventListener('pointermove', onMove);
+      if (pointerTarget === window) document.removeEventListener('pointerleave', onLeave);
+      else heroEl.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis);

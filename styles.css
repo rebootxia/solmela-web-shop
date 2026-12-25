@@ -1635,10 +1635,56 @@ html.modal-open, body.modal-open {
 .footer-links button:hover, .footer-links a:hover { color: var(--cyan); }
 
 /* ---------------- Standalone Admin Console (admin.html) ---------------- */
+.admin-celestial-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.admin-celestial-host .celestial-stage {
+  position: absolute;
+  inset: 0;
+  top: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 52% 56% at 76% 42%, rgba(142, 98, 224, 0.16), transparent 66%),
+    radial-gradient(ellipse 44% 50% at 22% 76%, rgba(62, 118, 168, 0.11), transparent 68%),
+    radial-gradient(ellipse 30% 34% at 76% 42%, rgba(229, 195, 122, 0.06), transparent 64%),
+    linear-gradient(160deg, #13121a 0%, #171620 48%, #1a1b20 100%);
+}
+.admin-celestial-host .celestial-aurora {
+  opacity: 0.42;
+}
+.admin-celestial-host .celestial-aurora-2 {
+  opacity: 0.46;
+}
+.admin-celestial-host .celestial-canvas {
+  opacity: 0.58;
+}
+.admin-celestial-host .celestial-astrolabe-wrap {
+  top: 42%;
+  left: 75%;
+  width: min(820px, 64vw);
+  height: min(820px, 64vw);
+  margin-top: calc(min(820px, 64vw) * -0.5);
+  margin-left: calc(min(820px, 64vw) * -0.5);
+  opacity: 0.34;
+}
+.admin-celestial-host .celestial-vignette {
+  background:
+    radial-gradient(ellipse 68% 66% at 62% 44%, rgba(14, 14, 22, 0.08) 0%, rgba(14, 14, 22, 0.34) 68%, rgba(14, 14, 22, 0.58) 100%);
+}
+#admin-app {
+  position: relative;
+  z-index: 1;
+}
 .admin-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
 .admin-side {
   position: sticky; top: 0; height: 100vh;
-  background: rgba(21, 22, 27, 0.96);
+  background: rgba(18, 19, 25, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
   padding: 24px 16px;
   display: flex; flex-direction: column; gap: 6px;
@@ -1658,7 +1704,7 @@ html.modal-open, body.modal-open {
   display: flex; flex-direction: column;
   width: 100%; min-width: 0;
   padding: 0 0 72px;
-  background: radial-gradient(ellipse 68% 36% at 50% 0%, rgba(140, 224, 240, 0.055), transparent 65%);
+  background: transparent;
 }
 .admin-topbar {
   position: sticky; top: 0; z-index: 30;
@@ -1792,7 +1838,17 @@ html.modal-open, body.modal-open {
 .kpi-val { font-size: 29px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15; }
 .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 .admin-ov-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: stretch; }
-.admin-shell .card { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); }
+.admin-shell .card {
+  background: rgba(30, 31, 40, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+}
+.admin-shell .kpi-card {
+  background: linear-gradient(160deg, rgba(44, 46, 58, 0.66) 0%, rgba(24, 26, 34, 0.74) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
 .admin-shell .tbl td { font-variant-numeric: tabular-nums; }
 
 .table-wrap { width: 100%; overflow-x: auto; }
@@ -1900,6 +1956,15 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .lang-menu { max-width: calc(100vw - 32px); }
   .lang-option { min-height: 40px; }
   .admin-topbar-right .lang-menu { right: auto; left: 0; transform-origin: top left; }
+  .admin-celestial-host .celestial-astrolabe-wrap {
+    top: 48%;
+    left: 50%;
+    width: 500px;
+    height: 500px;
+    margin-top: -250px;
+    margin-left: -250px;
+    opacity: 0.26;
+  }
   .info-tip { position: static; }
   .info-tip-pop,
   .info-tip.is-right .info-tip-pop {
