@@ -831,7 +831,24 @@
         o.emails.push({ type: 'Refund Issued', at: now, to: o.email });
       } else if (action === 'dispute') {
         o.status = 'disputed';
-        o.logs.push({ at: now, msg: 'Chargeback dispute opened' });
+        o.logs.push({ at: now, msg: 'Chargeback dispute opened · Funds on hold pending review' });
+      } else if (action === 'reject_return') {
+        o.status = 'delivered';
+        if (o.returnRequest) o.returnRequest.rejectedAt = now;
+        o.logs.push({ at: now, msg: 'Return request declined · Order closed as delivered' });
+      } else if (action === 'dispute_won') {
+        o.status = 'delivered';
+        o.logs.push({ at: now, msg: 'Chargeback dispute won · Funds released' });
+      } else if (action === 'dispute_lost') {
+        const remain = Math.max(0, +(o.total - o.refunds.reduce((s, r) => s + r.amount, 0)).toFixed(2));
+        if (remain > 0) o.refunds.push({ at: now, amount: remain, reason: 'Chargeback accepted & refunded', restock: false, ref: 'dp_' + Date.now().toString(36) });
+        o.status = 'refunded';
+        o.logs.push({ at: now, msg: `Chargeback accepted · Refund issued (${fmtMoney(remain)})` });
+        o.emails.push({ type: 'Refund Issued', at: now, to: o.email });
+      } else if (action === 'redeliver') {
+        o.status = 'delivered';
+        if (o.shipment) o.shipment.deliveredAt = now;
+        o.logs.push({ at: now, msg: 'Redelivery completed · Delivered' });
       }
       emit();
       return { ok: true, order: o };

@@ -879,13 +879,18 @@
     if (/preparing shipment|marked ready to ship/i.test(s)) return '正在配货打包';
     if (/usps/i.test(s) && /shipped|label/i.test(s)) return '已交付 USPS 发出';
     if (/ups/i.test(s) && /shipped|label/i.test(s)) return '已交付 UPS 发出';
+    if (/redeliver/i.test(s)) return '重新派送完成，已签收';
     if (/^delivered$/i.test(s)) return '已签收';
+    if (/held at local post office/i.test(s)) return '派送异常，包裹暂存当地邮局待取/重派';
     if (/delivery issue/i.test(s)) return '物流配送异常，正在跟进';
+    if (/return request declined/i.test(s)) return '退货申请未通过，订单维持已签收';
     if (/return requested/i.test(s)) return '已提交退货申请';
     if (/cancelled/i.test(s)) return '订单已取消并原路退款';
-    if (/refund issued/i.test(s)) return '已发起退款';
-    if (/chargeback|dispute/i.test(s)) return '支付核查中';
-    if (/address|label error/i.test(s)) return '收货地址待核对';
+    if (/chargeback dispute won/i.test(s)) return '支付核查通过，资金已释放';
+    if (/chargeback accepted/i.test(s)) return '已接受拒付并完成退款结案';
+    if (/chargeback|dispute/i.test(s)) return '支付核查中，款项暂缓冻结';
+    if (/refund issued/i.test(s)) return '已发起原路退款';
+    if (/missing unit|label error|address/i.test(s)) return '收货地址缺少门牌号，待核对后重新打单';
     return s;
   }
 
@@ -893,6 +898,9 @@
     const t = T().track;
     const ux = UX();
     const matched = ui.trackOrderId ? state.orders.find((o) => o.id === ui.trackOrderId) : null;
+    const pillTone = (st) => ['cancelled', 'refunded', 'disputed', 'delivery_issue'].includes(st) ? 'pill-coral' : ['return_requested', 'label_error'].includes(st) ? 'pill-gold' : st === 'delivered' ? 'pill-green' : 'pill-cyan';
+    const sampleIds = ['SLM-1041', 'SLM-1039', 'SLM-1038', 'SLM-1037', 'SLM-1036', 'SLM-1035', 'SLM-1034', 'SLM-1033', 'SLM-1032'];
+    const sampleOrders = sampleIds.map((id) => state.orders.find((o) => o.id === id)).filter(Boolean);
     return `
       <div class="page-spacer"></div>
       <div class="container main-content" style="max-width:740px;">
@@ -905,6 +913,14 @@
           <div class="field" style="margin:0;"><label>${esc(t.email)}</label><input class="input" type="email" name="email" value="${esc(ui.trackQuery.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
           <button class="btn btn-primary" type="submit" style="height:42px;">${esc(t.btn)}</button>
         </form>
+        ${sampleOrders.length ? `
+          <div class="track-samples">
+            <span class="track-samples-label">${esc(lang() === 'zh' ? '快捷查看示例订单：' : 'Quick lookup examples:')}</span>
+            <div class="track-sample-list">
+              ${sampleOrders.map((o) => `<button type="button" class="track-sample-chip ${ui.trackOrderId === o.id ? 'active' : ''}" data-action="track-specific" data-id="${esc(o.id)}" data-email="${esc(o.email)}"><span class="mono">${esc(o.id)}</span><span>${esc(t.statuses[o.status] || o.status)}</span></button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
         ${matched ? `
           <div class="card card-pad" style="margin-top:22px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -913,9 +929,10 @@
                 <button class="pdp-share" data-action="copy-text" data-value="${esc(matched.id)}" aria-label="${esc(ux.copyOrder)}">${esc(ux.copyOrder)}</button>
                 <h2 style="margin:4px 0 0;font-size:20px;font-weight:500;">${esc(t.statuses[matched.status] || matched.status)}</h2>
               </div>
-              <span class="pill pill-cyan">${esc(t.statuses[matched.status] || matched.status)}</span>
+              <span class="pill ${pillTone(matched.status)}">${esc(t.statuses[matched.status] || matched.status)}</span>
             </div>
             ${matched.shipment ? `<div class="callout callout-cyan" style="margin-top:14px;"><strong>${esc(matched.shipment.carrier)} ${esc(matched.shipment.service)}</strong> · <span class="mono">${esc(matched.shipment.trackingNo)}</span><button class="pdp-share" data-action="copy-text" data-value="${esc(matched.shipment.trackingNo)}" aria-label="${esc(ux.copyTracking)}">${esc(ux.copyTracking)}</button></div>` : ''}
+            ${matched.refunds && matched.refunds.length ? `<div class="callout callout-coral" style="margin-top:12px;"><strong>${esc(lang() === 'zh' ? '退款记录' : 'Refund Summary')}</strong> · ${matched.refunds.map((r) => `${window.Store.fmtMoney(r.amount)} (<span class="mono">${esc(r.ref || '')}</span>)`).join(', ')}<div style="font-size:12px;margin-top:4px;opacity:0.88;">${esc(lang() === 'zh' ? '退款将原路退回支付卡，具体到账通常需 5–10 个工作日。' : 'Funds are returned to your original payment method within 5–10 business days.')}</div></div>` : ''}
             <div class="order-summary-block">
               <h3>${esc(ux.deliveredItems)}</h3>
               ${orderItemsHtml(matched, state)}
@@ -1574,7 +1591,7 @@
     else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
     else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
     else if(act==='open-compliance'){ui.moreOpen=false;ui.modalReturn=ui.modal?.type==='pdp'?{type:'pdp',id:ui.modal.id}:null;ui.modal={type:'compliance',doc:btn.dataset.doc};renderModal(window.Store.get());}
-    else if(act==='track-specific'){ui.trackQuery={id:btn.dataset.id,email:btn.dataset.email};ui.trackOrderId=btn.dataset.id;ui.trackNotFound=false;window.Store.rememberOrder({id:btn.dataset.id,email:btn.dataset.email});go('track');}
+    else if(act==='track-specific'){ui.trackQuery={id:btn.dataset.id,email:btn.dataset.email};ui.trackOrderId=btn.dataset.id;ui.trackNotFound=false;window.Store.rememberOrder({id:btn.dataset.id,email:btn.dataset.email});if(ui.route==='track')render();else go('track');}
     else if(act==='customer-cancel'){ui.modal={type:'confirm_cancel',orderId:btn.dataset.id};renderModal(window.Store.get());}
     else if(act==='confirm-cancel'){const r=window.Store.requestOrderCancel(btn.dataset.id,ui.trackQuery.email);ui.modal=null;render();toast(r.ok?UX().cancelDone:UX().requestFailed,!r.ok);}
     else if(act==='customer-return'){ui.modal={type:'return_request',orderId:btn.dataset.id};renderModal(window.Store.get());}

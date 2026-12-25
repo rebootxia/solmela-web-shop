@@ -263,8 +263,10 @@
   function renderOrders(state) {
     const a = A();
     const f = ui.orderFilter;
-    const filters = [['all', a.filterAll], ['paid', a.filterPaid], ['ready_to_ship', a.filterReady], ['shipped', a.filterShipped], ['delivered', a.filterDelivered], ['issues', a.filterEx]];
-    const list = state.orders.filter((o) => f === 'all' ? true : f === 'issues' ? ['label_error', 'delivery_issue', 'return_requested', 'cancelled', 'refunded', 'disputed'].includes(o.status) : o.status === f);
+    const issueStatuses = ['label_error', 'delivery_issue', 'return_requested', 'cancelled', 'refunded', 'disputed'];
+    const issueCnt = state.orders.filter((o) => issueStatuses.includes(o.status)).length;
+    const filters = [['all', `${a.filterAll} (${state.orders.length})`], ['paid', a.filterPaid], ['ready_to_ship', a.filterReady], ['shipped', a.filterShipped], ['delivered', a.filterDelivered], ['issues', `${a.filterEx} (${issueCnt})`]];
+    const list = state.orders.filter((o) => f === 'all' ? true : f === 'issues' ? issueStatuses.includes(o.status) : o.status === f);
     return `
       <div class="admin-head"><div><h1>${esc(a.ordTitle)}</h1></div></div>
       <div class="seg" style="margin-bottom:16px;flex-wrap:wrap;">${filters.map(([k, lab]) => `<button class="${f === k ? 'active' : ''}" data-action="order-filter" data-filter="${k}">${esc(lab)}</button>`).join('')}</div>
@@ -714,13 +716,18 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
             ${o.status === 'paid' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="ready">${esc(L('Mark Ready', '标记待打单'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="cancel_refund">${esc(L('Cancel & Refund', '取消并全额退款'))}</button>` : ''}
-            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">${esc(L('Buy USPS ($5.38)', '购买 USPS 面单 ($5.38)'))}</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">${esc(L('Buy UPS ($6.45)', '购买 UPS 面单 ($6.45)'))}</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">${esc(L('Label Error', '标记地址异常'))}</button>` : ''}` : ''}
+            ${['ready_to_ship', 'label_error'].includes(o.status) ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="USPS">${esc(L('Buy USPS ($5.38)', '购买 USPS 面单 ($5.38)'))}</button><button class="btn btn-cyan btn-xs" data-action="tx" data-id="${o.id}" data-tx="buy_label" data-carrier="UPS">${esc(L('Buy UPS ($6.45)', '购买 UPS 面单 ($6.45)'))}</button>${o.status === 'ready_to_ship' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="label_error">${esc(L('Label Error', '标记地址异常'))}</button>` : `<button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="cancel_refund">${esc(L('Cancel & Refund', '取消并全额退款'))}</button>`}` : ''}
             ${o.status === 'shipped' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="deliver">${esc(L('Mark Delivered', '标记已签收'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="delivery_issue">${esc(L('Delivery Issue', '标记配送异常'))}</button>` : ''}
+            ${o.status === 'delivery_issue' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="redeliver">${esc(L('Mark Redelivered', '确认重新签收'))}</button>` : ''}
             ${o.shipment ? `<button class="btn btn-cyan btn-xs" data-action="open-label" data-id="${o.id}">${esc(L('Print 4×6 Label', '查看/打印 4×6 面单'))}</button>` : ''}
             ${['delivered', 'return_requested', 'delivery_issue'].includes(o.status) && rem > 0 ? `<button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${rem}" data-restock="1">${esc(L(`Full Refund (${window.Store.fmtMoney(rem)})`, `全额退款 (${window.Store.fmtMoney(rem)})`))}</button><button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="refund" data-amt="${(rem / 2).toFixed(2)}" data-restock="0">${esc(L('50% Refund', '部分退款 (50%)'))}</button>` : ''}
+            ${o.status === 'return_requested' ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="reject_return">${esc(L('Decline Return', '驳回退货申请'))}</button>` : ''}
+            ${o.status === 'disputed' ? `<button class="btn btn-primary btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute_won">${esc(L('Win Dispute (Close)', '申诉胜诉结案'))}</button><button class="btn btn-danger btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute_lost">${esc(L('Accept & Refund', '接受拒付并结案'))}</button>` : ''}
             ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">${esc(L('Chargeback', '记录拒付'))}</button>` : ''}
           </div>
           ${o.shipment ? `<div class="callout callout-cyan"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong> · <span class="mono">${esc(o.shipment.trackingNo)}</span></div>` : ''}
+          ${o.returnRequest ? `<div class="callout callout-gold"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Return Request', '售后退货申请'))} · <span class="mono">${esc(o.returnRequest.reason)}</span>${o.returnRequest.rejectedAt ? ` · ${esc(L('Declined', '已驳回'))}` : ''}</div><div style="font-size:12.5px;">${esc(o.returnRequest.detail || '—')}</div></div>` : ''}
+          ${o.refunds && o.refunds.length ? `<div class="callout callout-coral"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Refund Records', '退款记录'))}</div>${o.refunds.map((r) => `<div style="font-size:12px;">−${window.Store.fmtMoney(r.amount)} · <span class="mono">${esc(r.ref || '')}</span> · ${esc(r.reason || '')}${r.restock ? esc(L(' (Restocked)', '（已回库）')) : ''}</div>`).join('')}</div>` : ''}
           <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">${esc(L('Order Timeline', '操作日志'))}</div>
           <div class="timeline">${o.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(l.msg)}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}</div>
         </div>

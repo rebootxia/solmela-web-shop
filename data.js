@@ -744,6 +744,218 @@ window.SOLMELA_SEED = function () {
           { type: 'Order Confirmed', at: isoAgo(136), to: 'noah.chen@example.com' },
           { type: 'Shipped + Tracking', at: isoAgo(110), to: 'noah.chen@example.com' }
         ]
+      },
+      {
+        id: 'SLM-1037',
+        createdAt: isoAgo(26),
+        email: 'elena.brooks@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Elena Brooks', line1: '910 Capitol Mall', city: 'Sacramento', state: 'CA', zip: '95814', country: 'US' },
+        items: [{ productId: 'prod_fox', sku: 'SLM-MSC-003', title: 'Star Fox Brass Keychain', variant: 'Brushed Brass', qty: 1, unitPrice: 26.00, image: './assets/fox_charm.svg' }],
+        subtotal: 26.00,
+        shippingFee: 5.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.0875,
+        taxLabel: '8.75% (Sacramento)',
+        taxAmount: 2.28,
+        total: 34.23,
+        paymentRef: 'pi_1037_ca',
+        status: 'label_error',
+        shipment: null,
+        refunds: [],
+        logs: [
+          { at: isoAgo(26), msg: 'Order confirmed' },
+          { at: isoAgo(22), msg: 'Preparing shipment' },
+          { at: isoAgo(19), msg: 'Label error: carrier flagged missing unit/apt number' }
+        ],
+        emails: [{ type: 'Order Confirmed', at: isoAgo(26), to: 'elena.brooks@example.com' }]
+      },
+      {
+        id: 'SLM-1036',
+        createdAt: isoAgo(92),
+        email: 'liam.patel@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Liam Patel', line1: '670 Spectrum Center Dr', city: 'Irvine', state: 'CA', zip: '92618', country: 'US' },
+        items: [{ productId: 'prod_plush', sku: 'SLM-MSC-001', title: 'Courtyard Spirit Plush', variant: 'Classic Ivory', qty: 1, unitPrice: 42.00, image: './assets/plush.svg' }],
+        subtotal: 42.00,
+        shippingFee: 5.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.0775,
+        taxLabel: '7.75% (Orange)',
+        taxAmount: 3.26,
+        total: 51.21,
+        paymentRef: 'pi_1036_ca',
+        status: 'delivery_issue',
+        shipment: {
+          carrier: 'USPS',
+          service: 'Ground Advantage',
+          labelCost: 5.38,
+          trackingNo: '9400111899562849103618',
+          shippedAt: isoAgo(74)
+        },
+        refunds: [],
+        logs: [
+          { at: isoAgo(92), msg: 'Order confirmed' },
+          { at: isoAgo(74), msg: 'Shipped via USPS Ground Advantage' },
+          { at: isoAgo(20), msg: 'Carrier reported delivery issue · Held at local post office' }
+        ],
+        emails: [
+          { type: 'Order Confirmed', at: isoAgo(92), to: 'liam.patel@example.com' },
+          { type: 'Shipped + Tracking', at: isoAgo(74), to: 'liam.patel@example.com' }
+        ]
+      },
+      {
+        id: 'SLM-1035',
+        createdAt: isoAgo(168),
+        email: 'hannah.kim@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Hannah Kim', line1: '1425 Ocean Ave, Apt 6C', city: 'Santa Monica', state: 'CA', zip: '90401', country: 'US' },
+        items: [{ productId: 'prod_candle', sku: 'SLM-LIF-002', title: 'Cedar & Moon Soy Candle', variant: '8 oz Smoked Glass', qty: 1, unitPrice: 52.00, image: './assets/candle.svg' }],
+        subtotal: 52.00,
+        shippingFee: 5.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.095,
+        taxLabel: '9.50% (Los Angeles)',
+        taxAmount: 4.94,
+        total: 62.89,
+        paymentRef: 'pi_1035_ca',
+        status: 'return_requested',
+        shipment: {
+          carrier: 'UPS',
+          service: 'Ground',
+          labelCost: 6.45,
+          trackingNo: '1Z999AA10123451035',
+          shippedAt: isoAgo(140),
+          deliveredAt: isoAgo(64)
+        },
+        returnRequest: {
+          reason: 'damaged',
+          detail: 'Outer carton was dented and the smoked glass jar arrived with a hairline crack.',
+          requestedAt: isoAgo(16),
+          instructionsSent: true
+        },
+        refunds: [],
+        logs: [
+          { at: isoAgo(168), msg: 'Order confirmed' },
+          { at: isoAgo(140), msg: 'Shipped via UPS Ground' },
+          { at: isoAgo(64), msg: 'Delivered' },
+          { at: isoAgo(16), msg: 'Return requested by customer · damaged' }
+        ],
+        emails: [
+          { type: 'Order Confirmed', at: isoAgo(168), to: 'hannah.kim@example.com' },
+          { type: 'Shipped + Tracking', at: isoAgo(140), to: 'hannah.kim@example.com' }
+        ]
+      },
+      {
+        id: 'SLM-1034',
+        createdAt: isoAgo(195),
+        email: 'ethan.rivera@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Ethan Rivera', line1: '1900 Broadway', city: 'Oakland', state: 'CA', zip: '94612', country: 'US' },
+        items: [{ productId: 'prod_pins', sku: 'SLM-MSC-004', title: 'Mascot Enamel Pin Quartet', variant: '4-Piece Set', qty: 1, unitPrice: 22.00, image: './assets/pins.svg' }],
+        subtotal: 22.00,
+        shippingFee: 5.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.1025,
+        taxLabel: '10.25% (Alameda)',
+        taxAmount: 2.26,
+        total: 30.21,
+        paymentRef: 'pi_1034_ca',
+        status: 'cancelled',
+        shipment: null,
+        refunds: [
+          { at: isoAgo(191), amount: 30.21, reason: 'Cancelled before shipment', restock: true, ref: 're_1034_cancel' }
+        ],
+        logs: [
+          { at: isoAgo(195), msg: 'Order confirmed' },
+          { at: isoAgo(191), msg: 'Cancelled & full refund issued ($30.21) · Stock restored' }
+        ],
+        emails: [
+          { type: 'Order Confirmed', at: isoAgo(195), to: 'ethan.rivera@example.com' },
+          { type: 'Refund Issued', at: isoAgo(191), to: 'ethan.rivera@example.com' }
+        ]
+      },
+      {
+        id: 'SLM-1033',
+        createdAt: isoAgo(290),
+        email: 'sofia.nguyen@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Sofia Nguyen', line1: '55 S Market St', city: 'San Jose', state: 'CA', zip: '95113', country: 'US' },
+        items: [{ productId: 'prod_cloth', sku: 'SLM-DCK-002', title: 'Zodiac Astrolabe Silk Cloth', variant: 'Obsidian Gold', qty: 1, unitPrice: 38.00, image: './assets/cloth.svg' }],
+        subtotal: 38.00,
+        shippingFee: 5.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.09125,
+        taxLabel: '9.125% (Santa Clara)',
+        taxAmount: 3.47,
+        total: 47.42,
+        paymentRef: 'pi_1033_ca',
+        status: 'refunded',
+        shipment: {
+          carrier: 'USPS',
+          service: 'Ground Advantage',
+          labelCost: 4.96,
+          trackingNo: '9400111899562849103309',
+          shippedAt: isoAgo(264),
+          deliveredAt: isoAgo(204)
+        },
+        returnRequest: {
+          reason: 'not_as_described',
+          detail: 'Wanted a slightly larger altar cloth size; returned unopened in original pouch.',
+          requestedAt: isoAgo(148),
+          instructionsSent: true
+        },
+        refunds: [
+          { at: isoAgo(80), amount: 47.42, reason: 'Return received & approved', restock: true, ref: 're_1033_ret' }
+        ],
+        logs: [
+          { at: isoAgo(290), msg: 'Order confirmed' },
+          { at: isoAgo(264), msg: 'Shipped via USPS Ground Advantage' },
+          { at: isoAgo(204), msg: 'Delivered' },
+          { at: isoAgo(148), msg: 'Return requested by customer · not_as_described' },
+          { at: isoAgo(80), msg: 'Refund issued ($47.42) · Stock restored' }
+        ],
+        emails: [
+          { type: 'Order Confirmed', at: isoAgo(290), to: 'sofia.nguyen@example.com' },
+          { type: 'Shipped + Tracking', at: isoAgo(264), to: 'sofia.nguyen@example.com' },
+          { type: 'Refund Issued', at: isoAgo(80), to: 'sofia.nguyen@example.com' }
+        ]
+      },
+      {
+        id: 'SLM-1032',
+        createdAt: isoAgo(240),
+        email: 'marcus.hall@example.com',
+        isGuest: true,
+        shippingAddress: { name: 'Marcus Hall', line1: '2150 Shattuck Ave', city: 'Berkeley', state: 'CA', zip: '94704', country: 'US' },
+        items: [{ productId: 'prod_ora_lamp', sku: 'SLM-MSC-002', title: 'Ora Crystal Desk Lamp', variant: 'Amethyst Glow', qty: 1, unitPrice: 64.00, image: './assets/ora_lamp.svg' }],
+        subtotal: 64.00,
+        shippingFee: 8.95,
+        shippingLabel: 'Shipping',
+        taxRate: 0.1025,
+        taxLabel: '10.25% (Alameda)',
+        taxAmount: 6.56,
+        total: 79.51,
+        paymentRef: 'pi_1032_ca',
+        status: 'disputed',
+        shipment: {
+          carrier: 'UPS',
+          service: 'Ground',
+          labelCost: 6.82,
+          trackingNo: '1Z999AA10123451032',
+          shippedAt: isoAgo(214),
+          deliveredAt: isoAgo(154)
+        },
+        refunds: [],
+        logs: [
+          { at: isoAgo(240), msg: 'Order confirmed' },
+          { at: isoAgo(214), msg: 'Shipped via UPS Ground' },
+          { at: isoAgo(154), msg: 'Delivered' },
+          { at: isoAgo(38), msg: 'Chargeback dispute opened · Funds on hold pending review' }
+        ],
+        emails: [
+          { type: 'Order Confirmed', at: isoAgo(240), to: 'marcus.hall@example.com' },
+          { type: 'Shipped + Tracking', at: isoAgo(214), to: 'marcus.hall@example.com' }
+        ]
       }
     ],
     emailTemplates: [
