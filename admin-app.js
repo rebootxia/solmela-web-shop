@@ -5,6 +5,8 @@
   const GLOBE_SVG = `<svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19z"/></svg>`;
   const LANG_CHEV_SVG = `<svg class="lang-chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const INFO_SVG = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.3v3.5"/><circle cx="8" cy="4.9" r="0.65" fill="currentColor" stroke="none"/></svg>`;
+  const infoTip = (text, alignRight) => `<span class="info-tip${alignRight ? ' is-right' : ''}"><button type="button" class="info-tip-btn" aria-label="${esc(text)}">${INFO_SVG}</button><span class="info-tip-pop" role="tooltip">${esc(text)}</span></span>`;
 
   const ui = { tab: 'overview', orderFilter: 'all', modal: null, policyLocale: null, policyDraft: null, prodDraft: null, emailDraft: null, langOpen: false };
   const root = document.getElementById('admin-app');
@@ -118,9 +120,9 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSales)}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Excludes cancelled & refunded orders', '已排除取消与退款订单'))}</div></div>
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiFulfill)}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${esc(L('Total orders: ', '累计订单：'))}${state.orders.length}</div></div>
-        <div class="kpi-card" data-tilt="4"><div class="kpi-label">${esc(a.kpiSkus)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${esc(L('Out of stock (active): ', '在架商品缺货：'))}${oosCount}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label"><span>${esc(a.kpiSales)}</span>${infoTip(L('Total paid across active orders (incl. shipping & tax), excluding cancelled and refunded orders.', '所有有效订单的实付总额（含运费与税费），已排除「已取消」和「已退款」订单。'))}</div><div class="kpi-val">${window.Store.fmtMoney(gross)}</div><div class="kpi-sub">${esc(L('Excludes cancelled & refunded orders', '已排除取消与退款订单'))}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label"><span>${esc(a.kpiFulfill)}</span>${infoTip(L('Orders awaiting shipment: includes Paid, Ready to Ship, and Label Error.', '当前需处理发货的订单数，包含「待配货」「待打单」与「地址异常」三种状态。'))}</div><div class="kpi-val" style="color:${toShip ? 'var(--gold)' : '#fff'};">${toShip}</div><div class="kpi-sub">${esc(L('Total orders: ', '累计订单：'))}${state.orders.length}</div></div>
+        <div class="kpi-card" data-tilt="4"><div class="kpi-label"><span>${esc(a.kpiSkus)}</span>${infoTip(L('Shown as Active listings / Total products (incl. drafts). Out-of-stock count covers active listings with 0 available inventory.', '格式为「已上架商品数 / 全部商品数（含草稿）」。缺货计数仅统计已上架且可用库存为 0 的商品。'), true)}</div><div class="kpi-val" style="color:var(--cyan);">${activeSkus} / ${state.products.length}</div><div class="kpi-sub">${esc(L('Out of stock (active): ', '在架商品缺货：'))}${oosCount}</div></div>
       </div>
 
       <div class="admin-ov-grid">
