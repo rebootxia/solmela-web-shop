@@ -41,12 +41,7 @@
     const a = A();
     return `
       <div class="admin-topbar">
-        <div class="admin-topbar-inner">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span class="pill pill-cyan">
-              ${esc(L('Shipping:', '配送范围：'))} ${esc(window.Store.regionSummaryText(state.settings, lang()))}
-            </span>
-          </div>
+        <div class="admin-topbar-inner" style="justify-content:flex-end;">
           <div class="admin-topbar-right">
             ${(() => {
               const adminOpts = [
@@ -92,7 +87,6 @@
       <aside class="admin-side">
         <div class="admin-side-brand">
           <div style="font-size:15px;font-weight:700;letter-spacing:0.04em;color:#fff;">${esc(a.brand)}</div>
-          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">${esc(a.sub)}</div>
         </div>
         ${items.map(([k, lab, cnt]) => `
           <button class="admin-nav-btn ${ui.tab === k ? 'active' : ''}" data-action="tab" data-tab="${k}">
