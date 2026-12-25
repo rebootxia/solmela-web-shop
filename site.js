@@ -476,10 +476,6 @@
         </div>
 
         <div class="orbit-controls-foot">
-          <div class="orbit-dots" id="orbit-dots" role="tablist" aria-label="${esc(t.orbitTitle)}">
-            ${featured.map((p, i) => `<button type="button" class="orbit-dot ${i === 0 ? 'active' : ''}" data-orbit-go="${i}" aria-label="${esc(pTitle(p))}"><span>0${i + 1}</span></button>`).join('')}
-          </div>
-          <p class="orbit-hint">${esc(t.orbitHint)}</p>
           <a href="./store.html#catalog" target="_blank" rel="noopener" class="btn btn-cyan orbit-all-btn" id="view-all-products-btn">${esc(t.viewAllBtn(active.length))}</a>
         </div>
       </section>
@@ -544,7 +540,6 @@
     const track = document.getElementById('orbit-track');
     if (!stage || !track) return;
     const cards = Array.from(track.querySelectorAll('.orbit-card'));
-    const dots = Array.from(document.querySelectorAll('#orbit-dots .orbit-dot'));
     const prevBtn = document.getElementById('orbit-prev');
     const nextBtn = document.getElementById('orbit-next');
     const N = cards.length;
@@ -566,7 +561,6 @@
     let lastDragT = 0;
     let lastT = performance.now();
     let rafId = 0;
-    let lastFront = -1;
 
     function layout() {
       const w = stage.clientWidth || window.innerWidth;
@@ -581,13 +575,10 @@
       const ry = isNarrow ? 16 : Math.min(h * 0.08, 34);
       const rotRange = isNarrow ? 16 : 22;
 
-      let bestIdx = 0;
-      let bestCos = -2;
       for (let i = 0; i < N; i++) {
         const a = angle + i * step;
         const sinA = Math.sin(a);
         const cosA = Math.cos(a);
-        if (cosA > bestCos) { bestCos = cosA; bestIdx = i; }
         const depth = (cosA + 1) / 2;
         const x = sinA * rx;
         const y = -cosA * ry;
@@ -599,10 +590,6 @@
         card.style.opacity = opacity.toFixed(3);
         card.style.zIndex = String(Math.round(depth * 100));
         card.classList.toggle('is-front', depth > 0.93);
-      }
-      if (bestIdx !== lastFront) {
-        lastFront = bestIdx;
-        dots.forEach((d, idx) => d.classList.toggle('active', idx === bestIdx));
       }
     }
 
@@ -683,18 +670,6 @@
     if (prevBtn) prevBtn.addEventListener('keydown', prevKey);
     if (nextBtn) nextBtn.addEventListener('keydown', nextKey);
 
-    const onDotClick = (e) => {
-      const btn = e.target.closest('[data-orbit-go]');
-      if (!btn) return;
-      const idx = Number(btn.dataset.orbitGo);
-      let desired = -idx * step;
-      while (desired - angle > Math.PI) desired -= Math.PI * 2;
-      while (desired - angle < -Math.PI) desired += Math.PI * 2;
-      targetAngle = desired;
-    };
-    const dotsWrap = document.getElementById('orbit-dots');
-    if (dotsWrap) dotsWrap.addEventListener('click', onDotClick);
-
     const onEnterTrack = () => { hoveringCard = true; };
     const onLeaveTrack = () => { hoveringCard = false; };
     track.addEventListener('pointerenter', onEnterTrack);
@@ -749,7 +724,6 @@
       clearTimeout(holdTimer);
       if (prevBtn) { prevBtn.removeEventListener('pointerdown', onPrevDown); prevBtn.removeEventListener('pointerup', onPrevUp); prevBtn.removeEventListener('pointerleave', onCancel); prevBtn.removeEventListener('pointercancel', onCancel); prevBtn.removeEventListener('keydown', prevKey); }
       if (nextBtn) { nextBtn.removeEventListener('pointerdown', onNextDown); nextBtn.removeEventListener('pointerup', onNextUp); nextBtn.removeEventListener('pointerleave', onCancel); nextBtn.removeEventListener('pointercancel', onCancel); nextBtn.removeEventListener('keydown', nextKey); }
-      if (dotsWrap) dotsWrap.removeEventListener('click', onDotClick);
       track.removeEventListener('pointerenter', onEnterTrack);
       track.removeEventListener('pointerleave', onLeaveTrack);
       track.removeEventListener('pointerdown', onDragDown);

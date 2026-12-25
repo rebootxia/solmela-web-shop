@@ -2503,41 +2503,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-}
-.orbit-dots {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.orbit-dot {
-  height: 24px;
-  min-width: 28px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(20, 22, 30, 0.56);
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 10px;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-.orbit-dot:hover { border-color: rgba(255, 255, 255, 0.28); color: #fff; }
-.orbit-dot.active {
-  border-color: rgba(229, 195, 122, 0.6);
-  background: rgba(229, 195, 122, 0.15);
-  color: var(--gold);
-}
-.orbit-hint {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--text-dim);
-  text-align: center;
-  letter-spacing: 0.02em;
+  margin-top: 16px;
 }
 .orbit-all-btn {
   padding: 12px 28px;
