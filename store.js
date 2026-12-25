@@ -872,6 +872,123 @@
       state.emailTemplates[idx] = def;
       emit();
       return { ok: true, template: def };
+    },
+
+    fmtDimensions(dim, lang) {
+      const s = String(dim || '');
+      if (lang !== 'zh') return s;
+      return s
+        .replace(/\(flat\)/gi, '（平铺）')
+        .replace(/\(set of (\d+)\)/gi, '（$1 件装）')
+        .replace(/\bbacking card\b/gi, '含背卡')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+
+    fmtTaxLabel(label, lang) {
+      const s = String(label || '');
+      if (lang !== 'zh') return s;
+      const map = {
+        'Santa Clara': '圣克拉拉县',
+        'Orange': '奥兰治县',
+        'Alameda': '阿拉米达县',
+        'Los Angeles': '洛杉矶县',
+        'San Francisco': '旧金山',
+        'San Diego': '圣地亚哥',
+        'Sacramento': '萨克拉门托',
+        'Contra Costa': '康特拉科斯塔县'
+      };
+      return s.replace(/\(([^)]+)\)/g, (_, county) => `(${map[county.trim()] || county})`);
+    },
+
+    fmtReturnReason(reason, lang) {
+      const enMap = {
+        damaged: 'Arrived damaged',
+        wrong_item: 'Wrong item received',
+        not_as_described: 'Not as described',
+        other: 'Other'
+      };
+      const zhMap = {
+        damaged: '收到时已破损',
+        wrong_item: '收到商品有误',
+        not_as_described: '与商品描述不符',
+        other: '其他原因'
+      };
+      return (lang === 'zh' ? zhMap[reason] : enMap[reason]) || String(reason || '');
+    },
+
+    fmtRefundReason(reason, lang) {
+      const s = String(reason || '');
+      if (lang !== 'zh') return s;
+      if (/cancelled before shipment/i.test(s)) return '发货前取消订单';
+      if (/return received/i.test(s)) return '退货已签收并通过审核';
+      if (/chargeback accepted/i.test(s)) return '接受拒付并完成退款';
+      if (/customer cancelled/i.test(s)) return '顾客主动取消';
+      if (/full refund/i.test(s)) return '全额退款';
+      if (/partial refund/i.test(s)) return '部分退款';
+      if (/manual refund/i.test(s)) return '后台手动退款';
+      return s;
+    },
+
+    fmtOrderLog(msg, lang) {
+      const s = String(msg || '');
+      if (lang !== 'zh') {
+        return s
+          .replace(/^Order placed — CA address verified$/i, 'Order confirmed')
+          .replace(/^Order placed — Qualified for Free Shipping.*$/i, 'Order confirmed · Free shipping applied')
+          .replace(/^Order placed & paid$/i, 'Order confirmed')
+          .replace(/^Marked Ready to Ship$/i, 'Preparing shipment')
+          .replace(/^UPS Ground label created$/i, 'Shipped via UPS Ground');
+      }
+      if (/order confirmed.*free shipping/i.test(s) || /qualified for free shipping/i.test(s)) return '订单已确认 · 已享免运费';
+      if (/order confirmed|order placed/i.test(s)) return '订单已确认';
+      if (/payment confirmed/i.test(s)) return '支付成功，已发送确认邮件';
+      if (/preparing shipment|marked ready to ship/i.test(s)) return '正在配货打包';
+      if (/usps/i.test(s) && /shipped|label/i.test(s)) return '已交付 USPS 发出';
+      if (/ups/i.test(s) && /shipped|label/i.test(s)) return '已交付 UPS 发出';
+      if (/redeliver/i.test(s)) return '重新派送完成，已签收';
+      if (/^delivered$/i.test(s)) return '已签收';
+      if (/held at local post office/i.test(s)) return '派送异常，包裹暂存当地邮局待取/重派';
+      if (/delivery issue/i.test(s)) return '物流配送异常，正在跟进';
+      if (/return request declined/i.test(s)) return '退货申请未通过，订单维持已签收';
+      if (/return requested/i.test(s)) {
+        const rm = s.match(/·\s*([a-z_]+)\s*$/i);
+        if (rm) return `已提交退货申请 · ${this.fmtReturnReason(rm[1], 'zh')}`;
+        return '已提交退货申请';
+      }
+      if (/cancelled/i.test(s)) {
+        const m = s.match(/(\$[0-9,.]+)/);
+        const restocked = /stock restored/i.test(s) ? ' · 库存已恢复' : '';
+        return `订单已取消并全额退款${m ? `（${m[1]}）` : ''}${restocked}`;
+      }
+      if (/chargeback dispute won/i.test(s)) return '拒付申诉胜诉，资金已释放';
+      if (/chargeback accepted/i.test(s)) {
+        const m = s.match(/(\$[0-9,.]+)/);
+        return `已接受拒付并完成退款结案${m ? `（${m[1]}）` : ''}`;
+      }
+      if (/chargeback|dispute/i.test(s)) return '已发起拒付争议，款项暂缓冻结';
+      if (/refund issued/i.test(s)) {
+        const m = s.match(/(\$[0-9,.]+)/);
+        const restocked = /stock restored/i.test(s) ? ' · 库存已恢复' : '';
+        return `已发起原路退款${m ? `（${m[1]}）` : ''}${restocked}`;
+      }
+      if (/missing unit|label error|address/i.test(s)) return '收货地址缺少门牌号，待核对后重新打单';
+      return s;
+    },
+
+    fmtOrderItemName(item, products, lang) {
+      const list = Array.isArray(products) ? products : (state.products || []);
+      const prod = list.find((p) => p.id === item.productId);
+      const rawVar = item.variant || item.variantName || '';
+      const variant = prod?.variants?.find((v) => v.name === rawVar || v.nameZh === rawVar);
+      if (lang === 'zh') {
+        const title = prod?.locales?.zh?.title || prod?.titleZh || item.titleZh || item.title || item.sku;
+        const vName = variant?.nameZh || item.variantZh || rawVar;
+        return { title, variant: vName };
+      }
+      const title = prod?.locales?.en?.title || prod?.title || item.title || item.sku;
+      const vName = variant?.name || rawVar;
+      return { title, variant: vName };
     }
   };
 })();

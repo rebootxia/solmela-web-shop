@@ -863,34 +863,7 @@
   }
 
   function formatTrackLog(msg) {
-    const s = String(msg || '');
-    if (lang() !== 'zh') {
-      return s
-        .replace(/^Order placed — CA address verified$/i, 'Order confirmed')
-        .replace(/^Order placed — Qualified for Free Shipping.*$/i, 'Order confirmed · Free shipping applied')
-        .replace(/^Order placed & paid$/i, 'Order confirmed')
-        .replace(/^Marked Ready to Ship$/i, 'Preparing shipment')
-        .replace(/^UPS Ground label created$/i, 'Shipped via UPS Ground');
-    }
-    if (/order confirmed.*free shipping/i.test(s) || /qualified for free shipping/i.test(s)) return '订单已确认 · 已享免运费';
-    if (/order confirmed|order placed/i.test(s)) return '订单已确认';
-    if (/payment confirmed/i.test(s)) return '支付成功，已发送确认邮件';
-    if (/preparing shipment|marked ready to ship/i.test(s)) return '正在配货打包';
-    if (/usps/i.test(s) && /shipped|label/i.test(s)) return '已交付 USPS 发出';
-    if (/ups/i.test(s) && /shipped|label/i.test(s)) return '已交付 UPS 发出';
-    if (/redeliver/i.test(s)) return '重新派送完成，已签收';
-    if (/^delivered$/i.test(s)) return '已签收';
-    if (/held at local post office/i.test(s)) return '派送异常，包裹暂存当地邮局待取/重派';
-    if (/delivery issue/i.test(s)) return '物流配送异常，正在跟进';
-    if (/return request declined/i.test(s)) return '退货申请未通过，订单维持已签收';
-    if (/return requested/i.test(s)) return '已提交退货申请';
-    if (/cancelled/i.test(s)) return '订单已取消并原路退款';
-    if (/chargeback dispute won/i.test(s)) return '支付核查通过，资金已释放';
-    if (/chargeback accepted/i.test(s)) return '已接受拒付并完成退款结案';
-    if (/chargeback|dispute/i.test(s)) return '支付核查中，款项暂缓冻结';
-    if (/refund issued/i.test(s)) return '已发起原路退款';
-    if (/missing unit|label error|address/i.test(s)) return '收货地址缺少门牌号，待核对后重新打单';
-    return s;
+    return window.Store.fmtOrderLog(msg, lang());
   }
 
   function renderTrack(state) {
@@ -946,7 +919,7 @@
             ${matched.returnRequest ? `<div class="callout callout-gold track-return-note">
               <strong>${esc(ux.returnTitle)}</strong>
               <p>${esc(ux.returnNext)}</p>
-              <span>${esc(reasonLabels[matched.returnRequest.reason] || matched.returnRequest.reason)}${matched.returnRequest.detail ? ' · ' + esc(matched.returnRequest.detail) : ''}</span>
+              <span>${esc(window.Store.fmtReturnReason(matched.returnRequest.reason, lang()))}${((lang() === 'zh' && matched.returnRequest.detailZh) || matched.returnRequest.detail) ? ' · ' + esc((lang() === 'zh' && matched.returnRequest.detailZh) || matched.returnRequest.detail) : ''}</span>
             </div>` : ''}
             ${state.settings.returnPolicyFinalSale ? `<p class="track-final-sale">${esc(ux.finalSaleApplied)}</p>` : ''}
             <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -1334,7 +1307,7 @@
                     <span class="pdp-sep">·</span>
                     <span>${esc(sm.leadTime)}</span>
                     <span class="pdp-sep">·</span>
-                    <span style="color:var(--text-dim);">${esc(p.weightOz)} oz · ${esc(p.dimensions)}</span>
+                    <span style="color:var(--text-dim);">${esc(p.weightOz)} oz · ${esc(window.Store.fmtDimensions(p.dimensions, lang()))}</span>
                   </div>
                   ${oos ? `
                     <button class="btn btn-ghost btn-block" style="padding:13px;margin-bottom:14px;" disabled>${esc(T().shop.outOfStock)}</button>` : `

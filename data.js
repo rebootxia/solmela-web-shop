@@ -498,17 +498,17 @@ window.SOLMELA_SEED = function () {
         allowedStates: [],
         image: './assets/prints.svg',
         variants: [{ name: 'Obsidian + Cream Pair', nameZh: '黑金与米白双联装', delta: 0 }],
-        description: 'Pair of tactile letterpress prints celebrating Solmela’s Word of the Day ("节度 / Temperance") in obsidian foil and archival cotton paper.',
-        descriptionZh: '源自 App「今日一词」的压凹版画双联装（中文「节度」烫金暗底 + 英文「TEMPERANCE」棉纸米白底）。',
+        description: 'Pair of tactile letterpress prints celebrating Solmela’s Word of the Day ("Temperance") in obsidian foil and archival cotton paper.',
+        descriptionZh: '源自 App「今日一词」的压凹版画双联装（主题「节度」：暗底烫金与米白棉纸各一张）。',
         locales: {
           en: {
             title: 'Word of the Day Print Set',
-            description: 'Pair of tactile letterpress prints celebrating Solmela’s Word of the Day ("节度 / Temperance") in obsidian foil and archival cotton paper.',
+            description: 'Pair of tactile letterpress prints celebrating Solmela’s Word of the Day ("Temperance") in obsidian foil and archival cotton paper.',
             shippingNote: ''
           },
           zh: {
             title: '「今日一词·节度」版画套组',
-            description: '源自 App「今日一词」的压凹版画双联装（中文「节度」烫金暗底 + 英文「TEMPERANCE」棉纸米白底）。',
+            description: '源自 App「今日一词」的压凹版画双联装（主题「节度」：暗底烫金与米白棉纸各一张）。',
             shippingNote: ''
           }
         }
@@ -751,7 +751,7 @@ window.SOLMELA_SEED = function () {
         email: 'elena.brooks@example.com',
         isGuest: true,
         shippingAddress: { name: 'Elena Brooks', line1: '910 Capitol Mall', city: 'Sacramento', state: 'CA', zip: '95814', country: 'US' },
-        items: [{ productId: 'prod_fox', sku: 'SLM-MSC-003', title: 'Star Fox Brass Keychain', variant: 'Brushed Brass', qty: 1, unitPrice: 26.00, image: './assets/fox_charm.svg' }],
+        items: [{ productId: 'prod_fox', sku: 'SLM-MSC-003', title: 'Star Fox Brass Keychain', variant: 'Brushed Gold', qty: 1, unitPrice: 26.00, image: './assets/fox_charm.svg' }],
         subtotal: 26.00,
         shippingFee: 5.95,
         shippingLabel: 'Shipping',
@@ -776,7 +776,7 @@ window.SOLMELA_SEED = function () {
         email: 'liam.patel@example.com',
         isGuest: true,
         shippingAddress: { name: 'Liam Patel', line1: '670 Spectrum Center Dr', city: 'Irvine', state: 'CA', zip: '92618', country: 'US' },
-        items: [{ productId: 'prod_plush', sku: 'SLM-MSC-001', title: 'Courtyard Spirit Plush', variant: 'Classic Ivory', qty: 1, unitPrice: 42.00, image: './assets/plush.svg' }],
+        items: [{ productId: 'prod_plush', sku: 'SLM-MSC-001', title: 'Courtyard Spirit Plush', variant: 'Classic 9 in', qty: 1, unitPrice: 42.00, image: './assets/plush.svg' }],
         subtotal: 42.00,
         shippingFee: 5.95,
         shippingLabel: 'Shipping',
@@ -831,6 +831,7 @@ window.SOLMELA_SEED = function () {
         returnRequest: {
           reason: 'damaged',
           detail: 'Outer carton was dented and the smoked glass jar arrived with a hairline crack.',
+          detailZh: '外箱有压痕，烟熏玻璃烛杯出现细微裂纹。',
           requestedAt: isoAgo(16),
           instructionsSent: true
         },
@@ -852,7 +853,7 @@ window.SOLMELA_SEED = function () {
         email: 'ethan.rivera@example.com',
         isGuest: true,
         shippingAddress: { name: 'Ethan Rivera', line1: '1900 Broadway', city: 'Oakland', state: 'CA', zip: '94612', country: 'US' },
-        items: [{ productId: 'prod_pins', sku: 'SLM-MSC-004', title: 'Mascot Enamel Pin Quartet', variant: '4-Piece Set', qty: 1, unitPrice: 22.00, image: './assets/pins.svg' }],
+        items: [{ productId: 'prod_pins', sku: 'SLM-MSC-004', title: 'Mascot Enamel Pin Quartet', variant: 'Collector 4-Pack', qty: 1, unitPrice: 22.00, image: './assets/pins.svg' }],
         subtotal: 22.00,
         shippingFee: 5.95,
         shippingLabel: 'Shipping',
@@ -881,7 +882,7 @@ window.SOLMELA_SEED = function () {
         email: 'sofia.nguyen@example.com',
         isGuest: true,
         shippingAddress: { name: 'Sofia Nguyen', line1: '55 S Market St', city: 'San Jose', state: 'CA', zip: '95113', country: 'US' },
-        items: [{ productId: 'prod_cloth', sku: 'SLM-DCK-002', title: 'Zodiac Astrolabe Silk Cloth', variant: 'Obsidian Gold', qty: 1, unitPrice: 38.00, image: './assets/cloth.svg' }],
+        items: [{ productId: 'prod_cloth', sku: 'SLM-DCK-002', title: 'Zodiac Astrolabe Silk Cloth', variant: 'Obsidian & Gold', qty: 1, unitPrice: 38.00, image: './assets/cloth.svg' }],
         subtotal: 38.00,
         shippingFee: 5.95,
         shippingLabel: 'Shipping',
@@ -902,6 +903,7 @@ window.SOLMELA_SEED = function () {
         returnRequest: {
           reason: 'not_as_described',
           detail: 'Wanted a slightly larger altar cloth size; returned unopened in original pouch.',
+          detailZh: '希望铺布尺寸再大一号，原包装未拆封已寄回。',
           requestedAt: isoAgo(148),
           instructionsSent: true
         },
@@ -927,7 +929,7 @@ window.SOLMELA_SEED = function () {
         email: 'marcus.hall@example.com',
         isGuest: true,
         shippingAddress: { name: 'Marcus Hall', line1: '2150 Shattuck Ave', city: 'Berkeley', state: 'CA', zip: '94704', country: 'US' },
-        items: [{ productId: 'prod_ora_lamp', sku: 'SLM-MSC-002', title: 'Ora Crystal Desk Lamp', variant: 'Amethyst Glow', qty: 1, unitPrice: 64.00, image: './assets/ora_lamp.svg' }],
+        items: [{ productId: 'prod_ora_lamp', sku: 'SLM-MSC-002', title: 'Ora Crystal Desk Lamp', variant: 'Nebula Violet Glow', qty: 1, unitPrice: 64.00, image: './assets/ora_lamp.svg' }],
         subtotal: 64.00,
         shippingFee: 8.95,
         shippingLabel: 'Shipping',

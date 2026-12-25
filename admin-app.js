@@ -407,8 +407,8 @@
             <div class="field">
               <label>${esc(a.labelTool)}</label>
               <select class="select" name="carrierPreset">
-                <option value="pirateship" ${s.carrierPreset === 'pirateship' ? 'selected' : ''}>Pirate Ship ($0/mo · USPS / UPS)</option>
-                <option value="shippo" ${s.carrierPreset === 'shippo' ? 'selected' : ''}>Shippo Starter ($0/mo · Multi-carrier)</option>
+                <option value="pirateship" ${s.carrierPreset === 'pirateship' ? 'selected' : ''}>${esc(L('Pirate Ship ($0/mo · USPS / UPS)', 'Pirate Ship ($0/月 · USPS / UPS)'))}</option>
+                <option value="shippo" ${s.carrierPreset === 'shippo' ? 'selected' : ''}>${esc(L('Shippo Starter ($0/mo · Multi-carrier)', 'Shippo Starter ($0/月 · 多承运商)'))}</option>
                 <option value="easypost" ${s.carrierPreset === 'easypost' ? 'selected' : ''}>EasyPost (API)</option>
               </select>
             </div>
@@ -707,10 +707,10 @@
             <div style="font-size:13px;color:var(--text-muted);">${esc(o.shippingAddress.line1)}, ${esc(o.shippingAddress.city)}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div>
           </div>
           <div class="card" style="padding:14px 16px;margin-bottom:14px;background:rgba(14,15,19,0.5);">
-            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(isZh() ? (it.titleZh || it.title) : it.title)} (${esc(isZh() ? (it.variantZh || it.variant) : it.variant)}) × ${it.qty}</span><span>${window.Store.fmtMoney(it.unitPrice * it.qty)}</span></div>`).join('')}
+            ${o.items.map((it) => { const nm = window.Store.fmtOrderItemName(it, state.products, lang()); return `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>${esc(nm.title)}${nm.variant ? ` (${esc(nm.variant)})` : ''} × ${it.qty}</span><span>${window.Store.fmtMoney(it.unitPrice * it.qty)}</span></div>`; }).join('')}
             <div class="summary-line" style="margin-top:8px;"><span>${esc(L('Subtotal', '商品小计'))}</span><span>${window.Store.fmtMoney(o.subtotal)}</span></div>
             <div class="summary-line"><span>${esc(o.shippingLabel)}</span><span>${window.Store.fmtMoney(o.shippingFee)}</span></div>
-            <div class="summary-line"><span>${esc(L('Tax', '销售税'))} (${esc(o.taxLabel)})</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
+            <div class="summary-line"><span>${esc(L('Tax', '销售税'))} (${esc(window.Store.fmtTaxLabel(o.taxLabel, lang()))})</span><span>${window.Store.fmtMoney(o.taxAmount)}</span></div>
             <div class="summary-line summary-total"><span>${esc(L('Total', '实付总额'))}</span><span>${window.Store.fmtMoney(o.total)}</span></div>
             ${refd > 0 ? `<div class="summary-line" style="color:var(--coral);"><span>${esc(L('Refunded', '已退款'))}</span><span>−${window.Store.fmtMoney(refd)}</span></div>` : ''}
           </div>
@@ -726,10 +726,10 @@
             ${['paid', 'shipped', 'delivered'].includes(o.status) ? `<button class="btn btn-ghost btn-xs" data-action="tx" data-id="${o.id}" data-tx="dispute">${esc(L('Chargeback', '记录拒付'))}</button>` : ''}
           </div>
           ${o.shipment ? `<div class="callout callout-cyan"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong> · <span class="mono">${esc(o.shipment.trackingNo)}</span></div>` : ''}
-          ${o.returnRequest ? `<div class="callout callout-gold"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Return Request', '售后退货申请'))} · <span class="mono">${esc(o.returnRequest.reason)}</span>${o.returnRequest.rejectedAt ? ` · ${esc(L('Declined', '已驳回'))}` : ''}</div><div style="font-size:12.5px;">${esc(o.returnRequest.detail || '—')}</div></div>` : ''}
-          ${o.refunds && o.refunds.length ? `<div class="callout callout-coral"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Refund Records', '退款记录'))}</div>${o.refunds.map((r) => `<div style="font-size:12px;">−${window.Store.fmtMoney(r.amount)} · <span class="mono">${esc(r.ref || '')}</span> · ${esc(r.reason || '')}${r.restock ? esc(L(' (Restocked)', '（已回库）')) : ''}</div>`).join('')}</div>` : ''}
+          ${o.returnRequest ? `<div class="callout callout-gold"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Return Request', '售后退货申请'))} · ${esc(window.Store.fmtReturnReason(o.returnRequest.reason, lang()))}${o.returnRequest.rejectedAt ? ` · ${esc(L('Declined', '已驳回'))}` : ''}</div><div style="font-size:12.5px;">${esc((isZh() && o.returnRequest.detailZh) || o.returnRequest.detail || '—')}</div></div>` : ''}
+          ${o.refunds && o.refunds.length ? `<div class="callout callout-coral"><div style="font-weight:500;margin-bottom:4px;">${esc(L('Refund Records', '退款记录'))}</div>${o.refunds.map((r) => `<div style="font-size:12px;">−${window.Store.fmtMoney(r.amount)} · <span class="mono">${esc(r.ref || '')}</span> · ${esc(window.Store.fmtRefundReason(r.reason, lang()))}${r.restock ? esc(L(' (Restocked)', '（已回库）')) : ''}</div>`).join('')}</div>` : ''}
           <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;">${esc(L('Order Timeline', '操作日志'))}</div>
-          <div class="timeline">${o.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(l.msg)}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}</div>
+          <div class="timeline">${o.logs.map((l) => `<div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><strong>${esc(window.Store.fmtOrderLog(l.msg, lang()))}</strong><span>${window.Store.fmtDate(l.at, lang())}</span></div></div>`).join('')}</div>
         </div>
       </div></div>`;
     } else if (m.type === 'label') {
