@@ -2,9 +2,9 @@
 
 Static web storefront and operations console for the Solmela California physical-goods pilot.
 
-- **Entry Portal**: `index.html` (opens Customer Site and Admin Console in separate tabs)
-- **Customer Site & Shop**: `store.html` (Main site entry → `SHOP`, guest checkout with configurable state/region whitelist validation, order tracking, and iOS App download page for Stardust & `$14.99/mo` Premium)
-- **Operations Console**: `admin.html` (real-time cross-tab sync via `localStorage`: bilingual product CRUD, order fulfillment state machine, 4×6 label preview, CA Reg. 1628 shipping taxability alerts, and 3 editable bilingual email templates)
+- **Entry Portal**: `index.html` (design-review portal opening Customer Shop and Admin Console in separate tabs)
+- **Customer Site & Shop**: `store.html` (direct `#shop` with configurable 2×2 hero mosaic + 8-slot 3D orbit bestsellers carousel, `#catalog` full paginated/searchable catalog, guest checkout with configurable state/region whitelist validation, order tracking & self-serve returns/cancellation, and iOS App download page for Stardust & `$14.99/mo` Premium)
+- **Operations Console**: `admin.html` (real-time cross-tab sync via `localStorage`: hero mosaic & carousel config, bilingual product CRUD with validation, order search & 10-status fulfillment/after-sales state machine with 4×6 label preview, shipping & taxability settings, and 3 editable bilingual email templates)
 
 ## Local preview
 
