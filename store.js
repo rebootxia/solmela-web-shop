@@ -42,8 +42,44 @@
     if (!data.settings) data.settings = seed.settings;
     const s = Object.assign({}, seed.settings, data.settings);
     if (!Array.isArray(s.enabledLocales) || !s.enabledLocales.length) s.enabledLocales = ['en', 'zh'];
-    if (!Array.isArray(s.featuredIds)) s.featuredIds = (seed.settings.featuredIds || []).slice(0, 8);
-    if (!Array.isArray(s.heroMosaicIds)) s.heroMosaicIds = (s.featuredIds || seed.settings.heroMosaicIds || []).slice(0, 4);
+    // Migrate legacy layout-bound arrays into generic semantic collections[]
+    const legacyHero = Array.isArray(data.settings.heroMosaicIds) ? data.settings.heroMosaicIds.slice() : null;
+    const legacyFeat = Array.isArray(data.settings.featuredIds) ? data.settings.featuredIds.slice() : null;
+    const rawCols = Array.isArray(data.collections) ? data.collections : [];
+    const colMap = new Map();
+    for (const c of rawCols) {
+      if (c && c.key) {
+        colMap.set(c.key, Object.assign({}, c, {
+          productIds: Array.isArray(c.productIds) ? c.productIds.filter(Boolean) : [],
+          autoBackfill: Boolean(c.autoBackfill)
+        }));
+      }
+    }
+    const mergedCols = [];
+    for (const def of (seed.collections || [])) {
+      const existing = colMap.get(def.key);
+      if (existing) {
+        mergedCols.push(Object.assign({}, def, existing, {
+          isSystem: true,
+          name: def.name,
+          description: def.description,
+          productIds: Array.from(new Set(existing.productIds)),
+          autoBackfill: typeof existing.autoBackfill === 'boolean' ? existing.autoBackfill : def.autoBackfill
+        }));
+        colMap.delete(def.key);
+      } else {
+        const migratedIds = def.key === 'home_hero' && legacyHero
+          ? legacyHero
+          : def.key === 'home_bestsellers' && legacyFeat
+            ? legacyFeat
+            : def.productIds.slice();
+        mergedCols.push(Object.assign({}, def, { productIds: Array.from(new Set(migratedIds)) }));
+      }
+    }
+    for (const extra of colMap.values()) mergedCols.push(extra);
+    data.collections = mergedCols;
+    delete s.heroMosaicIds;
+    delete s.featuredIds;
     if (!Array.isArray(s.carriers) || !s.carriers.length) s.carriers = ['USPS', 'UPS'];
     if (!Array.isArray(s.dispatchDays) || s.dispatchDays.length < 2) s.dispatchDays = [2, 3];
     if (!Array.isArray(s.transitDays) || s.transitDays.length < 2) s.transitDays = [2, 5];
@@ -620,100 +656,106 @@
       return true;
     },
 
-    getFeaturedIds() {
-      return Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice(0, 8) : [];
-    },
-
-    getFeaturedProducts(st) {
+    getCollections(st) {
       const cur = st || state;
-      const ids = Array.isArray(cur.settings.featuredIds) ? cur.settings.featuredIds.slice(0, 8) : [];
-      const activeMap = new Map(cur.products.filter((p) => p.status === 'active').map((p) => [p.id, p]));
-      const resolved = ids.map((id) => activeMap.get(id)).filter(Boolean);
-      if (resolved.length) return resolved;
-      return cur.products.filter((p) => p.status === 'active').slice(0, 8);
+      return Array.isArray(cur.collections) ? cur.collections : [];
     },
 
-    toggleFeatured(id) {
-      const cur = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice() : [];
-      const idx = cur.indexOf(id);
-      if (idx >= 0) {
-        cur.splice(idx, 1);
-        state.settings.featuredIds = cur;
-        emit();
-        return { ok: true, featured: false, count: cur.length };
-      }
-      if (cur.length >= 8) {
-        return { ok: false, reason: 'max', max: 8 };
-      }
-      cur.push(id);
-      state.settings.featuredIds = cur;
-      emit();
-      return { ok: true, featured: true, count: cur.length };
+    getCollection(key, st) {
+      return this.getCollections(st).find((c) => c.key === key) || null;
     },
 
-    moveFeatured(id, delta) {
-      const cur = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice() : [];
-      const idx = cur.indexOf(id);
-      const target = idx + Number(delta || 0);
-      if (idx < 0 || target < 0 || target >= cur.length) return { ok: false };
-      const tmp = cur[idx];
-      cur[idx] = cur[target];
-      cur[target] = tmp;
-      state.settings.featuredIds = cur;
-      emit();
-      return { ok: true };
+    getCollectionIds(key, st) {
+      const col = this.getCollection(key, st);
+      return col && Array.isArray(col.productIds) ? col.productIds.slice() : [];
     },
 
-    getHeroMosaicIds() {
-      return Array.isArray(state.settings.heroMosaicIds) ? state.settings.heroMosaicIds.slice(0, 4) : [];
-    },
-
-    getHeroMosaicProducts(st) {
+    resolveCollection(key, limit, st) {
       const cur = st || state;
-      const ids = Array.isArray(cur.settings.heroMosaicIds) ? cur.settings.heroMosaicIds.slice(0, 4) : [];
+      const col = this.getCollection(key, cur);
+      const maxN = Number(limit) > 0 ? Number(limit) : Infinity;
       const activeList = cur.products.filter((p) => p.status === 'active');
       const activeMap = new Map(activeList.map((p) => [p.id, p]));
-      const resolved = ids.map((id) => activeMap.get(id)).filter(Boolean);
-      const used = new Set(resolved.map((p) => p.id));
-      for (const p of activeList) {
-        if (resolved.length >= 4) break;
-        if (!used.has(p.id)) {
-          resolved.push(p);
-          used.add(p.id);
+      const ids = col && Array.isArray(col.productIds) ? col.productIds : [];
+      const items = [];
+      const liveIds = [];
+      const skippedDraftIds = [];
+      const backupIds = [];
+      const backfilledIds = [];
+      const used = new Set();
+
+      for (const id of ids) {
+        const p = activeMap.get(id);
+        if (!p) {
+          skippedDraftIds.push(id);
+          continue;
+        }
+        if (used.has(p.id)) continue;
+        used.add(p.id);
+        if (items.length < maxN) {
+          items.push(p);
+          liveIds.push(p.id);
+        } else {
+          backupIds.push(p.id);
         }
       }
-      return resolved.slice(0, 4);
+
+      if (col && col.autoBackfill && isFinite(maxN) && items.length < maxN) {
+        for (const p of activeList) {
+          if (items.length >= maxN) break;
+          if (!used.has(p.id)) {
+            items.push(p);
+            backfilledIds.push(p.id);
+            used.add(p.id);
+          }
+        }
+      }
+
+      return { items, liveIds, skippedDraftIds, backupIds, backfilledIds, autoBackfill: Boolean(col && col.autoBackfill) };
     },
 
-    toggleHeroMosaic(id) {
-      const cur = Array.isArray(state.settings.heroMosaicIds) ? state.settings.heroMosaicIds.slice() : [];
-      const idx = cur.indexOf(id);
+    getCollectionProducts(key, limit, st) {
+      return this.resolveCollection(key, limit, st).items;
+    },
+
+    toggleCollectionItem(key, productId) {
+      const col = this.getCollection(key, state);
+      if (!col) return { ok: false, reason: 'notFound' };
+      const cur = Array.isArray(col.productIds) ? col.productIds.slice() : [];
+      const idx = cur.indexOf(productId);
       if (idx >= 0) {
         cur.splice(idx, 1);
-        state.settings.heroMosaicIds = cur;
+        col.productIds = cur;
         emit();
-        return { ok: true, pinned: false, count: cur.length };
+        return { ok: true, included: false, index: -1, count: cur.length };
       }
-      if (cur.length >= 4) {
-        return { ok: false, reason: 'max', max: 4 };
-      }
-      cur.push(id);
-      state.settings.heroMosaicIds = cur;
+      cur.push(productId);
+      col.productIds = cur;
       emit();
-      return { ok: true, pinned: true, count: cur.length };
+      return { ok: true, included: true, index: cur.length - 1, count: cur.length };
     },
 
-    moveHeroMosaic(id, delta) {
-      const cur = Array.isArray(state.settings.heroMosaicIds) ? state.settings.heroMosaicIds.slice() : [];
-      const idx = cur.indexOf(id);
+    moveCollectionItem(key, productId, delta) {
+      const col = this.getCollection(key, state);
+      if (!col) return { ok: false };
+      const cur = Array.isArray(col.productIds) ? col.productIds.slice() : [];
+      const idx = cur.indexOf(productId);
       const target = idx + Number(delta || 0);
       if (idx < 0 || target < 0 || target >= cur.length) return { ok: false };
       const tmp = cur[idx];
       cur[idx] = cur[target];
       cur[target] = tmp;
-      state.settings.heroMosaicIds = cur;
+      col.productIds = cur;
       emit();
       return { ok: true };
+    },
+
+    setCollectionAutoBackfill(key, enabled) {
+      const col = this.getCollection(key, state);
+      if (!col) return { ok: false };
+      col.autoBackfill = Boolean(enabled);
+      emit();
+      return { ok: true, autoBackfill: col.autoBackfill };
     },
 
     toggleProductStatus(id) {

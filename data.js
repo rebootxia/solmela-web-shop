@@ -88,10 +88,32 @@ window.SOLMELA_SEED = function () {
   const isoAgo = (hrs) => new Date(now.getTime() - hrs * 3600 * 1000).toISOString();
 
   return {
+    collections: [
+      {
+        key: 'home_hero',
+        isSystem: true,
+        name: { en: 'Primary Showcase', zh: '主推橱窗' },
+        description: {
+          en: 'Ordered product queue for the storefront hero area. Extra items stay queued as automatic backups when an earlier item is unpublished or removed.',
+          zh: '商城首页主推区的有序商品队列。排在前面的商品若下架或移出，候补商品会自动顺延顶上。'
+        },
+        autoBackfill: true,
+        productIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal']
+      },
+      {
+        key: 'home_bestsellers',
+        isSystem: true,
+        name: { en: 'Bestsellers', zh: '热销推荐' },
+        description: {
+          en: 'Ordered product queue for the storefront bestsellers showcase. Out-of-stock active items stay visible with a sold-out badge; unpublished drafts are automatically skipped.',
+          zh: '商城首页热销区的有序商品队列。已上架但缺货的商品保留展示并标示缺货；未上架草稿自动跳过并由候补顺延。'
+        },
+        autoBackfill: false,
+        productIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal', 'prod_cloth', 'prod_fox', 'prod_pins', 'prod_candle']
+      }
+    ],
     settings: {
       enabledLocales: ['en', 'zh'],
-      heroMosaicIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal'],
-      featuredIds: ['prod_deck', 'prod_plush', 'prod_ora_lamp', 'prod_journal', 'prod_cloth', 'prod_fox', 'prod_pins', 'prod_candle'],
       shippingRegionMode: 'selected', // 'selected' | 'all'
       allowedStates: ['CA'],
       carrierPreset: 'shippo',

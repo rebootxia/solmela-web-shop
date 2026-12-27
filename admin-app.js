@@ -189,88 +189,113 @@
     return ui.policyDraft;
   }
 
+  const PLACEMENT_PREVIEW_LIMITS = {
+    home_hero: 4,
+    home_bestsellers: 8
+  };
+
+  function colLabel(col, field) {
+    const obj = col && col[field];
+    if (!obj || typeof obj !== 'object') return '';
+    return obj[lang()] || obj.en || obj.zh || '';
+  }
+
   function renderProducts(state) {
     const a = A();
-    const mosaicIds = Array.isArray(state.settings.heroMosaicIds) ? state.settings.heroMosaicIds.slice(0, 4) : [];
-    const featIds = Array.isArray(state.settings.featuredIds) ? state.settings.featuredIds.slice(0, 8) : [];
+    const systemCols = window.Store.getCollections(state).filter((c) => c.isSystem);
     const prodMap = new Map(state.products.map((p) => [p.id, p]));
-    const mosaicItems = mosaicIds.map((id) => prodMap.get(id)).filter(Boolean);
-    const featItems = featIds.map((id) => prodMap.get(id)).filter(Boolean);
-    const mosaicPosLabels = [
-      L('TL', '左上'),
-      L('TR', '右上'),
-      L('BL', '左下'),
-      L('BR', '右下')
-    ];
+    const colMeta = systemCols.map((col) => {
+      const limit = PLACEMENT_PREVIEW_LIMITS[col.key] || 0;
+      const res = window.Store.resolveCollection(col.key, limit, state);
+      const ids = Array.isArray(col.productIds) ? col.productIds : [];
+      const items = ids.map((id) => prodMap.get(id)).filter(Boolean);
+      const liveSet = new Set(res.liveIds);
+      const backupSet = new Set(res.backupIds);
+      return { col, limit, res, ids, items, liveSet, backupSet };
+    });
+    const colShortNames = {
+      home_hero: L('Hero', '主推'),
+      home_bestsellers: L('Featured', '热销')
+    };
+    const colIcons = {
+      home_hero: '◆',
+      home_bestsellers: '★'
+    };
+    const colBtnClass = {
+      home_hero: 'btn-cyan',
+      home_bestsellers: 'btn-gold'
+    };
+    const colPillClass = {
+      home_hero: 'pill-cyan',
+      home_bestsellers: 'pill-gold'
+    };
     return `
       <div class="admin-head"><div><h1>${esc(a.prodTitle)}</h1></div><button class="btn btn-primary btn-sm" data-action="open-prod-form">${esc(a.newProd)}</button></div>
-      <div class="card card-pad featured-cfg-card" style="margin-bottom:16px;">
+      ${colMeta.map(({ col, limit, res, items, liveSet, backupSet }, ci) => {
+        const pillText = limit
+          ? (res.backupIds.length
+              ? L(`Top ${limit} live · +${res.backupIds.length} backup`, `展示前 ${limit} 位 · ${res.backupIds.length} 候补`)
+              : L(`${res.items.length} / ${limit} live`, `当前展示 ${res.items.length} / ${limit}`))
+          : L(`${items.length} queued`, `共 ${items.length} 款`);
+        const tipText = limit
+          ? `${colLabel(col, 'description')} ${L(`Current storefront layout consumes the first ${limit} active items; no hard cap is enforced on this queue.`, `当前版面取前 ${limit} 款在架商品展示；队列本身不设数量硬上限。`)}`
+          : colLabel(col, 'description');
+        const pillCls = colPillClass[col.key] || 'pill-cyan';
+        return `
+      <div class="card card-pad featured-cfg-card" style="margin-bottom:${ci === colMeta.length - 1 ? '20px' : '16px'};">
         <div class="featured-cfg-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:14.5px;font-weight:500;color:#fff;">${esc(L('Shop Hero · 4-Tile Mosaic', '商城首屏 · 四宫格展示'))}</span>
-            ${infoTip(L('Displayed in order (top-left, top-right, bottom-left, bottom-right) in the 2×2 showcase on the shop home hero (max 4 items). Draft or empty slots auto-fill with active products.', '按顺序（左上、右上、左下、右下）展示在商城首屏右侧 2×2 四宫格中（最多 4 款）。未上架草稿或空位将在前台自动由在架商品补齐。'))}
-            <span class="pill pill-cyan" style="font-size:10.5px;padding:2px 8px;">${mosaicItems.length} / 4</span>
+            <span style="font-size:14.5px;font-weight:500;color:#fff;">${esc(colLabel(col, 'name'))}</span>
+            ${infoTip(tipText)}
+            <span class="pill ${pillCls}" style="font-size:10.5px;padding:2px 8px;">${esc(pillText)}</span>
           </div>
-          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(L('Preview Hero ↗', '预览首屏效果 ↗'))}</a>
+          <div class="col-cfg-actions">
+            <label class="col-backfill-toggle" title="${esc(L('Automatically fill remaining slots with active catalog items when fewer than the layout needs are queued.', '当可用商品不足当前版面所需数量时，自动用其他在架商品补齐。'))}">
+              <span class="col-backfill-label">${esc(L('Auto-fill', '不足自动补齐'))}</span>
+              <button type="button" class="switch switch-sm ${col.autoBackfill ? 'on' : ''}" role="switch" aria-checked="${col.autoBackfill ? 'true' : 'false'}" data-action="toggle-col-backfill" data-col="${esc(col.key)}"></button>
+            </label>
+            <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(L('Preview ↗', '预览首页 ↗'))}</a>
+          </div>
         </div>
-        ${mosaicItems.length ? `
+        ${items.length ? `
           <div class="featured-slot-grid">
-            ${mosaicItems.map((p, i) => `
-              <div class="featured-slot ${p.status !== 'active' ? 'is-draft' : ''}">
-                <span class="featured-slot-idx mono" style="color:var(--cyan);">${esc(mosaicPosLabels[i] || `0${i + 1}`)}</span>
+            ${items.map((p, i) => {
+              const isDraft = p.status !== 'active';
+              const isBackup = !isDraft && backupSet.has(p.id);
+              const isLive = !isDraft && liveSet.has(p.id);
+              const livePos = isLive ? res.liveIds.indexOf(p.id) + 1 : -1;
+              const isOos = window.Store.availableOf(p) === 0;
+              const idxLabel = isLive ? String(livePos).padStart(2, '0') : (isBackup ? L('BK', '备') : '--');
+              const cls = isDraft ? 'is-draft' : (isBackup ? 'is-backup' : '');
+              const subHtml = isDraft
+                ? `<div class="featured-slot-warn">${esc(L('Draft · skipped', '草稿 · 跳过顺延'))}</div>`
+                : isBackup
+                  ? `<div class="featured-slot-sub is-backup-txt">${esc(L('Backup · auto-promotes', '候补 · 自动顺延'))}</div>`
+                  : `<div class="featured-slot-sub">${window.Store.fmtMoney(p.priceUsd)}${isOos ? ` · <span style="color:var(--coral);">${esc(L('Out of stock', '缺货保留'))}</span>` : ''}</div>`;
+              return `
+              <div class="featured-slot ${cls}">
+                <span class="featured-slot-idx mono" style="${col.key === 'home_hero' && isLive ? 'color:var(--cyan);' : ''}">${esc(idxLabel)}</span>
                 <img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" />
                 <div class="featured-slot-meta">
                   <div class="featured-slot-title">${esc(window.Store.productTitle(p, lang()))}</div>
-                  ${p.status !== 'active' ? `<div class="featured-slot-warn">${esc(L('Draft · auto-filled live', '草稿 · 前台自动补位'))}</div>` : `<div class="featured-slot-sub">${window.Store.fmtMoney(p.priceUsd)}</div>`}
+                  ${subHtml}
                 </div>
                 <div class="featured-slot-acts">
-                  <button type="button" class="slot-btn" data-action="move-mosaic" data-id="${p.id}" data-delta="-1" ${i === 0 ? 'disabled' : ''} title="${esc(L('Move earlier', '前移'))}">←</button>
-                  <button type="button" class="slot-btn" data-action="move-mosaic" data-id="${p.id}" data-delta="1" ${i === mosaicItems.length - 1 ? 'disabled' : ''} title="${esc(L('Move later', '后移'))}">→</button>
-                  <button type="button" class="slot-btn is-rm" data-action="toggle-mosaic" data-id="${p.id}" title="${esc(L('Remove from mosaic', '移出四宫格'))}">×</button>
+                  <button type="button" class="slot-btn" data-action="move-col-item" data-col="${esc(col.key)}" data-id="${p.id}" data-delta="-1" ${i === 0 ? 'disabled' : ''} title="${esc(L('Move earlier', '前移'))}">←</button>
+                  <button type="button" class="slot-btn" data-action="move-col-item" data-col="${esc(col.key)}" data-id="${p.id}" data-delta="1" ${i === items.length - 1 ? 'disabled' : ''} title="${esc(L('Move later', '后移'))}">→</button>
+                  <button type="button" class="slot-btn is-rm" data-action="toggle-col-item" data-col="${esc(col.key)}" data-id="${p.id}" title="${esc(L('Remove from placement', '移出队列'))}">×</button>
                 </div>
-              </div>
-            `).join('')}
+              </div>`;
+            }).join('')}
           </div>
-        ` : `<div style="font-size:12.5px;color:var(--text-dim);padding:10px 0;">${esc(L('No mosaic tiles selected yet — the hero auto-fills with the first 4 active products.', '暂未配置四宫格商品，前台将默认展示前 4 款在架商品。'))}</div>`}
-      </div>
-      <div class="card card-pad featured-cfg-card" style="margin-bottom:20px;">
-        <div class="featured-cfg-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:14.5px;font-weight:500;color:#fff;">${esc(L('Storefront Featured Bestsellers (Armillary Carousel)', '商城首页 · 推荐热销（浑天仪环绕轮播）'))}</span>
-            ${infoTip(L('Displayed in order inside the 3D rotating ring on the shop home screen (max 8 items). Draft items are automatically skipped on the storefront.', '按顺序展示在商城首页的浑天仪 3D 环绕轮播中（最多 8 款）。未上架的草稿商品在前台会自动跳过。'))}
-            <span class="pill pill-gold" style="font-size:10.5px;padding:2px 8px;">${featItems.length} / 8</span>
-          </div>
-          <a href="./store.html#shop" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">${esc(L('Preview Carousel ↗', '预览轮播效果 ↗'))}</a>
-        </div>
-        ${featItems.length ? `
-          <div class="featured-slot-grid">
-            ${featItems.map((p, i) => `
-              <div class="featured-slot ${p.status !== 'active' ? 'is-draft' : ''}">
-                <span class="featured-slot-idx mono">0${i + 1}</span>
-                <img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" />
-                <div class="featured-slot-meta">
-                  <div class="featured-slot-title">${esc(window.Store.productTitle(p, lang()))}</div>
-                  ${p.status !== 'active' ? `<div class="featured-slot-warn">${esc(L('Draft · skipped live', '草稿 · 前台跳过'))}</div>` : `<div class="featured-slot-sub">${window.Store.fmtMoney(p.priceUsd)}</div>`}
-                </div>
-                <div class="featured-slot-acts">
-                  <button type="button" class="slot-btn" data-action="move-featured" data-id="${p.id}" data-delta="-1" ${i === 0 ? 'disabled' : ''} title="${esc(L('Move earlier', '前移'))}">←</button>
-                  <button type="button" class="slot-btn" data-action="move-featured" data-id="${p.id}" data-delta="1" ${i === featItems.length - 1 ? 'disabled' : ''} title="${esc(L('Move later', '后移'))}">→</button>
-                  <button type="button" class="slot-btn is-rm" data-action="toggle-featured" data-id="${p.id}" title="${esc(L('Remove from featured', '移出热销'))}">×</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        ` : `<div style="font-size:12.5px;color:var(--text-dim);padding:10px 0;">${esc(L('No featured items selected yet — the storefront falls back to the first 8 active products.', '暂未配置热销推荐，前台将默认展示前 8 款在架商品。'))}</div>`}
-      </div>
+        ` : `<div style="font-size:12.5px;color:var(--text-dim);padding:10px 0;">${esc(col.autoBackfill ? L('No items queued yet — active products auto-fill this placement.', '暂未配置商品，开启自动补齐后前台将展示在架商品。') : L('No items queued yet.', '暂未配置商品。'))}</div>`}
+      </div>`;
+      }).join('')}
       <div class="card table-wrap"><table class="tbl"><thead><tr>
-        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(L('Showcase', '首页展示位'))}</th><th>${esc(L('Shipping / Region', '物流与地区规则'))}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
+        <th>${esc(a.colProd)}</th><th>${esc(a.colCat)}</th><th>${esc(a.colPrice)}</th><th>${esc(L('Placements', '推荐位'))}</th><th>${esc(L('Shipping / Region', '物流与地区规则'))}</th><th>${esc(a.colStock)}</th><th>${esc(a.colStatus)}</th><th>${esc(a.colAct)}</th>
       </tr></thead><tbody>
         ${state.products.map((p) => {
           const av = window.Store.availableOf(p);
-          const mIdx = mosaicIds.indexOf(p.id);
-          const isMosaic = mIdx >= 0;
-          const fIdx = featIds.indexOf(p.id);
-          const isFeat = fIdx >= 0;
           const pills = [];
           if (p.shippingRule === 'free') pills.push(`<span class="pill pill-green" style="font-size:10.5px;padding:2px 7px;">${esc(L('Free Shipping', '单品免邮'))}</span>`);
           else if (p.shippingRule === 'custom_rate') pills.push(`<span class="pill pill-violet" style="font-size:10.5px;padding:2px 7px;">${esc(L(`Rate ${window.Store.fmtMoney(p.customShippingUsd || 0)}`, `独立 ${window.Store.fmtMoney(p.customShippingUsd || 0)}`))}</span>`);
@@ -279,10 +304,24 @@
           const ruleCell = pills.length
             ? `<div style="display:flex;gap:5px;flex-wrap:wrap;">${pills.join('')}</div>`
             : `<span style="font-size:12px;color:var(--text-dim);">${esc(L('Global default', '跟随全局'))}</span>`;
+          const colBtns = colMeta.map(({ col, ids, liveSet, backupSet, res }) => {
+            const qIdx = ids.indexOf(p.id);
+            const inCol = qIdx >= 0;
+            const icon = colIcons[col.key] || '•';
+            const shortName = colShortNames[col.key] || colLabel(col, 'name');
+            const activeCls = colBtnClass[col.key] || 'btn-cyan';
+            let txt = `${icon} ${esc(shortName)}`;
+            if (inCol) {
+              if (p.status !== 'active') txt = `${icon} ${esc(L(`${shortName} (Draft)`, `${shortName}·草稿`))}`;
+              else if (backupSet.has(p.id)) txt = `${icon} ${esc(L(`${shortName} (Backup)`, `${shortName}·候补`))}`;
+              else if (liveSet.has(p.id)) txt = `${icon} ${esc(`${shortName} #${res.liveIds.indexOf(p.id) + 1}`)}`;
+            }
+            return `<button type="button" class="btn btn-xs ${inCol ? activeCls : 'btn-ghost'}" data-action="toggle-col-item" data-col="${esc(col.key)}" data-id="${p.id}">${txt}</button>`;
+          }).join('');
           return `<tr>
             <td><div class="tbl-prod"><img src="${esc(p.image)}" alt="" onerror="this.src=window.SVG_FALLBACK('${esc(p.title)}')" /><div><div style="font-weight:500;">${esc(window.Store.productTitle(p, lang()))}</div><div style="font-size:11px;color:var(--text-dim);"><span class="mono">${esc(p.sku)}</span> · ${esc(p.weightOz)} oz</div></div></div></td>
             <td>${esc(catText(p.category))}</td><td>${window.Store.fmtMoney(p.priceUsd)}</td>
-            <td><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;"><button type="button" class="btn btn-xs ${isMosaic ? 'btn-cyan' : 'btn-ghost'}" data-action="toggle-mosaic" data-id="${p.id}">${isMosaic ? `⊞ ${esc(mosaicPosLabels[mIdx] || `#${mIdx + 1}`)}` : `⊞ ${esc(L('Mosaic', '设四宫格'))}`}</button><button type="button" class="btn btn-xs ${isFeat ? 'btn-gold' : 'btn-ghost'}" data-action="toggle-featured" data-id="${p.id}">${isFeat ? `★ ${esc(L(`#${fIdx + 1}`, `第 ${fIdx + 1} 位`))}` : `☆ ${esc(L('Feature', '设热销'))}`}</button></div></td>
+            <td><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">${colBtns}</div></td>
             <td>${ruleCell}</td>
             <td><div style="display:flex;align-items:center;gap:6px;"><span class="pill ${av === 0 ? 'pill-coral' : av <= 5 ? 'pill-gold' : 'pill-green'}">${av}</span><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="-1">−1</button><button class="btn btn-ghost btn-xs" data-action="adj-stock" data-id="${p.id}" data-delta="5">+5</button></div></td>
             <td><span class="pill ${p.status === 'active' ? 'pill-cyan' : ''}">${esc(p.status === 'active' ? a.active : a.draft)}</span></td>
@@ -1150,18 +1189,32 @@
       toast(L(`Test preview sent to ${btn.dataset.to}`, `已发送测试邮件预览至 ${btn.dataset.to}`));
     }
     else if (act === 'toggle-prod') { window.Store.toggleProductStatus(btn.dataset.id); toast(L('Status updated', '商品状态已更新')); }
-    else if (act === 'toggle-mosaic') {
-      const res = window.Store.toggleHeroMosaic(btn.dataset.id);
-      if (!res.ok && res.reason === 'max') toast(L('Max 4 hero mosaic tiles — remove one first', '首屏四宫格最多 4 款，请先移出 1 款'), true);
-      else toast(res.pinned ? L('Added to hero mosaic', '已加入首屏四宫格') : L('Removed from hero mosaic', '已移出首屏四宫格'));
+    else if (act === 'toggle-col-item') {
+      const colKey = btn.dataset.col;
+      const col = window.Store.getCollection(colKey);
+      const res = window.Store.toggleCollectionItem(colKey, btn.dataset.id);
+      if (res.ok) {
+        const name = col ? colLabel(col, 'name') : colKey;
+        const limit = PLACEMENT_PREVIEW_LIMITS[colKey] || 0;
+        if (res.included) {
+          const isBackup = limit > 0 && res.count > limit;
+          toast(isBackup
+            ? L(`Added to "${name}" as backup (top ${limit} displayed live)`, `已加入「${name}」作为候补（当前展示前 ${limit} 位）`)
+            : L(`Added to "${name}"`, `已加入「${name}」`));
+        } else {
+          toast(L(`Removed from "${name}"`, `已移出「${name}」`));
+        }
+      }
     }
-    else if (act === 'move-mosaic') { window.Store.moveHeroMosaic(btn.dataset.id, Number(btn.dataset.delta)); }
-    else if (act === 'toggle-featured') {
-      const res = window.Store.toggleFeatured(btn.dataset.id);
-      if (!res.ok && res.reason === 'max') toast(L('Max 8 featured products — remove one first', '首页热销推荐最多 8 款，请先移出 1 款'), true);
-      else toast(res.featured ? L('Added to featured carousel', '已加入首页热销轮播') : L('Removed from featured carousel', '已移出首页热销轮播'));
+    else if (act === 'move-col-item') { window.Store.moveCollectionItem(btn.dataset.col, btn.dataset.id, Number(btn.dataset.delta)); }
+    else if (act === 'toggle-col-backfill') {
+      const col = window.Store.getCollection(btn.dataset.col);
+      if (col) {
+        const next = !col.autoBackfill;
+        window.Store.setCollectionAutoBackfill(col.key, next);
+        toast(next ? L('Auto-fill enabled', '已开启不足自动补齐') : L('Auto-fill disabled', '已关闭不足自动补齐'));
+      }
     }
-    else if (act === 'move-featured') { window.Store.moveFeatured(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'adj-stock') { window.Store.adjustStock(btn.dataset.id, Number(btn.dataset.delta)); }
     else if (act === 'order-filter') { ui.orderFilter = btn.dataset.filter; render(); }
     else if (act === 'open-order') { ui.modal = { type: 'order', id: btn.dataset.id }; renderModal(window.Store.get()); }

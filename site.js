@@ -446,8 +446,8 @@
   function renderShopLive(state) {
     const t = T().shop;
     const active = state.products.filter((p) => p.status === 'active');
-    const featured = window.Store.getFeaturedProducts(state);
-    const mosaic = window.Store.getHeroMosaicProducts(state);
+    const featured = window.Store.getCollectionProducts('home_bestsellers', 8, state);
+    const mosaic = window.Store.getCollectionProducts('home_hero', 4, state);
 
     return `
       <div class="shop-announce">
@@ -1439,7 +1439,8 @@
 
   function calcPageSig(state) {
     const s = state.settings;
-    return `${lang()}|${ui.route}|${(s.heroMosaicIds || []).join(',')}|${(s.featuredIds || []).join(',')}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
+    const colsSig = (state.collections || []).map((c) => `${c.key}:${c.autoBackfill ? 1 : 0}:${(c.productIds || []).join(',')}`).join(';');
+    return `${lang()}|${ui.route}|${colsSig}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
   }
 
   function render() {
