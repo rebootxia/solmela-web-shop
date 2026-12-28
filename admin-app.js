@@ -432,7 +432,7 @@
       <!-- Lower Balanced 2-Column Grid: Structured Parameters vs Scalable Multi-Language Copy -->
       <div class="grid-2" style="align-items:start;">
         <!-- Card 2: Language-Independent Structured Rates & Fulfillment -->
-        <form class="card card-pad" data-form="ship-rates-save">
+        <form class="card card-pad" data-form="ship-rates-save" novalidate>
           <div style="margin-bottom:14px;">
             <h3 style="margin:0;font-size:15.5px;font-weight:500;">${esc(L('2. Rates & Fulfillment (Structured)', '2. 运费与履约参数（语言无关配置）'))}</h3>
             <p style="margin:3px 0 0;font-size:12px;color:var(--text-dim);">${esc(L('Numeric thresholds, days, and carriers format automatically into every storefront language.', '金额、天数与承运商按结构化数据存储，自动渲染为各语种前台文案，无需重复翻译数字。'))}</p>
@@ -526,7 +526,7 @@
         </form>
 
         <!-- Card 3: Extensible Multi-Locale Policy Copy -->
-        <form class="card card-pad" data-form="ship-policy-save">
+        <form class="card card-pad" data-form="ship-policy-save" novalidate>
           <div style="margin-bottom:12px;">
             <h3 style="margin:0;font-size:15.5px;font-weight:500;">${esc(L('3. Multi-Language Policy Copy', '3. 多语言政策文案（可扩展语种）'))}</h3>
             <p style="margin:3px 0 0;font-size:12px;color:var(--text-dim);">${esc(L('Add future languages anytime. Empty fields automatically fall back to English (Default).', '可随时扩展新语种；未填写的语种字段在前台自动回退至默认英文（English）。'))}</p>
@@ -782,7 +782,7 @@
       const refd = o.refunds.reduce((s, r) => s + r.amount, 0);
       const rem = Math.max(0, +(o.total - refd).toFixed(2));
       lastAdminModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay overlay-drawer${noAnim}" data-action="close-bg"><div class="drawer drawer-lg${noAnim}">
+      modalRoot.innerHTML = `<div class="overlay overlay-drawer${noAnim}" data-action="close-bg"><div class="drawer drawer-lg${noAnim}" role="dialog" aria-modal="true" tabindex="-1">
         <div class="drawer-head"><div style="display:flex;align-items:center;gap:10px;"><h3 class="mono">${esc(o.id)}</h3><span class="pill ${STATUS_CLASS[o.status] || ''}">${esc(a.statuses[o.status] || o.status)}</span></div><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
         <div class="drawer-body">
           <div class="card" style="padding:14px 16px;margin-bottom:14px;background:rgba(14,15,19,0.5);">
@@ -819,7 +819,7 @@
       const o = state.orders.find((x) => x.id === m.id);
       if (!o || !o.shipment) { modalRoot.innerHTML = ''; lastAdminModalKey = null; return; }
       lastAdminModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-sm${noAnim}"><div class="modal-head"><h2>${esc(L('4×6 Shipping Label', '4×6 物流面单'))}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-sm${noAnim}" role="dialog" aria-modal="true" tabindex="-1"><div class="modal-head"><h2>${esc(L('4×6 Shipping Label', '4×6 物流面单'))}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">
         <div class="ship-label"><div class="ship-label-top"><div class="ship-label-g">${esc(o.shipment.carrier === 'UPS' ? 'G' : 'GA')}</div><div style="text-align:right;font-size:11px;"><strong>${esc(o.shipment.carrier)} ${esc(o.shipment.service)}</strong><br/>${esc(o.id)} · ${window.Store.fmtMoney(o.shipment.labelCost)}</div></div>
         <div style="font-size:11px;margin-top:12px;color:#444;"><strong>FROM:</strong><br/>${esc(state.settings.originLabel || 'SOLMELA FULFILLMENT · LOS ANGELES, CA 90012')}</div>
         <div style="font-size:15px;margin-top:18px;padding-left:16px;font-weight:700;line-height:1.35;">${esc(o.shippingAddress.name.toUpperCase())}<br/>${esc(o.shippingAddress.line1.toUpperCase())}<br/>${esc(o.shippingAddress.city.toUpperCase())}, ${esc(o.shippingAddress.state)} ${esc(o.shippingAddress.zip)}</div>
@@ -841,8 +841,8 @@
       const allCodes = (window.SOLMELA_STATES || []).map(([c]) => c);
       const gDisp = state.settings.dispatchDays || [2, 3];
       lastAdminModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}" style="max-width:680px;"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
-        <form class="modal-body" data-form="prod-save">
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}" style="max-width:680px;" role="dialog" aria-modal="true" tabindex="-1"><div class="modal-head"><h2>${ex ? esc(a.edit) : esc(a.newProd)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div>
+        <form class="modal-body" data-form="prod-save" novalidate>
           <!-- Zone 1: Language-Independent Core Attributes -->
           <div class="form-row-3">
             <div class="field"><label>SKU *</label><input class="input mono" data-pd-field="sku" value="${esc(d.sku)}" required /></div>
@@ -850,7 +850,7 @@
             <div class="field"><label>${esc(L('Status', '上架状态'))}</label><select class="select" data-pd-field="status"><option value="active" ${d.status === 'active' ? 'selected' : ''}>${esc(a.active)}</option><option value="draft" ${d.status === 'draft' ? 'selected' : ''}>${esc(a.draft)}</option></select></div>
           </div>
           <div class="form-row">
-            <div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="1" data-pd-field="priceUsd" value="${esc(d.priceUsd)}" required /></div>
+            <div class="field"><label>${esc(L('Price (USD)', '售价 (USD)'))}</label><input class="input" type="number" step="0.01" min="0.01" data-pd-field="priceUsd" value="${esc(d.priceUsd)}" required /></div>
             <div class="field"><label>${esc(L('Stock', '库存'))}</label><input class="input" type="number" min="0" data-pd-field="onHand" value="${esc(d.onHand)}" required /></div>
           </div>
           <section class="photo-editor">${photoEditor(d)}</section>
@@ -966,12 +966,12 @@
         ? `${esc(eLang === 'zh' ? '退款金额：' : 'Refund: ')}<strong>${esc(sample.vars.refund_amount)}</strong> · <span class="mono">${esc(sample.vars.refund_ref)}</span>`
         : `${esc(eLang === 'zh' ? `订单 #${sample.vars.order_no} · 合计 ${sample.vars.total}` : `Order #${sample.vars.order_no} · Total ${sample.vars.total}`)}`;
       lastAdminModalKey = key;
-      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}">
+      modalRoot.innerHTML = `<div class="overlay${noAnim}" data-action="close-bg"><div class="modal modal-xl${noAnim}" role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-head">
           <div style="display:flex;align-items:center;gap:10px;"><h2>${esc(curName)}</h2><span class="pill ${d.enabled ? 'pill-cyan' : ''}">${esc(d.enabled ? L('Active', '已启用') : L('Paused', '已停用'))}</span></div>
           <button class="icon-btn" data-action="close-modal">${X_SVG}</button>
         </div>
-        <form class="modal-body" data-form="email-save">
+        <form class="modal-body" data-form="email-save" novalidate>
           <div class="email-editor-grid">
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
@@ -1025,6 +1025,7 @@
         </form>
       </div></div>`;
     }
+    if (!isSame) requestAnimationFrame(() => modalRoot.querySelector('[role="dialog"]')?.focus({ preventScroll: true }));
   }
 
   function render() {
@@ -1049,6 +1050,18 @@
   }
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && ui.modal) {
+      const dialog = modalRoot.querySelector('[role="dialog"]');
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter((x) => x.offsetParent !== null);
+      if (focusable.length) {
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (!dialog.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+        else if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
     if (e.key !== 'Escape') return;
     if (ui.modal) {
       e.preventDefault();
@@ -1326,6 +1339,14 @@
     const form = e.target;
     const fd = new FormData(form);
     if (form.dataset.form === 'email-save' && ui.modal?.type === 'email' && ui.emailDraft) {
+      const subjEn = String(ui.emailDraft.subject.en || '').trim();
+      const subjZh = String(ui.emailDraft.subject.zh || '').trim();
+      const bodyEn = String(ui.emailDraft.body.en || '').trim();
+      const bodyZh = String(ui.emailDraft.body.zh || '').trim();
+      if (!subjEn || !subjZh || !bodyEn || !bodyZh) {
+        toast(L('Subject and body are required for every language (including hidden tabs)', '各语种（含当前未显示的标签页）的主题与正文均不能为空'), true);
+        return;
+      }
       window.Store.updateEmailTemplate(ui.modal.id, {
         enabled: ui.emailDraft.enabled,
         subject: { en: String(ui.emailDraft.subject.en || '').trim(), zh: String(ui.emailDraft.subject.zh || '').trim() },

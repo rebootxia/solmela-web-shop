@@ -163,9 +163,15 @@
     const h = raw.split('?')[0].toLowerCase();
     const valid = ['home', 'horoscope', 'app', 'shop', 'catalog', 'checkout', 'track', 'comic', 'events', 'about'];
     ui.route = valid.includes(h) ? h : 'home';
-    if (ui.route === 'track' && !ui.trackOrderId) {
-      const remembered = window.Store && window.Store.restoreOrder ? window.Store.restoreOrder() : null;
-      if (remembered && remembered.email) { ui.trackQuery = { id: remembered.id, email: remembered.email }; ui.trackOrderId = remembered.id; ui.trackNotFound = false; }
+    if (ui.route !== 'checkout') ui.lastOrder = null;
+    if (ui.route === 'track') {
+      const deepId = queryParams().get('order');
+      const deepOrder = deepId && window.Store && window.Store.findOrder ? window.Store.findOrder(deepId) : null;
+      if (deepOrder) { ui.trackQuery = { id: deepOrder.id, email: deepOrder.email }; ui.trackOrderId = deepOrder.id; ui.trackNotFound = false; }
+      else if (!ui.trackOrderId) {
+        const remembered = window.Store && window.Store.restoreOrder ? window.Store.restoreOrder() : null;
+        if (remembered && remembered.email) { ui.trackQuery = { id: remembered.id, email: remembered.email }; ui.trackOrderId = remembered.id; ui.trackNotFound = false; }
+      }
     }
   }
 
@@ -347,7 +353,7 @@
     const active = state.products.filter((p) => p.status === 'active');
     const needle=ui.search.trim().toLowerCase();
     let list = active.filter((p) => ui.category === 'All' || p.category === ui.category);
-    if(needle)list=list.filter((p)=>[p.sku,p.category,p.title,p.titleZh,p.desc,p.descZh,p.material,p.materialZh,...p.variants.flatMap((v)=>[v.name,v.nameZh,v.sku])].filter(Boolean).join(' ').toLowerCase().includes(needle));
+    if(needle)list=list.filter((p)=>[p.sku,p.category,p.title,p.titleZh,p.description,p.descriptionZh,p.material,p.materialZh,...Object.values(p.locales||{}).flatMap((l)=>[l&&l.title,l&&l.description,l&&l.shippingNote]),...p.variants.flatMap((v)=>[v.name,v.nameZh,v.sku])].filter(Boolean).join(' ').toLowerCase().includes(needle));
     if(ui.inStockOnly)list=list.filter((p)=>window.Store.availableOf(p)>0);
     if (ui.sort === 'low') list = [...list].sort((a, b) => a.priceUsd - b.priceUsd);
     if (ui.sort === 'high') list = [...list].sort((a, b) => b.priceUsd - a.priceUsd);
@@ -469,7 +475,11 @@
             </div>
           </div>
           <div class="shop-hero-mosaic">
-            ${mosaic.map((p) => `<button type="button" class="mosaic-tile" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" /></button>`).join('')}
+            ${mosaic.map((p) => {
+              const tileOos = window.Store.availableOf(p) <= 0;
+              const oosPill = tileOos ? `<span class="product-tags"><span class="pill pill-coral">${esc(T().shop.outOfStock)}</span></span>` : '';
+              return `<button type="button" class="mosaic-tile${tileOos ? ' is-soldout' : ''}" data-tilt="7" data-action="open-pdp" data-id="${p.id}" aria-label="${esc(pTitle(p))}"><img src="${esc(p.image)}" alt="${esc(pTitle(p))}" onerror="this.src=window.SVG_FALLBACK('${esc(pTitle(p))}')" />${oosPill}</button>`;
+            }).join('')}
           </div>
         </div>
         <button type="button" class="hero-scroll-cue ${window.scrollY > 48 ? 'is-scrolled' : ''}" id="hero-scroll-cue" data-action="scroll-catalog" aria-label="${esc(t.scrollCue)}">
@@ -777,8 +787,9 @@
     const restoredOrder = restoredId ? window.Store.findOrder(restoredId) : (ui.lastOrder || null);
     if (restoredOrder) {
       const o = restoredOrder;
-      ui.lastOrder = o;
-      window.Store.rememberOrder(o);
+      // Only a freshly placed order owns ui.lastOrder and the session;
+      // browsing #checkout?order= must not pollute ui.lastOrder or sessionStorage.
+      if (!restoredId) { ui.lastOrder = o; window.Store.rememberOrder(o); }
       return `<div class="page-spacer"></div><div class="container main-content checkout-success"><div class="card card-pad">
         <span class="pill pill-green">${STAR_SVG} ${esc(t.confirmedPill)}</span><h1>${esc(t.thankYou(o.shippingAddress.name))}</h1>
         <div class="success-order-no"><strong>${esc(o.id)}</strong><button class="pdp-share" data-action="copy-text" data-value="${esc(o.id)}" aria-label="${esc(ux.copyOrder)}">${esc(ux.copyOrder)}</button></div>
@@ -876,7 +887,7 @@
     const ux = UX();
     const matched = ui.trackOrderId ? state.orders.find((o) => o.id === ui.trackOrderId) : null;
     const pillTone = (st) => ['cancelled', 'refunded', 'disputed', 'delivery_issue'].includes(st) ? 'pill-coral' : ['return_requested', 'label_error'].includes(st) ? 'pill-gold' : st === 'delivered' ? 'pill-green' : 'pill-cyan';
-    const sampleIds = ['SLM-1041', 'SLM-1039', 'SLM-1038', 'SLM-1037', 'SLM-1036', 'SLM-1035', 'SLM-1034', 'SLM-1033', 'SLM-1032'];
+    const sampleIds = ['SLM-1041', 'SLM-1040', 'SLM-1039', 'SLM-1038', 'SLM-1037', 'SLM-1036', 'SLM-1035', 'SLM-1034', 'SLM-1033', 'SLM-1032'];
     const sampleOrders = sampleIds.map((id) => state.orders.find((o) => o.id === id)).filter(Boolean);
     return `
       <div class="page-spacer"></div>
@@ -933,7 +944,7 @@
             <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
               <span style="font-size:13px;color:var(--text-muted);">${esc(t.total)}: <strong style="color:#fff;">${window.Store.fmtMoney(matched.total)}</strong></span>
               <div style="display:flex;gap:8px;">
-                ${matched.status === 'paid' ? `<button class="btn btn-danger btn-xs" data-action="customer-cancel" data-id="${matched.id}">${esc(t.cancelBtn)}</button>` : ''}
+                ${['paid', 'ready_to_ship'].includes(matched.status) ? `<button class="btn btn-danger btn-xs" data-action="customer-cancel" data-id="${matched.id}">${esc(t.cancelBtn)}</button>` : ''}
                 ${matched.status === 'delivered' && !state.settings.returnPolicyFinalSale ? `<button class="btn btn-ghost btn-xs" data-action="customer-return" data-id="${matched.id}">${esc(t.returnBtn)}</button>` : ''}
               </div>
             </div>
@@ -1178,7 +1189,7 @@
         : '';
       const cartShipNote = totals.customShippingTotal > 0 ? ct.customShipNote(window.Store.fmtMoney(totals.customShippingTotal)) : '';
       const cartShipText = totals.shippingFee === 0 ? ct.free : window.Store.fmtMoney(totals.shippingFee);
-      const cartSig = state.cart.map((c) => `${c.productId}:${c.variant}:${lang()}`).join('|') + `|${totals.hasInheritItems ? 1 : 0}|${totals.hasFreeOnly ? 1 : 0}|${totals.freeThreshold}`;
+      const cartSig = state.cart.map((c) => { const prod = state.products.find((x) => x.id === c.productId); const avail = prod && prod.status === 'active' ? window.Store.availableOf(prod) : 0; return `${c.productId}:${c.variant}:${prod?.status || 'missing'}:${avail}`; }).join('|') + `|${lang()}|${totals.hasInheritItems ? 1 : 0}|${totals.hasFreeOnly ? 1 : 0}|${totals.freeThreshold}`;
 
       /* In-place update when cart drawer is already open: zero backdrop flash / slide jump */
       if (isSame) {
@@ -1311,7 +1322,7 @@
         </div>`;
     } else if (m.type === 'pdp') {
       const p = state.products.find((x) => x.id === m.id);
-      if (!p) { modalRoot.innerHTML = ''; lastModalKey = null; return; }
+      if (!p || p.status !== 'active') { ui.modal = null; modalRoot.innerHTML = ''; lastModalKey = null; clearSubModal(); setBodyScrollLock(false); return; }
       const pt = T().pdp;
       const vName = ui.pdpVariant || (p.variants && p.variants[0]?.name) || 'Standard';
       const vObj = (p.variants || []).find((v) => v.name === vName) || { name: vName, nameZh: vName, delta: 0 };
@@ -1323,8 +1334,10 @@
       const unitNote = pdpQty > 1 ? `${window.Store.fmtMoney(price)} × ${pdpQty}` : '';
       const sm = window.Store.skuShippingMeta(p, state.settings, lang());
 
-      /* In-place variant update: keeps modal, backdrop & product image untouched */
-      if (isSame && modalRoot.dataset.pdpLang === lang()) {
+      /* In-place variant/qty update: keeps modal, backdrop & product image untouched.
+         Any cross-tab change to image / extraImages / prop65 / stock / price / shipping / locales forces a full re-render. */
+      const pdpSig = [p.image, JSON.stringify(p.extraImages || []), p.prop65 ? 1 : 0, state.settings.prop65Enabled ? 1 : 0, p.status, p.onHand, p.reserved, p.priceUsd, p.dispatchMode, JSON.stringify(p.dispatchDays || []), p.shippingRule, p.customShippingUsd, p.regionOverride, JSON.stringify(p.allowedStates || []), lang(), JSON.stringify(p.locales)].join('|');
+      if (isSame && modalRoot.dataset.pdpLang === lang() && modalRoot.dataset.pdpSig === pdpSig) {
         const modal = modalRoot.querySelector('.modal');
         if (modal) {
           const priceEl = modal.querySelector('.pdp-price');
@@ -1351,6 +1364,7 @@
 
       lastModalKey = key;
       modalRoot.dataset.pdpLang = lang();
+      modalRoot.dataset.pdpSig = pdpSig;
       modalRoot.innerHTML = `
         <div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg">
           <div class="modal${isSame ? ' no-anim' : ''}" role="dialog" aria-modal="true" aria-label="${esc(pTitle(p))}" tabindex="-1" data-stop>
@@ -1469,7 +1483,8 @@
   function calcPageSig(state) {
     const s = state.settings;
     const colsSig = (state.collections || []).map((c) => `${c.key}:${c.autoBackfill ? 1 : 0}:${(c.productIds || []).join(',')}`).join(';');
-    return `${lang()}|${ui.route}|${colsSig}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${state.orders.length}`;
+    const ordersSig = state.orders.map((o) => [o.id, o.status, (o.logs || []).length, o.shipment?.trackingNo || '', (o.refunds || []).length, o.returnRequest?.reason || ''].join(':')).join(';');
+    return `${lang()}|${ui.route}|${colsSig}|${(s.enabledLocales || []).join(',')}|${s.shippingRegionMode}|${(s.allowedStates || []).join(',')}|${s.shippingLineLabel}|${s.flatShippingUsd}|${s.freeShippingEnabled}|${s.freeShippingOverUsd}|${(s.dispatchDays || []).join('-')}|${(s.transitDays || []).join('-')}|${(s.carriers || []).join(',')}|${JSON.stringify(s.policyLocales)}|${s.returnPolicyFinalSale}|${s.prop65Enabled}|${JSON.stringify(state.products.map((p) => [p.id, p.status, p.priceUsd, p.onHand, p.reserved, p.image, p.extraImages || [], p.prop65, p.locales, p.dispatchMode, p.dispatchDays, p.shippingRule, p.customShippingUsd, p.regionOverride, p.allowedStates]))}|${ordersSig}`;
   }
 
   function render() {
@@ -1492,7 +1507,7 @@
       else window.Celestial.unmount();
     }
     if (ui.route === 'shop') mountOrbit();
-    if((ui.route==='shop'||ui.route==='catalog')&&queryParams().has('item')){const id=queryParams().get('item'),prod=state.products.find((x)=>x.id===id);if(prod&&ui.modal?.id!==id){ui.modal={type:'pdp',id,variantName:prod.variants[0]?.name};ui.pdpQty=1;}}
+    if((ui.route==='shop'||ui.route==='catalog')&&queryParams().has('item')){const id=queryParams().get('item'),prod=state.products.find((x)=>x.id===id),active=prod&&prod.status==='active';if(active&&ui.modal?.id!==id){ui.modal={type:'pdp',id,variantName:prod.variants[0]?.name};ui.pdpQty=1;}else if(prod&&!active&&ui.modal?.type==='pdp'&&ui.modal.id===id)ui.modal=null;}
     renderModal(state);
     syncHeaderOffsets();
     syncScrollVisuals();
@@ -1528,7 +1543,7 @@
     const item=queryParams().get('item');
     if ((ui.route === 'shop' || ui.route === 'catalog') && item) {
       const prod = window.Store.get().products.find((x) => x.id === item);
-      ui.modal = prod ? { type: 'pdp', id: item } : null;
+      ui.modal = prod && prod.status === 'active' ? { type: 'pdp', id: item } : null;
       ui.pdpVariant = prod?.variants?.[0]?.name || 'Standard';
       ui.pdpQty = 1;
     } else ui.modal = null;
@@ -1650,8 +1665,13 @@
       ui.trackQuery = { id: btn.dataset.id, email: btn.dataset.email };
       ui.trackOrderId = btn.dataset.id;
       ui.trackNotFound = false;
-      if (ui.route === 'track') render();
-      else go('track');
+      const targetHash = `#track?order=${encodeURIComponent(btn.dataset.id)}`;
+      if (ui.route === 'track') {
+        history.replaceState({ solmelaTrack: btn.dataset.id }, '', targetHash);
+        render();
+      } else {
+        location.hash = targetHash;
+      }
     }
     else if (act === 'fill-demo-checkout') {
       const s = window.Store.get();

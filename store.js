@@ -150,9 +150,11 @@
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY && e.newValue) {
+    if (e.key === STORAGE_KEY || e.key === null) {
       try {
-        state = hydrate(JSON.parse(e.newValue));
+        // removeItem(STORAGE_KEY) -> e.newValue === null; clear() -> e.key === null.
+        // Both must reset to a freshly seeded default instead of keeping dirty state.
+        state = e.newValue ? hydrate(JSON.parse(e.newValue)) : load();
         listeners.forEach((fn) => fn(state));
       } catch (err) {}
     } else if (e.key === LANG_KEY || e.key === ADMIN_LANG_KEY) {
