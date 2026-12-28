@@ -114,14 +114,16 @@
     inStockOnly: false,
     catalogPage: 1,
     pdpQty: 1,
-    modalReturn: null,
+    subModal: null,
     focusSelector: null,
     suppressNextStoreRender: false
   };
 
   const appRoot = document.getElementById('app');
   const modalRoot = document.getElementById('modal-root');
+  const subModalRoot = document.getElementById('sub-modal-root');
   const toastRoot = document.getElementById('toast-root');
+  let lastSubModalKey = null;
 
   const lang = () => window.Store.getLang('en');
   const uiLang = () => window.Store.baseLang(lang());
@@ -1104,16 +1106,51 @@
   }
 
   function queryParams(){return new URLSearchParams(location.hash.split('?')[1]||'');}
+
+  /* Stacked compliance panel: rendered above an open PDP without unmounting it */
+  function complianceDoc(state, doc) {
+    const c = T().compliance;
+    const st = state.settings;
+    const autoShip = window.Store.formatAutoShippingPolicy(st, lang());
+    const extraNote = window.Store.policyText(st, 'shippingAddendum', lang());
+    const shipFull = extraNote ? `${autoShip}\n\n${extraNote}` : autoShip;
+    const retBase = window.Store.policyText(st, 'returnPolicy', lang());
+    const map = {
+      shipping: [c.shippingTitle, shipFull],
+      returns: [c.returnsTitle, st.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(retBase)],
+      privacy: [c.privacyTitle, c.privacyBody],
+      contact: [c.contactTitle, c.contactBody]
+    };
+    return map[doc] || map.shipping;
+  }
+  function clearSubModal(){ ui.subModal = null; subModalRoot.innerHTML = ''; lastSubModalKey = null; }
+  function closeSubModal(){
+    if (!ui.subModal) return;
+    clearSubModal();
+    requestAnimationFrame(()=>modalRoot.querySelector('.modal')?.focus({preventScroll:true}));
+  }
+  function renderSubModal(state) {
+    const s = ui.subModal;
+    const key = s ? `comp:${s.doc}:${lang()}` : null;
+    if (!key) { if (subModalRoot.firstElementChild) clearSubModal(); return; }
+    if (key === lastSubModalKey && subModalRoot.firstElementChild) return;
+    const [title, body] = complianceDoc(state, s.doc);
+    const product = ui.modal?.type === 'pdp' ? state.products.find((x) => x.id === ui.modal.id) : null;
+    subModalRoot.innerHTML = `<div class="overlay" data-action="close-sub-modal-bg"><div class="modal modal-sm" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-sub-modal" aria-label="${esc(UX().closePanel)}">${X_SVG}</button></div><div class="modal-body">${product?`<button class="pdp-share sub-back-link" data-action="back-to-product">← ${esc(UX().backToProduct)} · ${esc(pTitle(product))}</button>`:''}<p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
+    lastSubModalKey = key;
+    requestAnimationFrame(()=>subModalRoot.querySelector('.modal')?.focus({preventScroll:true}));
+  }
+
   function openProduct(id,variantName,pushHistory=true){
     const p=window.Store.get().products.find((x)=>x.id===id);if(!p)return;
-    ui.pdpVariant=variantName||p.variants?.[0]?.name||'Standard';ui.modalReturn=null;ui.pdpQty=1;ui.modal={type:'pdp',id};
+    ui.pdpVariant=variantName||p.variants?.[0]?.name||'Standard';clearSubModal();ui.pdpQty=1;ui.modal={type:'pdp',id};
     if(pushHistory)history.pushState({solmelaModal:'pdp',id},'',`#${ui.route==='catalog'?'catalog':'shop'}?item=${encodeURIComponent(id)}`);
     renderModal(window.Store.get());setBodyScrollLock(true);
     requestAnimationFrame(()=>modalRoot.querySelector('.modal')?.focus({preventScroll:true}));
   }
   function closeOverlay(fromHistory = false) {
-    if (ui.modalReturn) { ui.modal = ui.modalReturn; ui.modalReturn = null; }
-    else { ui.modal = null; ui.pdpVariant = null; }
+    if (ui.subModal) { closeSubModal(); return; }
+    ui.modal = null; ui.pdpVariant = null;
     if (!fromHistory && (ui.route === 'shop' || ui.route === 'catalog') && queryParams().has('item')) {
       history.pushState({ solmelaPage: true }, '', `#${ui.route}`);
     }
@@ -1123,7 +1160,7 @@
   function renderModal(state) {
     const m = ui.modal;
     const key = !m ? null : m.type === 'pdp' ? `pdp:${m.id}` : m.type === 'compliance' ? `comp:${m.doc}` : m.type;
-    if (!key) { modalRoot.innerHTML = ''; lastModalKey = null; setBodyScrollLock(false); return; }
+    if (!key) { modalRoot.innerHTML = ''; lastModalKey = null; clearSubModal(); setBodyScrollLock(false); return; }
     setBodyScrollLock(true);
     const isSame = key === lastModalKey && !!modalRoot.firstElementChild;
 
@@ -1389,23 +1426,11 @@
       const ux=UX(),isCancel=m.type==='confirm_cancel';lastModalKey=key;
       modalRoot.innerHTML=`<div class="overlay" data-action="close-modal-bg"><div class="modal modal-sm" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(isCancel?ux.cancelTitle:ux.returnTitle)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">${isCancel?`<p class="confirm-copy">${esc(ux.cancelBody)}</p><div class="confirm-actions"><button class="btn btn-ghost" data-action="close-modal">${esc(ux.keepOrder)}</button><button class="btn btn-primary" data-action="confirm-cancel" data-id="${m.orderId}">${esc(ux.confirmCancel)}</button></div>`:`<div class="form-field"><label for="return-reason">${esc(ux.returnReason)}</label><select id="return-reason" class="input"><option value="damaged">${esc(ux.reasonDamaged)}</option><option value="wrong_item">${esc(ux.reasonWrong)}</option><option value="not_as_described">${esc(ux.reasonNotDescribed)}</option><option value="other">${esc(ux.reasonOther)}</option></select></div><div class="form-field"><label for="return-detail">${esc(ux.returnDetail)}</label><textarea id="return-detail" class="input" maxlength="500" placeholder="${esc(ux.returnDetailPh)}"></textarea></div><p class="return-next">${esc(ux.returnNext)}</p><button class="btn btn-primary btn-block" data-action="submit-return" data-id="${m.orderId}">${esc(ux.submitReturn)}</button>`}</div></div></div>`;
     } else if (m.type === 'compliance') {
-      const c = T().compliance;
-      const st = state.settings;
-      const autoShip = window.Store.formatAutoShippingPolicy(st, lang());
-      const extraNote = window.Store.policyText(st, 'shippingAddendum', lang());
-      const shipFull = extraNote ? `${autoShip}\n\n${extraNote}` : autoShip;
-      const retBase = window.Store.policyText(st, 'returnPolicy', lang());
-      const map = {
-        shipping: [c.shippingTitle, shipFull],
-        returns: [c.returnsTitle, st.returnPolicyFinalSale ? c.returnsFinal : c.returnsStd(retBase)],
-        privacy: [c.privacyTitle, c.privacyBody],
-        contact: [c.contactTitle, c.contactBody]
-      };
-      const [title, body] = map[m.doc] || map.shipping;
+      const [title, body] = complianceDoc(state, m.doc);
       lastModalKey = key;
-      const backProduct=ui.modalReturn?state.products.find((x)=>x.id===ui.modalReturn.id):null;
-      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body">${backProduct?`<button class="pdp-share" data-action="back-to-product">← ${esc(pTitle(backProduct))}</button>`:''}<p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
+      modalRoot.innerHTML = `<div class="overlay${isSame ? ' no-anim' : ''}" data-action="close-modal-bg"><div class="modal modal-sm${isSame ? ' no-anim' : ''}" role="dialog" aria-modal="true" tabindex="-1" data-stop><div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-action="close-modal">${X_SVG}</button></div><div class="modal-body"><p style="color:var(--text-muted);font-size:14px;line-height:1.68;margin:0;white-space:pre-line;">${esc(body)}</p></div></div></div>`;
     }
+    renderSubModal(state);
   }
 
   function syncHeaderOffsets() {
@@ -1493,9 +1518,13 @@
   modalRoot.addEventListener('touchmove', (e) => {
     if (!e.target.closest('textarea, .modal, .drawer-body')) e.preventDefault();
   }, { passive: false });
+  subModalRoot.addEventListener('wheel', guardModalWheel, { passive: false });
+  subModalRoot.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('textarea, .modal, .drawer-body')) e.preventDefault();
+  }, { passive: false });
 
   function handleLocationChange(){
-    const previousRoute=ui.route;parseHash();ui.moreOpen=false;ui.sortOpen=false;ui.modalReturn=null;
+    const previousRoute=ui.route;parseHash();ui.moreOpen=false;ui.sortOpen=false;clearSubModal();
     const item=queryParams().get('item');
     if ((ui.route === 'shop' || ui.route === 'catalog') && item) {
       const prod = window.Store.get().products.find((x) => x.id === item);
@@ -1508,9 +1537,10 @@
   window.addEventListener('hashchange',handleLocationChange);
   window.addEventListener('popstate',handleLocationChange);
   document.addEventListener('keydown',(e)=>{
-    if(e.key==='Escape'&&ui.modal){e.preventDefault();closeOverlay();return;}
-    if(e.key==='Tab'&&ui.modal){
-      const focusable=[...modalRoot.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter((x)=>x.offsetParent!==null);
+    if(e.key==='Escape'&&(ui.subModal||ui.modal)){e.preventDefault();if(ui.subModal)closeSubModal();else closeOverlay();return;}
+    if(e.key==='Tab'&&(ui.subModal||ui.modal)){
+      const root=ui.subModal?subModalRoot:modalRoot;
+      const focusable=[...root.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter((x)=>x.offsetParent!==null);
       if(focusable.length){const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
     }
     if(e.key==='Enter'&&e.target.matches('[role="button"][data-action="open-pdp"]')){e.preventDefault();e.target.click();return;}
@@ -1540,8 +1570,9 @@
     const act = btn.dataset.action;
     if (act === 'noop') { e.preventDefault(); return; }
     if (act === 'close-modal-bg' && e.target !== btn) return;
+    if (act === 'close-sub-modal-bg' && e.target !== btn) return;
+    if(act==='close-sub-modal'||act==='close-sub-modal-bg'||act==='back-to-product'){closeSubModal();return;}
     if(act==='close-modal'||act==='close-modal-bg'){closeOverlay();return;}
-    if(act==='back-to-product'){closeOverlay();return;}
 
     if (act === 'toggle-lang') { ui.langOpen = !ui.langOpen; ui.sortOpen = false; ui.moreOpen = false; syncLangDropdown(); updateSortDropdown(); }
     else if (act === 'pick-lang') { const next = btn.dataset.lang; ui.langOpen = false; syncLangDropdown(); if (next && next !== lang()) window.Store.setLang(next); }
@@ -1610,7 +1641,11 @@
     }
     else if(act==='remove-restricted'){window.Store.removeRestrictedCartItems(ui.checkoutForm.state);render();toast(UX().removedUnavailable);}
     else if(act==='checkout-remove'){window.Store.removeCartItem(Number(btn.dataset.index));render();}
-    else if(act==='open-compliance'){ui.moreOpen=false;ui.modalReturn=ui.modal?.type==='pdp'?{type:'pdp',id:ui.modal.id}:null;ui.modal={type:'compliance',doc:btn.dataset.doc};renderModal(window.Store.get());}
+    else if(act==='open-compliance'){
+      ui.moreOpen=false;
+      if(ui.modal){ ui.subModal={type:'compliance',doc:btn.dataset.doc}; renderSubModal(window.Store.get()); }
+      else { ui.modal={type:'compliance',doc:btn.dataset.doc}; renderModal(window.Store.get()); }
+    }
     else if (act === 'track-specific') {
       ui.trackQuery = { id: btn.dataset.id, email: btn.dataset.email };
       ui.trackOrderId = btn.dataset.id;

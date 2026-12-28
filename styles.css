@@ -1569,6 +1569,11 @@ html.modal-open, body.modal-open {
   touch-action: pan-y;
 }
 
+/* Stacked compliance panel: renders above the PDP without unmounting it */
+#sub-modal-root { position: relative; z-index: 100; }
+#sub-modal-root .overlay { background: rgba(8, 9, 12, 0.62); }
+.sub-back-link { display: inline-flex; align-items: center; margin-bottom: 14px; }
+
 /* Email Template Cards & Live Preview Studio */
 .email-tpl-card {
   display: flex;
