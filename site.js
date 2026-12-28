@@ -1653,7 +1653,7 @@
       const res=window.Store.placeOrder({email,address,cardNumber:fd.get('cardNumber'),cardExpiry:fd.get('cardExpiry'),cardCvc:fd.get('cardCvc')});
       if (!res.ok) {
         const ux = UX();
-        const map = { EMAIL: 'errEmail', name: 'errName', address: 'errAddress', zipFormat: 'errZipFormat', zipState: 'errZipState', cardNumber: 'errCard', cardExpiry: 'errExpiry', cardExpired: 'errExpired', cardCvc: 'errCvc' };
+        const map = { STORAGE: 'errStorage', EMAIL: 'errEmail', name: 'errName', address: 'errAddress', zipFormat: 'errZipFormat', zipState: 'errZipState', cardNumber: 'errCard', cardExpiry: 'errExpiry', cardExpired: 'errExpired', cardCvc: 'errCvc' };
         ui.checkoutErrors = {};
         const field = res.field || 'form';
         let message = ux[map[res.code]];

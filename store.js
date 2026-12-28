@@ -818,11 +818,11 @@
         }
       }
       const totals = calcCartTotals(state.cart, address.zip, address.state);
-      for (const [pid, qty] of Object.entries(need)) {
-        const p = state.products.find((x) => x.id === pid);
-        p.onHand -= qty;
-      }
-      const orderId = 'SLM-' + state.nextOrderNum++;
+      // Stage the whole checkout before changing live state or notifying any UI.
+      const products = state.products.map((product) => need[product.id]
+        ? { ...product, onHand: product.onHand - need[product.id] }
+        : product);
+      const orderId = 'SLM-' + state.nextOrderNum;
       const now = new Date().toISOString();
       const order = {
         id: orderId,
@@ -850,10 +850,17 @@
         ],
         emails: [{ type: 'Order Confirmed', at: now, to: email.trim().toLowerCase() }]
       };
-      state.orders.unshift(order);
+      const next = {
+        ...state,
+        products,
+        orders: [order, ...state.orders],
+        cart: [],
+        nextOrderNum: state.nextOrderNum + 1
+      };
+      if (!save(next)) return { ok: false, code: 'STORAGE', field: 'form' };
+      state = next;
       this.rememberOrder(order);
-      state.cart = [];
-      emit();
+      listeners.forEach((fn) => fn(state));
       return { ok: true, order };
     },
 

@@ -2446,7 +2446,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .orbit-head {
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: clamp(32px, 4vw, 56px);
   position: relative;
   z-index: 4;
 }
