@@ -809,7 +809,8 @@
         <div class="checkout-grid">
           <form class="card card-pad" data-form="checkout" novalidate>
             <h2 style="margin:0 0 6px;font-size:21px;font-weight:500;">${esc(t.title)}</h2>
-            <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">${esc(t.sub(regionText, region.mode === 'selected'))}</p>
+            <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted);">${esc(t.sub(regionText, region.mode === 'selected'))}</p>
+            <div style="margin:0 0 16px;"><button type="button" class="btn btn-ghost btn-sm" data-action="fill-demo-checkout">${esc(ux.fillDemo)}</button></div>
 
             <div class="field"><label>${esc(t.email)}</label><input class="${fc('email')}" type="email" name="email" data-co-field="email" aria-invalid="${Boolean(ui.checkoutErrors?.['email'])}" value="${esc(f.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
             <div class="field"><label>${esc(t.name)}</label><input class="${fc('name')}" type="text" name="name" data-co-field="name" aria-invalid="${Boolean(ui.checkoutErrors?.['name'])}" value="${esc(f.name)}" placeholder="${esc(lang() === 'zh' ? '收件人姓名' : 'Full name')}" required /></div>
@@ -887,6 +888,9 @@
           <div class="field" style="margin:0;"><label>${esc(t.email)}</label><input class="input" type="email" name="email" value="${esc(ui.trackQuery.email)}" placeholder="${esc(T().shop.emailPh)}" required /></div>
           <button class="btn btn-primary" type="submit" style="height:42px;">${esc(t.btn)}</button>
         </form>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="fill-demo-track">${esc(ux.fillDemoTrack)}</button>
+        </div>
         ${sampleOrders.length ? `
           <div class="track-samples">
             <span class="track-samples-label">${esc(lang() === 'zh' ? '快捷查看示例订单：' : 'Quick lookup examples:')}</span>
@@ -1613,6 +1617,21 @@
       ui.trackNotFound = false;
       if (ui.route === 'track') render();
       else go('track');
+    }
+    else if (act === 'fill-demo-checkout') {
+      const s = window.Store.get();
+      const region = window.Store.effectiveCartRegion(s.cart, s.settings);
+      const target = window.Store.isStateAllowed(region, ui.checkoutForm.state) ? ui.checkoutForm.state : (firstAllowedState(region) || 'CA');
+      const addr = (window.SOLMELA_SAMPLE_ADDR && window.SOLMELA_SAMPLE_ADDR[target]) || { city: 'San Francisco', zip: '94107' };
+      Object.assign(ui.checkoutForm, { email: 'ava.chen@example.com', name: 'Ava Chen', line1: '660 Market St, Apt 4', city: addr.city, state: target, zip: addr.zip, cardNumber: '4242 4242 4242 4242', cardExpiry: '12 / 29', cardCvc: '123' });
+      ui.checkoutErrors = {};
+      render();
+      toast(UX().fillDemoDone);
+    }
+    else if (act === 'fill-demo-track') {
+      const s = window.Store.get();
+      const sample = s.orders.find((o) => o.id === 'SLM-1041') || s.orders[0];
+      if (sample) { ui.trackQuery = { id: sample.id, email: sample.email }; render(); toast(UX().fillDemoTrackDone); }
     }
     else if(act==='customer-cancel'){ui.modal={type:'confirm_cancel',orderId:btn.dataset.id};renderModal(window.Store.get());}
     else if(act==='confirm-cancel'){const r=window.Store.requestOrderCancel(btn.dataset.id,ui.trackQuery.email);ui.modal=null;render();toast(r.ok?UX().cancelDone:UX().requestFailed,!r.ok);}
